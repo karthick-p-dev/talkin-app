@@ -62,12 +62,12 @@ Example: `3. [priority] Profile read and update`
 Tests for app tasks: `. ~/tools/env.sh && cd app && npm ci && npm test` (Jest). Backend `mvn verify` must still pass if backend files change (they should not).
 The app talks to the backend only through `app/src/api/` and reads the base URL from `app/src/config.ts`. No secrets in the app.
 
-16. [in-progress] App skeleton (Expo, TypeScript, Jest)
+16. [done] App skeleton (Expo, TypeScript, Jest)
     Done when: `app/` holds an Expo TypeScript project with React Navigation, a `src/config.ts` (API base URL from `EXPO_PUBLIC_API_URL`), and one passing Jest test that renders the root screen.
 
 Every app screen follows `agents/app-design.md` (look, parts, folders). Visual reference (never commit): `~/talkin-app/design/glass.html`, Light mode, "Black and white".
 
-23. [priority] Theme and UI kit (app framework base)
+23. [in-progress] Theme and UI kit (app framework base)
     Done when: `src/theme/` holds the tokens from app-design.md (light and dark, mono accent, spacing, radius, type) behind a `ThemeProvider` and `useTheme()`; `src/ui/` holds GlassCard (expo-blur), Button (primary, glass, danger), Avatar (initials, optional story ring, online dot), Chip (speak, learning, plain), TextField, MessageBubble (mine, theirs, translation line), TabBar; no screen code; Jest render tests for each part in light and dark.
     Depends: 16
 

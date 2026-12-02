@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-02 13:35 UTC
+Last updated: 2026-12-02 14:18 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -21,27 +21,31 @@ Health: ✅
 | 12 | ✅ done | Shared JWT login filter (needs owner review: auth) |  |
 | 13 | ✅ done | Refresh tokens (needs owner review: auth) |  |
 | 14 | ✅ done | Azure Translator provider (free tier) |  |
-| 16 | 🔄 running | App skeleton (Expo, TypeScript, Jest) | task-16-app-skeleton |
+| 16 | ✅ done | App skeleton (Expo, TypeScript, Jest) |  |
+| 23 | 🔄 running | Theme and UI kit (app framework base) | task-23-theme-and-ui-kit |
 | 17 | ⏳ todo | API client with token storage and auto refresh (needs owner review: auth) |  |
+| 24 | ⏳ todo | Discover people endpoint (backend) |  |
 | 18 | ⏳ todo | Sign-in screen (Google, Meta, email) (needs owner review: auth) |  |
-| 19 | ⏳ todo | Sign-up and profile setup screens |  |
-| 20 | ⏳ todo | Main tabs and conversations list |  |
+| 19 | ⏳ todo | Profile setup screens |  |
+| 20 | ⏳ todo | Main tabs and chats list |  |
+| 25 | ⏳ todo | Home screen: stories row and people cards |  |
 | 21 | ⏳ todo | Chat screen with send and per-message translate |  |
-| 22 | ⏳ todo | User search, follow, block and report |  |
+| 22 | ⏳ todo | Search, other profile, follow, block and report |  |
+| 26 | ⏳ todo | Me and settings screens |  |
 
 ## Last run
 
-Started task 16 (App skeleton (Expo, TypeScript, Jest)) on `task-16-app-skeleton` in /home/bkarpand/talkin-worktrees/task-16.
+Started task 23 (Theme and UI kit (app framework base)) on `task-23-theme-and-ui-kit` in /home/bkarpand/talkin-worktrees/task-23.
 
 ## Last 7 runs
 
+  2026-12-02  ✅ success     task-16  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-14  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-10  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-7  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-5  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-13  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-9  tests: 0✅ 0❌
-  2026-12-02  ✅ success     task-6  tests: 0✅ 0❌
 
 ## Health check
 
