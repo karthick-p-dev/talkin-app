@@ -12,13 +12,13 @@ import java.util.stream.Collectors;
 public class AuthService {
 
     private final Map<String, AuthProvider> providers;
-    private final JwtUtil jwtUtil;
+    private final RefreshTokenService refreshTokens;
 
     // Spring injects all AuthProvider beans; we index them by providerName()
-    public AuthService(List<AuthProvider> providers, JwtUtil jwtUtil) {
+    public AuthService(List<AuthProvider> providers, RefreshTokenService refreshTokens) {
         this.providers = providers.stream()
                 .collect(Collectors.toMap(AuthProvider::providerName, Function.identity()));
-        this.jwtUtil = jwtUtil;
+        this.refreshTokens = refreshTokens;
     }
 
     public LoginResponse login(LoginRequest request) {
@@ -27,6 +27,14 @@ public class AuthService {
             throw new UnsupportedProviderException(request.provider());
         }
         User user = provider.authenticate(request.identifier(), request.credential());
-        return new LoginResponse(jwtUtil.generate(user.getId()));
+        return refreshTokens.issue(user.getId());
+    }
+
+    public LoginResponse refresh(String refreshToken) {
+        return refreshTokens.rotate(refreshToken);
+    }
+
+    public void logout(String refreshToken) {
+        refreshTokens.revoke(refreshToken);
     }
 }
