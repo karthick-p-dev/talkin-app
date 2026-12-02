@@ -5,7 +5,13 @@ Format: Date | What | Why | Decided by
 
 ---
 
-## 2026-12-02 | H2 for tests, not Postgres
+## 2026-12-02 | Auth: Google + Meta OAuth first, email/password later
+Why: Karthick wants social login for MVP. Email/password is a second provider, not the foundation.
+Decided by: Karthick
+
+## 2026-12-02 | Everything pluggable — provider pattern for all external integrations
+Why: new features (auth providers, translation providers, voice providers, payment providers) must slot in without changing core code.
+Decided by: Karthick
 Why: no Docker needed in test runner, keeps mvn -B verify fast and self-contained.
 Revisit when: Postgres-specific queries appear (e.g. full-text search, JSON columns).
 Decided by: Kiro (default)
