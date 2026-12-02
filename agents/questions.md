@@ -12,7 +12,7 @@ Format: Q<number> | blocks: <task> | priority: high/medium/low | status: open/an
 Q1 | blocks: task-2 merge | priority: medium | status: open
 Where will TALKIN_JWT_SECRET be set in production — a secrets manager, an env file, or something else?
 
-Q2 | blocks: task-2 merge | priority: medium | status: open
+Q2 | blocks: task-2 merge | priority: medium | status: answered (see answers.md)
 Token expiry is 24 hours. Is that right for mobile users, or do you want refresh tokens too?
 
 Q3 | blocks: future login | priority: low | status: open
@@ -34,11 +34,11 @@ Should profile pictures be supported in MVP, or only in Version 2 (needs S3)?
 
 ## Translation
 
-Q6 | blocks: task-7 | priority: medium | status: open
+Q6 | blocks: task-7 | priority: HIGH | status: open
 The provider interface is stubbed. Which real provider do you want to wire up first?
 Options: Google Translate, DeepL, AWS Translate. Each has different cost and API shape.
 
-Q7 | blocks: task-7 | priority: medium | status: open
+Q7 | blocks: task-7 | priority: medium | status: answered (see answers.md)
 What is the daily translation cap per user? This directly controls running cost.
 
 ---

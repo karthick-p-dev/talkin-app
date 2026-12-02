@@ -44,3 +44,11 @@ Example: `3. [priority] Profile read and update`
 
 11. [done] Google and Meta auth providers (needs owner review: auth)
     Done when: POST /api/auth/login with provider=google or provider=meta and a valid token returns a JWT and creates the user once; an invalid token returns 401 (integration test).
+
+12. [priority] Shared JWT login filter (needs owner review: auth)
+    Done when: one Spring filter checks `Authorization: Bearer <token>` for every /api/** route except /api/users/signup and /api/auth/**; a missing or bad token returns 401 with code UNAUTHORIZED; controllers read the user id from the request instead of checking the token themselves; the per-controller checks from tasks 3 and 8 are removed; all old tests still pass (integration test).
+    Depends: 3, 8
+
+13. [todo] Refresh tokens (needs owner review: auth)
+    Done when: login returns an access token (24h) and a refresh token (30 days); POST /api/auth/refresh with a valid refresh token returns a new pair and the old refresh token stops working; refresh tokens are stored only as a hash; POST /api/auth/logout revokes the refresh token (integration test).
+    Depends: 12
