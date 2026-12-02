@@ -48,3 +48,9 @@ Rules: screens use only `ui/` parts and `useTheme()`, never raw colours. Screens
 Tabs: Home, Search, Chats, Me. Stories row = people you follow in MVP; real stories in V2.
 
 Tab bar: floating frosted glass pill, 14 px from screen edges. Lists: iOS inset grouped style.
+
+## Icons (decided 2026-12-02)
+
+No emoji in the UI. Use line icons, 1.8 stroke, rounded ends, in the text colour.
+App: `Ionicons` (outline set) from `@expo/vector-icons`, which ships with Expo, wrapped in one `ui/Icon.tsx` so the set can be swapped later.
+Emoji only appear inside what users type (messages, intro). Country flags stay as flag emoji until a flag-icon set is chosen.
