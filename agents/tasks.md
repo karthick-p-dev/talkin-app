@@ -56,3 +56,35 @@ Example: `3. [priority] Profile read and update`
 14. [done] Azure Translator provider (free tier)
     Done when: AzureTranslationProvider implements TranslationProvider and is chosen by `talkin.translation.provider=azure`; key and region come from env vars TALKIN_AZURE_TRANSLATOR_KEY and TALKIN_AZURE_TRANSLATOR_REGION; with no key set the app uses the stub; when Azure returns quota-exceeded (HTTP 403/429) the API returns the original text with `translated: false` instead of an error; unit tests use a mocked HTTP server, never the real Azure.
     Depends: 7
+
+## Mobile app (React Native, folder app/)
+
+Tests for app tasks: `. ~/tools/env.sh && cd app && npm ci && npm test` (Jest). Backend `mvn verify` must still pass if backend files change (they should not).
+The app talks to the backend only through `app/src/api/` and reads the base URL from `app/src/config.ts`. No secrets in the app.
+
+16. [todo] App skeleton (Expo, TypeScript, Jest)
+    Done when: `app/` holds an Expo TypeScript project with React Navigation, a `src/config.ts` (API base URL from `EXPO_PUBLIC_API_URL`), and one passing Jest test that renders the root screen.
+
+17. [todo] API client with token storage and auto refresh (needs owner review: auth)
+    Done when: `src/api/client.ts` sends `Authorization: Bearer`, stores access and refresh tokens through a pluggable `TokenStore` (secure store in the app, in-memory in tests), and on a 401 calls POST /api/auth/refresh once and retries; a failed refresh clears tokens (Jest tests with a mocked fetch).
+    Depends: 16
+
+18. [todo] Sign-in screen (Google, Meta, email) (needs owner review: auth)
+    Done when: a sign-in screen has Google, Meta and email/password buttons, each behind an `AuthProvider` interface in the app; success stores tokens and opens the main tabs; a 401 shows an error message (Jest tests with fake providers; real Google and Meta SDK wiring comes later).
+    Depends: 17
+
+19. [todo] Sign-up and profile setup screens
+    Done when: after first sign-in a form collects display name, native language, learning languages, country (picker) and intro, then calls PUT /api/users/me; the profile screen shows the initials avatar from the API (Jest tests).
+    Depends: 18
+
+20. [todo] Main tabs and conversations list
+    Done when: bottom tabs (Messages, Search, Profile) exist; Messages calls GET /api/conversations and shows the other user and last message, newest first, with an empty state (Jest tests).
+    Depends: 18
+
+21. [todo] Chat screen with send and per-message translate
+    Done when: opening a conversation loads GET /api/conversations/{id}/messages, the send box posts a message and shows it, and a long-press shows the translation from GET /api/messages/{id}/translation, or the original text when `isTranslated` is false (Jest tests).
+    Depends: 20
+
+22. [todo] User search, follow, block and report
+    Done when: the Search tab calls GET /api/users/search with a debounce; a user screen has Follow/Unfollow, Block and Report actions calling the matching endpoints and showing errors (Jest tests).
+    Depends: 20
