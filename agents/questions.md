@@ -9,13 +9,13 @@ Format: Q<number> | blocks: <task> | priority: high/medium/low | status: open/an
 
 ## Auth and security
 
-Q1 | blocks: task-2 merge | priority: medium | status: open
+Q1 | blocks: task-2 merge | priority: medium | status: answered (see answers.md)
 Where will TALKIN_JWT_SECRET be set in production — a secrets manager, an env file, or something else?
 
 Q2 | blocks: task-2 merge | priority: medium | status: answered (see answers.md)
 Token expiry is 24 hours. Is that right for mobile users, or do you want refresh tokens too?
 
-Q3 | blocks: future login | priority: low | status: open
+Q3 | blocks: future login | priority: low | status: answered (see answers.md)
 Do you want login via OTP / phone number (like the real Talkin app), or email+password only for MVP?
 
 ---
@@ -45,14 +45,14 @@ What is the daily translation cap per user? This directly controls running cost.
 
 ## Matching / Find
 
-Q8 | blocks: version-2 | priority: low | status: open
+Q8 | blocks: version-2 | priority: low | status: answered (see answers.md)
 "Say Hi" and Find — how does matching work? Random from online users who share a language pair, or something more complex?
 
 ---
 
 ## Wallet
 
-Q9 | blocks: version-2 | priority: low | status: open
+Q9 | blocks: version-2 | priority: low | status: answered (see answers.md)
 Coin purchase: Apple/Google billing agreed. Who gives out coins for free (daily bonus, referral)?
 Should those be in the ledger too?
 
@@ -60,7 +60,7 @@ Should those be in the ledger too?
 
 ## Infrastructure
 
-Q10 | blocks: pre-launch | priority: medium | status: open
+Q10 | blocks: pre-launch | priority: medium | status: answered (see answers.md)
 Production database: will you run Postgres on a VM, use RDS, or something else?
 This affects how migrations are managed.
 
@@ -72,6 +72,6 @@ If the gateway stops on logout, nightly cron jobs won't run.
 
 ## Legal / compliance
 
-Q12 | blocks: pre-launch | priority: low | status: open
+Q12 | blocks: pre-launch | priority: HIGH before launch | status: open (deferred by Karthick 2026-12-02)
 India DPDP (data protection law) requires a privacy policy, consent at sign-up, and data deletion on request.
 When do you want to plan this?
