@@ -20,7 +20,7 @@ Example: `3. [priority] Profile read and update`
 
 5. [todo] Messages list endpoint
    Done when: GET /api/conversations returns the caller's conversations with the last message, newest first (integration test).
-   Depends: 4
+   Depends: 4, 6
 
 6. [todo] Send and fetch one-to-one text messages
    Done when: POST then GET /api/conversations/{id}/messages returns the sent message, and a non-participant gets 403 (integration test).
