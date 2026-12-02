@@ -1,5 +1,3 @@
-import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useState } from 'react';
 import { ApiClient } from './src/api/client';
 import { SecureTokenStore } from './src/api/secureTokenStore';
@@ -8,10 +6,8 @@ import { AuthProvider, EmailAuthProvider, ProviderName, UnconfiguredAuthProvider
 import { SignInScreen } from './src/features/auth/SignInScreen';
 import { ProfileSetupScreen } from './src/features/profile/ProfileSetupScreen';
 import { getMyProfile, needsProfileSetup } from './src/features/profile/profileApi';
-import HomeScreen from './src/screens/HomeScreen';
+import { MainTabs } from './src/navigation/MainTabs';
 import { ThemeProvider } from './src/theme';
-
-const Stack = createNativeStackNavigator();
 
 const defaultProviders: Record<ProviderName, AuthProvider> = {
   google: new UnconfiguredAuthProvider('google'),
@@ -54,11 +50,7 @@ export default function App({ store: given, api: givenApi, providers = defaultPr
       {signedIn && needsSetup ? (
         <ProfileSetupScreen api={api} onDone={() => setNeedsSetup(false)} />
       ) : signedIn ? (
-        <NavigationContainer>
-          <Stack.Navigator>
-            <Stack.Screen name="Home" component={HomeScreen} />
-          </Stack.Navigator>
-        </NavigationContainer>
+        <MainTabs api={api} />
       ) : (
         <SignInScreen api={api} store={store} providers={providers} onSignedIn={() => setSignedIn(true)} />
       )}
