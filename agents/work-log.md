@@ -1,0 +1,60 @@
+# Work log
+
+One entry per task run or significant session. Newest at the top.
+Written by: Kiro (engineer sessions) and the nightly cron.
+
+Format:
+```
+## YYYY-MM-DD HH:MM UTC | <task or session name> | <who>
+- Branch: ...
+- Tests: N passed, N failed
+- Status: ...
+- Note: ...
+```
+
+---
+
+## 2026-12-02 02:10 UTC | task-1 | started
+
+- Task: 1. [todo] Sign-up endpoint
+- Session: talkin-task-1
+- Health: ✅
+- Status: engineer session opened
+
+
+## 2026-12-02 00:41 UTC | task-2-login | Kiro (engineer, cron-spawned)
+
+- Branch: task-2-login (unverified — task 2 status set to review in tasks.md but branch existence not confirmed in this session)
+- Status: marked [review] in tasks.md
+- Note: auth task — waits for Karthick review per directives
+
+---
+
+## 2026-12-02 00:41 UTC | task-1-signup | Kiro (engineer)
+
+- Branch: task-1-signup
+- Tests: 3 passed, 0 failed (TalkinApplicationTests + SignupIntegrationTest ×2)
+- Status: committed, marked [review]
+- Files changed: pom.xml (added JPA, H2, spring-security-crypto), User.java, UserRepository.java, SignupRequest.java, SignupResponse.java, UserService.java, DuplicateUsernameException.java, UserController.java, application.properties, SignupIntegrationTest.java
+- Note: BCrypt password hashing; POST /api/users/signup → 201 / 409 on duplicate username
+
+---
+
+## 2026-12-02 01:50 UTC | planning session | Kiro (manager)
+
+- Branch: main
+- Status: committed
+- Files created: agents/plan.md, agents/architecture.md, agents/questions.md, agents/answers.md
+- Files updated: agents/directives.md (planning rules added)
+- Cron registered: talkin-nightly-manager (job a2b00cb7) — weekdays 12:30 UTC
+- Note: 12 open questions logged; Q4 and Q11 are blocking next tasks
+
+---
+
+## 2026-12-02 02:00 UTC | system setup | Kiro (manager)
+
+- Branch: main
+- Status: in progress (this session)
+- Files created: agents/status.md, agents/work-log.md, agents/decisions.md
+- Files updated: agents/directives.md, agents/tasks.md (priority flag), agents/questions.md (blocks tags), cron script (health check + log writing), manager prompt
+- Note: full log + health check system built

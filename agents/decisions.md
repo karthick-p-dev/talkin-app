@@ -1,0 +1,47 @@
+# Decisions
+
+Every real choice — made by Karthick or Kiro — gets one line here.
+Format: Date | What | Why | Decided by
+
+---
+
+## 2026-12-02 | H2 for tests, not Postgres
+Why: no Docker needed in test runner, keeps mvn -B verify fast and self-contained.
+Revisit when: Postgres-specific queries appear (e.g. full-text search, JSON columns).
+Decided by: Kiro (default)
+
+## 2026-12-02 | No refresh tokens in MVP
+Why: simpler; mobile users re-login after 24h token expiry. Refresh tokens add complexity.
+Revisit when: Karthick confirms via Q2.
+Decided by: Kiro (default, pending Karthick answer on Q2)
+
+## 2026-12-02 | JWT secret from env var TALKIN_JWT_SECRET
+Why: no secrets in code per directives. Env var is the simplest safe option for now.
+Revisit when: Karthick answers Q1 (production secret management).
+Decided by: Kiro (default, pending Karthick answer on Q1)
+
+## 2026-12-02 | One Spring Boot app, not microservices
+Why: fastest path to working product. Split only when load forces it.
+Revisit when: a module's traffic or team size justifies it.
+Decided by: Karthick (stated in project context)
+
+## 2026-12-02 | Managed voice service (Agora/LiveKit/Twilio), not self-hosted
+Why: self-hosted WebRTC media servers are hard to operate; managed = less running cost risk.
+Revisit when: choosing the specific provider for Version 2.
+Decided by: Karthick (stated in project context)
+
+## 2026-12-02 | Wallet is a ledger from day one
+Why: every coin move needs an audit trail; retrofitting a ledger is painful.
+Decided by: Karthick (stated in project context)
+
+## 2026-12-02 | Mobile billing via Apple/Google only (no direct payment for coins)
+Why: app store requirement; direct payment bypasses it and risks removal.
+Decided by: Karthick (stated in project context)
+
+## 2026-12-02 | design/ folder never committed
+Why: wireframes and screenshots are reference only; not source code.
+Decided by: Karthick (stated in project context)
+
+## 2026-12-02 | All tasks stop at [review], never auto-merged
+Why: Karthick is the reviewer and must approve every branch before it lands on main.
+Decided by: Karthick (stated in directives)

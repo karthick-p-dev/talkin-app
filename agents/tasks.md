@@ -1,6 +1,8 @@
 # MVP backlog
 
 Each task: one branch, small diff. Status: todo | in-progress | review | done.
+Priority flag: add [priority] after the status to jump the queue (cron picks it over earlier todo tasks).
+Example: `3. [priority] Profile read and update`
 
 1. [todo] Sign-up endpoint
    Done when: POST /api/users/signup with a valid username, email and password returns 201, and a duplicate username returns 409 (integration test).
