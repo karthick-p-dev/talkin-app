@@ -65,26 +65,26 @@ The app talks to the backend only through `app/src/api/` and reads the base URL 
 16. [in-progress] App skeleton (Expo, TypeScript, Jest)
     Done when: `app/` holds an Expo TypeScript project with React Navigation, a `src/config.ts` (API base URL from `EXPO_PUBLIC_API_URL`), and one passing Jest test that renders the root screen.
 
-17. [todo] API client with token storage and auto refresh (needs owner review: auth)
+17. [hold] API client with token storage and auto refresh (needs owner review: auth)
     Done when: `src/api/client.ts` sends `Authorization: Bearer`, stores access and refresh tokens through a pluggable `TokenStore` (secure store in the app, in-memory in tests), and on a 401 calls POST /api/auth/refresh once and retries; a failed refresh clears tokens (Jest tests with a mocked fetch).
     Depends: 16
 
-18. [todo] Sign-in screen (Google, Meta, email) (needs owner review: auth)
+18. [hold] Sign-in screen (Google, Meta, email) (needs owner review: auth)
     Done when: a sign-in screen has Google, Meta and email/password buttons, each behind an `AuthProvider` interface in the app; success stores tokens and opens the main tabs; a 401 shows an error message (Jest tests with fake providers; real Google and Meta SDK wiring comes later).
     Depends: 17
 
-19. [todo] Sign-up and profile setup screens
+19. [hold] Sign-up and profile setup screens
     Done when: after first sign-in a form collects display name, native language, learning languages, country (picker) and intro, then calls PUT /api/users/me; the profile screen shows the initials avatar from the API (Jest tests).
     Depends: 18
 
-20. [todo] Main tabs and conversations list
+20. [hold] Main tabs and conversations list
     Done when: bottom tabs (Messages, Search, Profile) exist; Messages calls GET /api/conversations and shows the other user and last message, newest first, with an empty state (Jest tests).
     Depends: 18
 
-21. [todo] Chat screen with send and per-message translate
+21. [hold] Chat screen with send and per-message translate
     Done when: opening a conversation loads GET /api/conversations/{id}/messages, the send box posts a message and shows it, and a long-press shows the translation from GET /api/messages/{id}/translation, or the original text when `isTranslated` is false (Jest tests).
     Depends: 20
 
-22. [todo] User search, follow, block and report
+22. [hold] User search, follow, block and report
     Done when: the Search tab calls GET /api/users/search with a debounce; a user screen has Follow/Unfollow, Block and Report actions calling the matching endpoints and showing errors (Jest tests).
     Depends: 20
