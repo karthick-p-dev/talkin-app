@@ -15,3 +15,5 @@ Q1 | 2026-12-02 | Production login secret lives in an env file on the server (mo
 Q3 | 2026-12-02 | No phone/OTP login. Google, Meta and email only.
 Q8 | 2026-12-02 | All three match modes, the user picks one on the Find screen: (a) language swap, (b) language swap plus shared interests ranked first, (c) random online user. Each mode is a pluggable MatchStrategy. Blocked users never match either way.
 Q10 | 2026-12-02 | Production Postgres runs on Karthick's own server. Needs: daily backups, a restore test, Flyway migrations before launch, DB port not open to the internet.
+Q9 | 2026-12-02 | All three free-coin sources: daily login bonus, invite-a-friend bonus, welcome coins. Amounts are config values, not code, so they can change with the app's reach. Every free coin is a ledger row with its own reason ('daily_bonus', 'referral', 'welcome').
+Q12 | 2026-12-02 | Deferred by Karthick. Still required before public launch: privacy policy, consent at sign-up, delete-my-data. Kept open.
