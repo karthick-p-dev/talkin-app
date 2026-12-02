@@ -4,10 +4,10 @@ Each task: one branch, small diff. Status: todo | in-progress | review | done.
 Priority flag: add [priority] after the status to jump the queue (cron picks it over earlier todo tasks).
 Example: `3. [priority] Profile read and update`
 
-1. [todo] Sign-up endpoint
+1. [review] Sign-up endpoint
    Done when: POST /api/users/signup with a valid username, email and password returns 201, and a duplicate username returns 409 (integration test).
 
-2. [todo] Login and token issue (needs owner review: auth)
+2. [review] Login and token issue (needs owner review: auth)
    Done when: POST /api/auth/login with correct credentials returns a token, and wrong credentials return 401 (integration test).
 
 3. [todo] Profile read and update
