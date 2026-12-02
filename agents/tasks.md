@@ -82,15 +82,15 @@ Every app screen follows `agents/app-design.md` (look, parts, folders). Visual r
     Done when: `src/features/auth/` has the sign-in screen from glass.html screen 0, built only from `src/ui/` parts; Google, Meta and email buttons each go through an app `AuthProvider` interface; success stores tokens and opens the main tabs; a 401 shows an error (Jest tests with fake providers; real Google and Meta SDK wiring comes later).
     Depends: 17, 23
 
-19. [in-progress] Profile setup screens
+19. [done] Profile setup screens
     Done when: `src/features/profile/` has screens 1 and 2 (basics, then languages, interests and intro); Finish calls PUT /api/users/me; shown after first sign-in when the profile has no native language (Jest tests).
     Depends: 18
 
-20. [in-progress] Main tabs and chats list
+20. [done] Main tabs and chats list
     Done when: bottom TabBar has Home, Search, Chats, Me; Chats (screen 4) calls GET /api/conversations and shows avatar, name, last message, time and unread badge, newest first, with an empty state (Jest tests).
     Depends: 18
 
-25. [todo] Home screen: stories row and people cards
+25. [in-progress] Home screen: stories row and people cards
     Done when: Home (screen 3) shows a stories row of people the caller follows (avatar with ring) and people cards from GET /api/users/discover with Say Hi (opens or creates the chat) and Follow; empty and error states (Jest tests). Real stories come in V2.
     Depends: 20, 24
 

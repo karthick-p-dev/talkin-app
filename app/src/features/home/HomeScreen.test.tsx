@@ -38,10 +38,10 @@ test('follow adds the person to the stories row with a ring', async () => {
   expect(fetchFn.mock.calls.some((c) => c[0] === 'http://x/api/users/2/follow' && c[1].method === 'POST')).toBe(true);
 });
 
-test('Say Hi creates the chat and opens the Chats tab', async () => {
+test('Say Hi creates the chat and opens it', async () => {
   const fetchFn = await openHome();
   await fireEvent.press(await screen.findByText('Say Hi'));
-  await waitFor(() => expect(screen.getByText('No chats yet. Find someone in Search.')).toBeTruthy());
+  await waitFor(() => expect(screen.getByLabelText('Back')).toBeTruthy());
   const post = fetchFn.mock.calls.find((c) => c[1]?.method === 'POST' && c[0] === 'http://x/api/conversations');
   expect(JSON.parse(post[1].body)).toEqual({ userId: 2 });
 });
