@@ -14,7 +14,7 @@ Example: `3. [priority] Profile read and update`
    Done when: GET and PUT /api/users/me return and persist display name, native language, learning languages, country (ISO code, user-picked) and intro; GET also returns an avatar {initials, color} from a pluggable AvatarProvider (initials from display name, else username; color fixed per user id), and detected country and state, filled from the caller's IP through a pluggable GeoLocationProvider (stub in tests); the IP itself is never stored (integration test).
    Depends: 1
 
-4. [in-progress] Conversation and message data model
+4. [review] Conversation and message data model
    Done when: a repository test saves a conversation between two users with two messages and loads them in order.
    Depends: 1
 
@@ -30,7 +30,7 @@ Example: `3. [priority] Profile read and update`
    Done when: GET /api/messages/{id}/translation?lang=xx returns text from a stubbed translation provider interface, and the result is cached (unit test).
    Depends: 6
 
-8. [todo] Follow and unfollow
+8. [in-progress] Follow and unfollow
    Done when: POST and DELETE /api/users/{id}/follow change the follower count, and following yourself returns 400 (integration test).
    Depends: 1
 
