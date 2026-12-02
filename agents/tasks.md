@@ -22,7 +22,7 @@ Example: `3. [priority] Profile read and update`
    Done when: GET /api/conversations returns the caller's conversations with the last message, newest first (integration test).
    Depends: 4, 6
 
-6. [in-progress] Send and fetch one-to-one text messages
+6. [review] Send and fetch one-to-one text messages
    Done when: POST then GET /api/conversations/{id}/messages returns the sent message, and a non-participant gets 403 (integration test).
    Depends: 4
 
@@ -34,7 +34,7 @@ Example: `3. [priority] Profile read and update`
    Done when: POST and DELETE /api/users/{id}/follow change the follower count, and following yourself returns 400 (integration test).
    Depends: 1
 
-9. [todo] Search by username
+9. [review] Search by username
    Done when: GET /api/users/search?q=ab returns users whose username starts with "ab", case-insensitive, max 20 results (integration test).
    Depends: 1
 
@@ -49,7 +49,7 @@ Example: `3. [priority] Profile read and update`
     Done when: one Spring filter checks `Authorization: Bearer <token>` for every /api/** route except /api/users/signup and /api/auth/**; a missing or bad token returns 401 with code UNAUTHORIZED; controllers read the user id from the request instead of checking the token themselves; the per-controller checks from tasks 3 and 8 are removed; all old tests still pass (integration test).
     Depends: 3, 8
 
-13. [todo] Refresh tokens (needs owner review: auth)
+13. [in-progress] Refresh tokens (needs owner review: auth)
     Done when: login returns an access token (24h) and a refresh token (30 days); POST /api/auth/refresh with a valid refresh token returns a new pair and the old refresh token stops working; refresh tokens are stored only as a hash; POST /api/auth/logout revokes the refresh token (integration test).
     Depends: 12
 
