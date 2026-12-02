@@ -86,7 +86,7 @@ Every app screen follows `agents/app-design.md` (look, parts, folders). Visual r
     Done when: `src/features/profile/` has screens 1 and 2 (basics, then languages, interests and intro); Finish calls PUT /api/users/me; shown after first sign-in when the profile has no native language (Jest tests).
     Depends: 18
 
-20. [todo] Main tabs and chats list
+20. [in-progress] Main tabs and chats list
     Done when: bottom TabBar has Home, Search, Chats, Me; Chats (screen 4) calls GET /api/conversations and shows avatar, name, last message, time and unread badge, newest first, with an empty state (Jest tests).
     Depends: 18
 
