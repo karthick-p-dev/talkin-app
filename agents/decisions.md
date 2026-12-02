@@ -51,3 +51,8 @@ Decided by: Karthick (stated in project context)
 ## 2026-12-02 | All tasks stop at [review], never auto-merged
 Why: Karthick is the reviewer and must approve every branch before it lands on main.
 Decided by: Karthick (stated in directives)
+
+## 2026-12-02 | Profile has picked country + detected country/state
+What: user picks a country; the server also detects country and state from the request IP through a pluggable GeoLocationProvider and shows them on the profile.
+Rules: never store the raw IP; store only ISO country code + state name; read the client IP only from the trusted proxy header, never a header the client can set.
+Decided by: Karthick (Q4)
