@@ -26,19 +26,23 @@ public class TranslationService {
         this.provider = provider;
     }
 
-    public String translate(Long userId, Long messageId, String lang) {
+    public record Result(String text, boolean translated) {}
+
+    public Result translate(Long userId, Long messageId, String lang) {
         if (lang == null || !lang.matches("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?")) throw new InvalidLanguageException();
         Message m = messages.findById(messageId).orElseThrow(MessageNotFoundException::new);
         if (!participants.existsById(new ConversationParticipant.Key(m.getConversationId(), userId))) {
             throw new ChatService.NotParticipantException();
         }
         String key = lang.toLowerCase();
-        return cache.findById(new TranslationCache.Key(messageId, key))
-                .map(TranslationCache::getTranslated)
-                .orElseGet(() -> {
-                    String t = provider.translate(m.getBody(), key);
-                    cache.save(new TranslationCache(messageId, key, t));
-                    return t;
-                });
+        var hit = cache.findById(new TranslationCache.Key(messageId, key));
+        if (hit.isPresent()) return new Result(hit.get().getTranslated(), true);
+        try {
+            String t = provider.translate(m.getBody(), key);
+            cache.save(new TranslationCache(messageId, key, t));
+            return new Result(t, true);
+        } catch (TranslationQuotaExceededException e) {
+            return new Result(m.getBody(), false);
+        }
     }
 }
