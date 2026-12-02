@@ -26,3 +26,15 @@ export function unfollowUser(api: ApiClient, id: number) {
 export function openChatWith(api: ApiClient, userId: number) {
   return api.post<{ id: number }>('/api/conversations', { userId });
 }
+
+export interface UserSummary {
+  id: number;
+  username: string;
+  displayName: string | null;
+}
+
+export const searchUsers = (api: ApiClient, q: string) =>
+  api.get<UserSummary[]>(`/api/users/search?q=${encodeURIComponent(q)}`);
+export const blockUser = (api: ApiClient, id: number) => api.post<{ userId: number; blocked: boolean }>(`/api/users/${id}/block`);
+export const reportUser = (api: ApiClient, id: number, reason: string) =>
+  api.post<{ id: number }>(`/api/users/${id}/report`, { reason });

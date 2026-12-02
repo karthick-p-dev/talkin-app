@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-02 16:16 UTC
+Last updated: 2026-12-02 16:19 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -28,24 +28,25 @@ Health: ✅
 | 18 | ✅ done | Sign-in screen (Google, Meta, email) (needs owner review: auth) |  |
 | 19 | ✅ done | Profile setup screens |  |
 | 20 | ✅ done | Main tabs and chats list |  |
-| 25 | 🔄 running | Home screen: stories row and people cards | task-25-home-screen-stories-row |
-| 21 | 🔄 running | Chat screen with send and per-message translate | task-21-chat-screen-with-send |
+| 25 | 🔍 review | Home screen: stories row and people cards | task-25-home-screen-stories-row |
+| 21 | 🔍 review | Chat screen with send and per-message translate | task-21-chat-screen-with-send |
 | 22 | ⏳ todo | Search, other profile, follow, block and report |  |
 | 26 | ⏳ todo | Me and settings screens |  |
+| 27 | 🔄 running | Start a chat and list who I follow (backend) | task-27-start-a-chat-and |
 
 ## Last run
 
-Started task 21 (Chat screen with send and per-message translate) on `task-21-chat-screen-with-send` in /home/bkarpand/talkin-worktrees/task-21.
+Started task 27 (Start a chat and list who I follow (backend)) on `task-27-start-a-chat-and` in /home/bkarpand/talkin-worktrees/task-27.
 
 ## Last 7 runs
 
+  2026-12-02  ✅ success     task-21  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-25  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-20  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-19  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-18  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-24  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-17  tests: 0✅ 0❌
-  2026-12-02  ✅ success     task-23  tests: 0✅ 0❌
 
 ## Health check
 

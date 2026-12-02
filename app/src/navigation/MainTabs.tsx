@@ -4,6 +4,7 @@ import { ApiClient } from '../api/client';
 import { ChatScreen } from '../features/chat/ChatScreen';
 import { ChatsScreen } from '../features/chats/ChatsScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
+import { SearchScreen } from '../features/search/SearchScreen';
 import { TabBar, TabItem } from '../ui';
 
 export const TABS: TabItem[] = [
@@ -24,6 +25,15 @@ export function MainTabs({ api }: { api: ApiClient }) {
             api={api}
             onOpenChat={(id) => {
               setOpen({ id, name: 'Chat' });
+              setActive('chats');
+            }}
+          />
+        ) : null}
+        {active === 'search' ? (
+          <SearchScreen
+            api={api}
+            onOpenChat={(id, name) => {
+              setOpen({ id, name });
               setActive('chats');
             }}
           />
