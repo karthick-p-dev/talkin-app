@@ -1,0 +1,7 @@
+package com.talkin.users;
+
+import java.util.List;
+
+public record ProfileResponse(Long id, String username, String displayName, String nativeLang,
+                              List<String> learningLangs, String country, String intro,
+                              Avatar avatar, String detectedCountry, String detectedRegion) {}
