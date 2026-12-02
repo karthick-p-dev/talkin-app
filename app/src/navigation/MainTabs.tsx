@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ApiClient } from '../api/client';
 import { ChatsScreen } from '../features/chats/ChatsScreen';
-import HomeScreen from '../screens/HomeScreen';
+import { HomeScreen } from '../features/home/HomeScreen';
 import { TabBar, TabItem } from '../ui';
 
 export const TABS: TabItem[] = [
@@ -17,7 +17,7 @@ export function MainTabs({ api }: { api: ApiClient }) {
   return (
     <View style={styles.root}>
       <View style={styles.body}>
-        {active === 'home' ? <HomeScreen /> : null}
+        {active === 'home' ? <HomeScreen api={api} onOpenChat={() => setActive('chats')} /> : null}
         {active === 'chats' ? <ChatsScreen api={api} /> : null}
       </View>
       <View style={styles.bar}>

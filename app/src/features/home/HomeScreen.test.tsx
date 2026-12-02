@@ -1,0 +1,63 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import App from '../../../App';
+import { ApiClient } from '../../api/client';
+import { MemoryTokenStore } from '../../api/tokenStore';
+
+const ana = { id: 2, displayName: 'Ana Lima', username: 'ana', avatar: { initials: 'AL', color: '#123456' }, country: 'BR', nativeLang: 'pt', learningLangs: ['en'], intro: 'Hello there' };
+
+async function openHome(opts: { discover?: unknown; discoverStatus?: number; postStatus?: number } = {}) {
+  const store = new MemoryTokenStore();
+  await store.set({ accessToken: 'a', refreshToken: 'r' });
+  const profile = { id: 1, username: 'me', nativeLang: 'ta' };
+  const fetchFn = jest.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/api/users/me')) return new Response(JSON.stringify(profile));
+    if (url.endsWith('/api/users/discover')) return new Response(JSON.stringify(opts.discover ?? [ana]), { status: opts.discoverStatus ?? 200 });
+    if (init?.method === 'POST' && url.endsWith('/api/conversations')) return new Response(JSON.stringify({ id: 7 }), { status: opts.postStatus ?? 201 });
+    if (url.endsWith('/follow')) return new Response(JSON.stringify({ userId: 2, following: init?.method === 'POST' }));
+    return new Response('[]');
+  }) as unknown as jest.Mock;
+  const api = new ApiClient(store, 'http://x', fetchFn as unknown as typeof fetch);
+  await render(<App store={store} api={api} />);
+  return fetchFn;
+}
+
+test('shows people cards from discover', async () => {
+  const fetchFn = await openHome();
+  expect(await screen.findByText('Ana Lima')).toBeTruthy();
+  expect(fetchFn.mock.calls.map((c) => c[0])).toContain('http://x/api/users/discover');
+  expect(screen.getByText('Hello there')).toBeTruthy();
+  expect(screen.queryByTestId('stories-row')).toBeNull();
+});
+
+test('follow adds the person to the stories row with a ring', async () => {
+  const fetchFn = await openHome();
+  await fireEvent.press(await screen.findByText('Follow'));
+  expect(await screen.findByTestId('stories-row')).toBeTruthy();
+  expect(screen.getAllByTestId('story')).toHaveLength(1);
+  expect(screen.getByText('Following')).toBeTruthy();
+  expect(fetchFn.mock.calls.some((c) => c[0] === 'http://x/api/users/2/follow' && c[1].method === 'POST')).toBe(true);
+});
+
+test('Say Hi creates the chat and opens the Chats tab', async () => {
+  const fetchFn = await openHome();
+  await fireEvent.press(await screen.findByText('Say Hi'));
+  await waitFor(() => expect(screen.getByText('No chats yet. Find someone in Search.')).toBeTruthy());
+  const post = fetchFn.mock.calls.find((c) => c[1]?.method === 'POST' && c[0] === 'http://x/api/conversations');
+  expect(JSON.parse(post[1].body)).toEqual({ userId: 2 });
+});
+
+test('Say Hi failure shows an error and stays on Home', async () => {
+  await openHome({ postStatus: 500 });
+  await fireEvent.press(await screen.findByText('Say Hi'));
+  expect(await screen.findByText('Could not open the chat. Try again.')).toBeTruthy();
+});
+
+test('empty state', async () => {
+  await openHome({ discover: [] });
+  expect(await screen.findByText(/No people to show yet/)).toBeTruthy();
+});
+
+test('error state', async () => {
+  await openHome({ discover: { error: 'x' }, discoverStatus: 500 });
+  expect(await screen.findByText('Could not load people.')).toBeTruthy();
+});
