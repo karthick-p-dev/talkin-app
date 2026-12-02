@@ -10,3 +10,6 @@ node_modules/
 agents/tracker-task-*.md
 agents/fix-brief-task-*.md
 design/
+node_modules/
+.expo/
+app/dist/
