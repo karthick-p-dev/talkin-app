@@ -56,3 +56,8 @@ Decided by: Karthick (stated in directives)
 What: user picks a country; the server also detects country and state from the request IP through a pluggable GeoLocationProvider and shows them on the profile.
 Rules: never store the raw IP; store only ISO country code + state name; read the client IP only from the trusted proxy header, never a header the client can set.
 Decided by: Karthick (Q4)
+
+## 2026-12-02 | Initials avatar in MVP, photo upload in V2
+What: the server returns avatar {initials, color} through a pluggable AvatarProvider. Initials = first letters of display name (max 2), else of username. Color = fixed palette picked by user id, so it never changes.
+Why: no S3 needed for MVP; V2 adds UploadedAvatarProvider without changing callers.
+Decided by: Karthick (Q5)

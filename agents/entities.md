@@ -20,6 +20,7 @@ NotificationProvider  → FirebaseNotificationProvider, ApnsNotificationProvider
 PaymentProvider       → AppleBillingProvider, GoogleBillingProvider
 ModerationProvider    → StubModerationProvider, OpenAIModerationProvider
 GeoLocationProvider   → StubGeoLocationProvider, MaxMindGeoLocationProvider (offline DB), IpInfoGeoLocationProvider
+AvatarProvider        → InitialsAvatarProvider (MVP), UploadedAvatarProvider (V2, uses StorageProvider)
 ```
 
 ---

@@ -11,7 +11,7 @@ Example: `3. [priority] Profile read and update`
    Done when: POST /api/auth/login with correct credentials returns a token, and wrong credentials return 401 (integration test).
 
 3. [todo] Profile read and update
-   Done when: GET and PUT /api/users/me return and persist display name, native language, learning languages, country (ISO code, user-picked) and intro; GET also returns detected country and state, filled from the caller's IP through a pluggable GeoLocationProvider (stub in tests); the IP itself is never stored (integration test).
+   Done when: GET and PUT /api/users/me return and persist display name, native language, learning languages, country (ISO code, user-picked) and intro; GET also returns an avatar {initials, color} from a pluggable AvatarProvider (initials from display name, else username; color fixed per user id), and detected country and state, filled from the caller's IP through a pluggable GeoLocationProvider (stub in tests); the IP itself is never stored (integration test).
 
 4. [todo] Conversation and message data model
    Done when: a repository test saves a conversation between two users with two messages and loads them in order.

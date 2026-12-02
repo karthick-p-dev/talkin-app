@@ -27,7 +27,7 @@ Profile today has: display name, native language, learning language.
 Should we also store country and a short intro text in MVP, or just those three fields?
 (One word answer works: yes / no)
 
-Q5 | blocks: task-3 start | priority: high | status: open
+Q5 | blocks: task-3 start | priority: high | status: answered (see answers.md)
 Should profile pictures be supported in MVP, or only in Version 2 (needs S3)?
 
 ---
