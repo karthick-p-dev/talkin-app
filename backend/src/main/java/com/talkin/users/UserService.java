@@ -29,4 +29,13 @@ public class UserService {
         authRepo.save(new UserAuth(user, "email", request.email(), encoder.encode(request.password())));
         return new SignupResponse(user.getId(), user.getUsername(), user.getEmail());
     }
+
+    @Transactional(readOnly = true)
+    public java.util.List<UserSummary> search(String q) {
+        String prefix = q.trim();
+        if (prefix.isEmpty()) return java.util.List.of();
+        return userRepo.findTop20ByUsernameStartingWithIgnoreCaseOrderByUsernameAsc(prefix).stream()
+                .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getDisplayName()))
+                .toList();
+    }
 }
