@@ -90,11 +90,11 @@ Every app screen follows `agents/app-design.md` (look, parts, folders). Visual r
     Done when: bottom TabBar has Home, Search, Chats, Me; Chats (screen 4) calls GET /api/conversations and shows avatar, name, last message, time and unread badge, newest first, with an empty state (Jest tests).
     Depends: 18
 
-25. [in-progress] Home screen: stories row and people cards
+25. [review] Home screen: stories row and people cards
     Done when: Home (screen 3) shows a stories row of people the caller follows (avatar with ring) and people cards from GET /api/users/discover with Say Hi (opens or creates the chat) and Follow; empty and error states (Jest tests). Real stories come in V2.
     Depends: 20, 24
 
-21. [in-progress] Chat screen with send and per-message translate
+21. [review] Chat screen with send and per-message translate
     Done when: screen 5 loads GET /api/conversations/{id}/messages, the send box posts a message and shows it at once, and each message from the other person shows its translation line from GET /api/messages/{id}/translation, or the original text when `isTranslated` is false (Jest tests).
     Depends: 20
 
@@ -106,5 +106,5 @@ Every app screen follows `agents/app-design.md` (look, parts, folders). Visual r
     Done when: Me (screen 7) shows own profile, counts, language chips and a profile-progress bar; Settings (screen 9) has the listed rows, a Block list, and Log out that calls POST /api/auth/logout and clears tokens (Jest tests).
     Depends: 19, 20
 
-27. [priority] Start a chat and list who I follow (backend)
+27. [in-progress] Start a chat and list who I follow (backend)
     Done when: POST /api/conversations with {"userId": N} returns the existing one-to-one conversation with that user or creates it (201 new, 200 existing), returns 403 BLOCKED if either side blocked the other and 400 for yourself; GET /api/users/me/following returns the users the caller follows (id, username, displayName, avatar, online=false for now), newest follow first; both behind the JWT filter (integration test).
