@@ -10,11 +10,11 @@ Example: `3. [priority] Profile read and update`
 2. [done] Login and token issue (needs owner review: auth)
    Done when: POST /api/auth/login with correct credentials returns a token, and wrong credentials return 401 (integration test).
 
-3. [in-progress] Profile read and update
+3. [review] Profile read and update
    Done when: GET and PUT /api/users/me return and persist display name, native language, learning languages, country (ISO code, user-picked) and intro; GET also returns an avatar {initials, color} from a pluggable AvatarProvider (initials from display name, else username; color fixed per user id), and detected country and state, filled from the caller's IP through a pluggable GeoLocationProvider (stub in tests); the IP itself is never stored (integration test).
    Depends: 1
 
-4. [todo] Conversation and message data model
+4. [in-progress] Conversation and message data model
    Done when: a repository test saves a conversation between two users with two messages and loads them in order.
    Depends: 1
 
