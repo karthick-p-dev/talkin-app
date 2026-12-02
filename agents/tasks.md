@@ -26,7 +26,7 @@ Example: `3. [priority] Profile read and update`
    Done when: POST then GET /api/conversations/{id}/messages returns the sent message, and a non-participant gets 403 (integration test).
    Depends: 4
 
-7. [in-progress] Per-message translation
+7. [done] Per-message translation
    Done when: GET /api/messages/{id}/translation?lang=xx returns text from a stubbed translation provider interface, and the result is cached (unit test).
    Depends: 6
 
@@ -38,7 +38,7 @@ Example: `3. [priority] Profile read and update`
    Done when: GET /api/users/search?q=ab returns users whose username starts with "ab", case-insensitive, max 20 results (integration test).
    Depends: 1
 
-10. [todo] Block and report
+10. [in-progress] Block and report
     Done when: a blocked user's messages are rejected with 403, and POST /api/users/{id}/report stores a report row (integration test).
    Depends: 6
 
