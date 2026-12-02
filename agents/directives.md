@@ -19,8 +19,8 @@
 ## Coding rules
 
 - Work on a branch named `task/<number>-<slug>`. Never merge, never touch `main`.
-- Remote `origin` is Karthick's private GitHub repo. Push only `task-*` branches, never `main`: `git push origin <task-branch>`. Never open or merge pull requests.
-- Never read or print `~/.talkin-github.env`, `~/.aws`, `~/.ssh`, `~/.midway`. Push only with `~/.kiro/crew/crons/talkin_git_push.sh <task-branch>`.
+- Remote `origin` is Karthick's private GitHub repo. Agents never push, never open or merge pull requests. Karthick pushes branches from his own terminal.
+- Never read or print `~/.talkin-github.env`, `~/.aws`, `~/.ssh`, `~/.midway`.
 - A task counts as done only if `. ~/tools/env.sh && cd ~/talkin-app/backend && mvn -B verify` passes with its new tests AND all existing tests still pass.
 - Every task ships new tests covering its done-when condition. No exceptions.
 - Changes to wallet, payments, auth or security stop at status `review`. Never mark them done.
