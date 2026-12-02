@@ -20,6 +20,17 @@ public class AuthController {
         return ResponseEntity.ok(service.login(request));
     }
 
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refresh(@RequestBody RefreshRequest request) {
+        return ResponseEntity.ok(service.refresh(request.refreshToken()));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@RequestBody RefreshRequest request) {
+        service.logout(request.refreshToken());
+        return ResponseEntity.noContent().build();
+    }
+
     @ExceptionHandler(InvalidCredentialsException.class)
     public ResponseEntity<Map<String, String>> handleInvalid(InvalidCredentialsException ex) {
         return ResponseEntity.status(401)
