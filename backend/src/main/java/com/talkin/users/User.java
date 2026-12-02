@@ -28,8 +28,17 @@ public class User {
     @Column(name = "birth_year")
     private Integer birthYear;
 
-    @Column(length = 60)
+    @Column(length = 2)
     private String country;
+
+    @Column(name = "detected_country", length = 2)
+    private String detectedCountry;
+
+    @Column(name = "detected_region", length = 80)
+    private String detectedRegion;
+
+    @Column(name = "location_updated_at")
+    private java.time.Instant locationUpdatedAt;
 
     @Column(name = "native_lang", length = 10)
     private String nativeLang;
@@ -69,6 +78,9 @@ public class User {
     public String  getInterests()    { return interests; }
     public String  getIntro()        { return intro; }
     public String  getAvatarUrl()    { return avatarUrl; }
+    public String  getDetectedCountry() { return detectedCountry; }
+    public String  getDetectedRegion()  { return detectedRegion; }
+    public java.time.Instant getLocationUpdatedAt() { return locationUpdatedAt; }
     public boolean isVip()           { return vip; }
 
     public void setDisplayName(String v)  { this.displayName  = v; }
@@ -79,5 +91,8 @@ public class User {
     public void setLearningLangs(String v){ this.learningLangs = v; }
     public void setInterests(String v)    { this.interests    = v; }
     public void setIntro(String v)        { this.intro        = v; }
+    public void setDetectedCountry(String v) { this.detectedCountry = v; }
+    public void setDetectedRegion(String v)  { this.detectedRegion  = v; }
+    public void setLocationUpdatedAt(java.time.Instant v) { this.locationUpdatedAt = v; }
     public void setAvatarUrl(String v)    { this.avatarUrl    = v; }
 }
