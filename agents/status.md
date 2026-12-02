@@ -2,15 +2,15 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-02 05:37 UTC
+Last updated: 2026-12-02 07:30 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
 |---|---|---|---|
 | 1 | ✅ done | Sign-up endpoint |  |
 | 2 | ✅ done | Login and token issue (needs owner review: auth) |  |
-| 3 | 🔄 running | Profile read and update | task-3-profile-read-and-update |
-| 4 | ⏳ todo | Conversation and message data model |  |
+| 3 | 🔍 review | Profile read and update | task-3-profile-read-and-update |
+| 4 | 🔄 running | Conversation and message data model | task-4-conversation-and-message-data |
 | 5 | ⏳ todo | Messages list endpoint |  |
 | 6 | ⏳ todo | Send and fetch one-to-one text messages |  |
 | 7 | ⏳ todo | Per-message translation |  |
@@ -21,10 +21,11 @@ Health: ✅
 
 ## Last run
 
-Started task 3 (Profile read and update) on `task-3-profile-read-and-update` in /home/bkarpand/talkin-worktrees/task-3.
+Started task 4 (Conversation and message data model) on `task-4-conversation-and-message-data` in /home/bkarpand/talkin-worktrees/task-4.
 
 ## Last 7 runs
 
+  2026-12-02  ✅ success     task-3  tests: 0✅ 0❌
   2026-12-02  ❌ health      —  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-1  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-1  tests: 0✅ 0❌
