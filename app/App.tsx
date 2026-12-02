@@ -50,7 +50,14 @@ export default function App({ store: given, api: givenApi, providers = defaultPr
       {signedIn && needsSetup ? (
         <ProfileSetupScreen api={api} onDone={() => setNeedsSetup(false)} />
       ) : signedIn ? (
-        <MainTabs api={api} />
+        <MainTabs
+          api={api}
+          store={store}
+          onLoggedOut={() => {
+            setNeedsSetup(null);
+            setSignedIn(false);
+          }}
+        />
       ) : (
         <SignInScreen api={api} store={store} providers={providers} onSignedIn={() => setSignedIn(true)} />
       )}
