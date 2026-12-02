@@ -16,8 +16,13 @@ public class UserController {
     private final UserService service;
     private final ProfileService profiles;
     private final DiscoverService discover;
+    private final UserRepository userRepo;
+    private final AvatarProvider avatars;
 
-    public UserController(UserService service, ProfileService profiles, DiscoverService discover) {
+    public UserController(UserService service, ProfileService profiles, DiscoverService discover,
+                          UserRepository userRepo, AvatarProvider avatars) {
+        this.userRepo = userRepo;
+        this.avatars = avatars;
         this.discover = discover;
         this.service = service;
         this.profiles = profiles;
@@ -39,6 +44,14 @@ public class UserController {
     @GetMapping("/discover")
     public List<DiscoverResponse> discover(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId) {
         return discover.discover(userId);
+    }
+
+    @GetMapping("/me/following")
+    public List<FollowingResponse> following(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId) {
+        return userRepo.findFollowing(userId).stream()
+                .map(u -> new FollowingResponse(u.getId(), u.getUsername(), u.getDisplayName(),
+                        avatars.avatarFor(u), false))
+                .toList();
     }
 
     @GetMapping("/search")
