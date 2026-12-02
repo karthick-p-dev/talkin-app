@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ApiClient } from '../api/client';
+import { TokenStore } from '../api/tokenStore';
 import { ChatScreen } from '../features/chat/ChatScreen';
 import { ChatsScreen } from '../features/chats/ChatsScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
+import { MeScreen } from '../features/me/MeScreen';
+import { SettingsScreen } from '../features/me/SettingsScreen';
 import { SearchScreen } from '../features/search/SearchScreen';
 import { TabBar, TabItem } from '../ui';
 
@@ -14,8 +17,9 @@ export const TABS: TabItem[] = [
   { key: 'me', label: 'Me', icon: 'person-outline' },
 ];
 
-export function MainTabs({ api }: { api: ApiClient }) {
+export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: TokenStore; onLoggedOut: () => void }) {
   const [active, setActive] = useState('home');
+  const [settings, setSettings] = useState(false);
   const [open, setOpen] = useState<{ id: number; name: string } | null>(null);
   return (
     <View style={styles.root}>
@@ -40,6 +44,10 @@ export function MainTabs({ api }: { api: ApiClient }) {
         ) : null}
         {active === 'chats' && !open ? <ChatsScreen api={api} onOpen={(c, name) => setOpen({ id: c.id, name })} /> : null}
         {active === 'chats' && open ? <ChatScreen api={api} conversationId={open.id} title={open.name} onBack={() => setOpen(null)} /> : null}
+        {active === 'me' && !settings ? <MeScreen api={api} onOpenSettings={() => setSettings(true)} /> : null}
+        {active === 'me' && settings ? (
+          <SettingsScreen api={api} store={store} onBack={() => setSettings(false)} onLoggedOut={onLoggedOut} />
+        ) : null}
       </View>
       <View style={styles.bar}>
         <TabBar tabs={TABS} activeKey={active} onChange={setActive} />
