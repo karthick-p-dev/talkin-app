@@ -1,15 +1,13 @@
-import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useState } from 'react';
 import { ApiClient } from './src/api/client';
 import { SecureTokenStore } from './src/api/secureTokenStore';
 import { TokenStore } from './src/api/tokenStore';
 import { AuthProvider, EmailAuthProvider, ProviderName, UnconfiguredAuthProvider } from './src/auth/AuthProvider';
 import { SignInScreen } from './src/features/auth/SignInScreen';
-import HomeScreen from './src/screens/HomeScreen';
+import { ProfileSetupScreen } from './src/features/profile/ProfileSetupScreen';
+import { getMyProfile, needsProfileSetup } from './src/features/profile/profileApi';
+import { MainTabs } from './src/navigation/MainTabs';
 import { ThemeProvider } from './src/theme';
-
-const Stack = createNativeStackNavigator();
 
 const defaultProviders: Record<ProviderName, AuthProvider> = {
   google: new UnconfiguredAuthProvider('google'),
@@ -28,6 +26,16 @@ export default function App({ store: given, api: givenApi, providers = defaultPr
   const api = useMemo(() => givenApi ?? new ApiClient(store), [givenApi, store]);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
 
+  const [needsSetup, setNeedsSetup] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    getMyProfile(api).then(
+      (p) => setNeedsSetup(needsProfileSetup(p)),
+      () => setNeedsSetup(false),
+    );
+  }, [signedIn, api]);
+
   useEffect(() => {
     store.get().then(
       (t) => setSignedIn(!!t),
@@ -35,16 +43,14 @@ export default function App({ store: given, api: givenApi, providers = defaultPr
     );
   }, [store]);
 
-  if (signedIn === null) return null;
+  if (signedIn === null || (signedIn && needsSetup === null)) return null;
 
   return (
     <ThemeProvider>
-      {signedIn ? (
-        <NavigationContainer>
-          <Stack.Navigator>
-            <Stack.Screen name="Home" component={HomeScreen} />
-          </Stack.Navigator>
-        </NavigationContainer>
+      {signedIn && needsSetup ? (
+        <ProfileSetupScreen api={api} onDone={() => setNeedsSetup(false)} />
+      ) : signedIn ? (
+        <MainTabs api={api} />
       ) : (
         <SignInScreen api={api} store={store} providers={providers} onSignedIn={() => setSignedIn(true)} />
       )}
