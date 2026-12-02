@@ -7,6 +7,7 @@ import { ChatsScreen } from '../features/chats/ChatsScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { MeScreen } from '../features/me/MeScreen';
 import { SettingsScreen } from '../features/me/SettingsScreen';
+import { SearchScreen } from '../features/search/SearchScreen';
 import { TabBar, TabItem } from '../ui';
 
 export const TABS: TabItem[] = [
@@ -28,6 +29,15 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
             api={api}
             onOpenChat={(id) => {
               setOpen({ id, name: 'Chat' });
+              setActive('chats');
+            }}
+          />
+        ) : null}
+        {active === 'search' ? (
+          <SearchScreen
+            api={api}
+            onOpenChat={(id, name) => {
+              setOpen({ id, name });
               setActive('chats');
             }}
           />
