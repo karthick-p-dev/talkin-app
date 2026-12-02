@@ -102,7 +102,7 @@ Every app screen follows `agents/app-design.md` (look, parts, folders). Visual r
     Done when: Search (screen 8) calls GET /api/users/search with a 300 ms debounce; the other-user profile (screen 6) has Say Hi, Follow/Unfollow, and a menu with Report (screen 10) and Block calling the matching endpoints and showing errors (Jest tests).
     Depends: 20
 
-26. [todo] Me and settings screens
+26. [in-progress] Me and settings screens
     Done when: Me (screen 7) shows own profile, counts, language chips and a profile-progress bar; Settings (screen 9) has the listed rows, a Block list, and Log out that calls POST /api/auth/logout and clears tokens (Jest tests).
     Depends: 19, 20
 
