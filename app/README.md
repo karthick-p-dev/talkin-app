@@ -1,3 +1,5 @@
 # app
 
-React Native app goes here. Not started yet.
+Expo app. Set EXPO_PUBLIC_API_URL for the API address.
+
+`npm ci && npm test`
