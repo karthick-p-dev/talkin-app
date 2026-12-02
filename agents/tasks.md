@@ -18,7 +18,7 @@ Example: `3. [priority] Profile read and update`
    Done when: a repository test saves a conversation between two users with two messages and loads them in order.
    Depends: 1
 
-5. [in-progress] Messages list endpoint
+5. [review] Messages list endpoint
    Done when: GET /api/conversations returns the caller's conversations with the last message, newest first (integration test).
    Depends: 4, 6
 
@@ -26,7 +26,7 @@ Example: `3. [priority] Profile read and update`
    Done when: POST then GET /api/conversations/{id}/messages returns the sent message, and a non-participant gets 403 (integration test).
    Depends: 4
 
-7. [todo] Per-message translation
+7. [in-progress] Per-message translation
    Done when: GET /api/messages/{id}/translation?lang=xx returns text from a stubbed translation provider interface, and the result is cached (unit test).
    Depends: 6
 

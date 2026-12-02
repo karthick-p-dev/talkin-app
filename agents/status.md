@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-02 11:30 UTC
+Last updated: 2026-12-02 13:18 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -11,9 +11,9 @@ Health: ✅
 | 2 | ✅ done | Login and token issue (needs owner review: auth) |  |
 | 3 | ✅ done | Profile read and update |  |
 | 4 | ✅ done | Conversation and message data model |  |
-| 5 | 🔄 running | Messages list endpoint | task-5-messages-list-endpoint |
+| 5 | 🔍 review | Messages list endpoint | task-5-messages-list-endpoint |
 | 6 | ✅ done | Send and fetch one-to-one text messages |  |
-| 7 | ⏳ todo | Per-message translation |  |
+| 7 | 🔄 running | Per-message translation | task-7-per-message-translation |
 | 8 | ✅ done | Follow and unfollow |  |
 | 9 | ✅ done | Search by username |  |
 | 10 | ⏳ todo | Block and report |  |
@@ -24,17 +24,17 @@ Health: ✅
 
 ## Last run
 
-Started task 5 (Messages list endpoint) on `task-5-messages-list-endpoint` in /home/bkarpand/talkin-worktrees/task-5.
+Started task 7 (Per-message translation) on `task-7-per-message-translation` in /home/bkarpand/talkin-worktrees/task-7.
 
 ## Last 7 runs
 
+  2026-12-02  ✅ success     task-5  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-13  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-9  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-6  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-12  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-8  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-4  tests: 0✅ 0❌
-  2026-12-02  ✅ success     task-3  tests: 0✅ 0❌
 
 ## Health check
 
