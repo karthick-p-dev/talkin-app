@@ -11,7 +11,10 @@ const list = [
 async function openChats(body: unknown) {
   const store = new MemoryTokenStore();
   await store.set({ accessToken: 'a', refreshToken: 'r' });
-  const fetchFn = jest.fn(async () => new Response(JSON.stringify(body), { status: 200 })) as unknown as jest.Mock;
+  const profile = { id: 1, username: 'me', nativeLang: 'ta' };
+  const fetchFn = jest.fn(async (url: string) =>
+    new Response(JSON.stringify(url.endsWith('/api/users/me') ? profile : body), { status: 200 }),
+  ) as unknown as jest.Mock;
   const api = new ApiClient(store, 'http://x', fetchFn as unknown as typeof fetch);
   await render(<App store={store} api={api} />);
   await fireEvent.press(await screen.findByLabelText('Chats'));
@@ -26,7 +29,7 @@ test('tab bar has Home, Search, Chats, Me', async () => {
 test('chats list calls the API and shows rows newest first with badge', async () => {
   const fetchFn = await openChats(list);
   expect(await screen.findByText('newer')).toBeTruthy();
-  expect(fetchFn.mock.calls[0][0]).toBe('http://x/api/conversations');
+  expect(fetchFn.mock.calls.map((c) => c[0])).toContain('http://x/api/conversations');
   const rows = screen.getAllByTestId('chat-row');
   expect(rows).toHaveLength(2);
   expect(screen.getAllByText(/newer|older/).map((n) => n.props.children)).toEqual(['newer', 'older']);
