@@ -26,7 +26,7 @@ Example: `3. [priority] Profile read and update`
    Done when: POST then GET /api/conversations/{id}/messages returns the sent message, and a non-participant gets 403 (integration test).
    Depends: 4
 
-7. [done] Per-message translation
+7. [review] Per-message translation
    Done when: GET /api/messages/{id}/translation?lang=xx returns text from a stubbed translation provider interface, and the result is cached (unit test).
    Depends: 6
 
