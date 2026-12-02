@@ -38,7 +38,7 @@ Example: `3. [priority] Profile read and update`
    Done when: GET /api/users/search?q=ab returns users whose username starts with "ab", case-insensitive, max 20 results (integration test).
    Depends: 1
 
-10. [review] Block and report
+10. [done] Block and report
     Done when: a blocked user's messages are rejected with 403, and POST /api/users/{id}/report stores a report row (integration test).
    Depends: 6
 
@@ -53,6 +53,6 @@ Example: `3. [priority] Profile read and update`
     Done when: login returns an access token (24h) and a refresh token (30 days); POST /api/auth/refresh with a valid refresh token returns a new pair and the old refresh token stops working; refresh tokens are stored only as a hash; POST /api/auth/logout revokes the refresh token (integration test).
     Depends: 12
 
-14. [in-progress] Azure Translator provider (free tier)
+14. [done] Azure Translator provider (free tier)
     Done when: AzureTranslationProvider implements TranslationProvider and is chosen by `talkin.translation.provider=azure`; key and region come from env vars TALKIN_AZURE_TRANSLATOR_KEY and TALKIN_AZURE_TRANSLATOR_REGION; with no key set the app uses the stub; when Azure returns quota-exceeded (HTTP 403/429) the API returns the original text with `translated: false` instead of an error; unit tests use a mocked HTTP server, never the real Azure.
     Depends: 7
