@@ -11,7 +11,7 @@ import java.util.Map;
 @RequestMapping("/api/messages/{messageId}/translation")
 public class TranslationController {
 
-    public record TranslationResponse(String translated) {}
+    public record TranslationResponse(String translated, boolean isTranslated) {}
 
     private final TranslationService service;
 
@@ -23,7 +23,8 @@ public class TranslationController {
     public TranslationResponse get(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
                                    @PathVariable Long messageId,
                                    @RequestParam(required = false) String lang) {
-        return new TranslationResponse(service.translate(userId, messageId, lang));
+        var r = service.translate(userId, messageId, lang);
+        return new TranslationResponse(r.text(), r.translated());
     }
 
     @ExceptionHandler(ChatService.NotParticipantException.class)
