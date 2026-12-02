@@ -18,7 +18,7 @@ Example: `3. [priority] Profile read and update`
    Done when: a repository test saves a conversation between two users with two messages and loads them in order.
    Depends: 1
 
-5. [review] Messages list endpoint
+5. [done] Messages list endpoint
    Done when: GET /api/conversations returns the caller's conversations with the last message, newest first (integration test).
    Depends: 4, 6
 
@@ -26,7 +26,7 @@ Example: `3. [priority] Profile read and update`
    Done when: POST then GET /api/conversations/{id}/messages returns the sent message, and a non-participant gets 403 (integration test).
    Depends: 4
 
-7. [review] Per-message translation
+7. [done] Per-message translation
    Done when: GET /api/messages/{id}/translation?lang=xx returns text from a stubbed translation provider interface, and the result is cached (unit test).
    Depends: 6
 
@@ -38,7 +38,7 @@ Example: `3. [priority] Profile read and update`
    Done when: GET /api/users/search?q=ab returns users whose username starts with "ab", case-insensitive, max 20 results (integration test).
    Depends: 1
 
-10. [in-progress] Block and report
+10. [review] Block and report
     Done when: a blocked user's messages are rejected with 403, and POST /api/users/{id}/report stores a report row (integration test).
    Depends: 6
 
@@ -49,10 +49,10 @@ Example: `3. [priority] Profile read and update`
     Done when: one Spring filter checks `Authorization: Bearer <token>` for every /api/** route except /api/users/signup and /api/auth/**; a missing or bad token returns 401 with code UNAUTHORIZED; controllers read the user id from the request instead of checking the token themselves; the per-controller checks from tasks 3 and 8 are removed; all old tests still pass (integration test).
     Depends: 3, 8
 
-13. [review] Refresh tokens (needs owner review: auth)
+13. [done] Refresh tokens (needs owner review: auth)
     Done when: login returns an access token (24h) and a refresh token (30 days); POST /api/auth/refresh with a valid refresh token returns a new pair and the old refresh token stops working; refresh tokens are stored only as a hash; POST /api/auth/logout revokes the refresh token (integration test).
     Depends: 12
 
-14. [todo] Azure Translator provider (free tier)
+14. [in-progress] Azure Translator provider (free tier)
     Done when: AzureTranslationProvider implements TranslationProvider and is chosen by `talkin.translation.provider=azure`; key and region come from env vars TALKIN_AZURE_TRANSLATOR_KEY and TALKIN_AZURE_TRANSLATOR_REGION; with no key set the app uses the stub; when Azure returns quota-exceeded (HTTP 403/429) the API returns the original text with `translated: false` instead of an error; unit tests use a mocked HTTP server, never the real Azure.
     Depends: 7
