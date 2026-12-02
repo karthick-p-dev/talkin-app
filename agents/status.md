@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-02 10:57 UTC
+Last updated: 2026-12-02 11:30 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -11,30 +11,30 @@ Health: ✅
 | 2 | ✅ done | Login and token issue (needs owner review: auth) |  |
 | 3 | ✅ done | Profile read and update |  |
 | 4 | ✅ done | Conversation and message data model |  |
-| 5 | ⏳ todo | Messages list endpoint |  |
-| 6 | 🔍 review | Send and fetch one-to-one text messages | task-6-send-and-fetch-one |
+| 5 | 🔄 running | Messages list endpoint | task-5-messages-list-endpoint |
+| 6 | ✅ done | Send and fetch one-to-one text messages |  |
 | 7 | ⏳ todo | Per-message translation |  |
 | 8 | ✅ done | Follow and unfollow |  |
-| 9 | 🔍 review | Search by username | task-9-search-by-username |
+| 9 | ✅ done | Search by username |  |
 | 10 | ⏳ todo | Block and report |  |
 | 11 | ✅ done | Google and Meta auth providers (needs owner review: auth) |  |
 | 12 | ✅ done | Shared JWT login filter (needs owner review: auth) |  |
-| 13 | 🔄 running | Refresh tokens (needs owner review: auth) | task-13-refresh-tokens |
+| 13 | 🔍 review | Refresh tokens (needs owner review: auth) | task-13-refresh-tokens |
 | 14 | ⏳ todo | Azure Translator provider (free tier) |  |
 
 ## Last run
 
-Started task 13 (Refresh tokens (needs owner review: auth)) on `task-13-refresh-tokens` in /home/bkarpand/talkin-worktrees/task-13.
+Started task 5 (Messages list endpoint) on `task-5-messages-list-endpoint` in /home/bkarpand/talkin-worktrees/task-5.
 
 ## Last 7 runs
 
+  2026-12-02  ✅ success     task-13  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-9  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-6  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-12  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-8  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-4  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-3  tests: 0✅ 0❌
-  2026-12-02  ❌ health      —  tests: 0✅ 0❌
 
 ## Health check
 
