@@ -64,7 +64,7 @@ Q10 | blocks: pre-launch | priority: medium | status: open
 Production database: will you run Postgres on a VM, use RDS, or something else?
 This affects how migrations are managed.
 
-Q11 | blocks: nightly-cron | priority: HIGH | status: open
+Q11 | blocks: nightly-cron | priority: HIGH | status: answered (service installed 2026-12-02, linger on)
 Is `loginctl enable-linger bkarpand` and `kirocrew service install` confirmed working?
 If the gateway stops on logout, nightly cron jobs won't run.
 
