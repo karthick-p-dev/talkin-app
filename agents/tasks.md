@@ -62,7 +62,7 @@ Example: `3. [priority] Profile read and update`
 Tests for app tasks: `. ~/tools/env.sh && cd app && npm ci && npm test` (Jest). Backend `mvn verify` must still pass if backend files change (they should not).
 The app talks to the backend only through `app/src/api/` and reads the base URL from `app/src/config.ts`. No secrets in the app.
 
-16. [todo] App skeleton (Expo, TypeScript, Jest)
+16. [in-progress] App skeleton (Expo, TypeScript, Jest)
     Done when: `app/` holds an Expo TypeScript project with React Navigation, a `src/config.ts` (API base URL from `EXPO_PUBLIC_API_URL`), and one passing Jest test that renders the root screen.
 
 17. [todo] API client with token storage and auto refresh (needs owner review: auth)
