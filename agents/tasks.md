@@ -75,14 +75,14 @@ Every app screen follows `agents/app-design.md` (look, parts, folders). Visual r
     Done when: `src/api/client.ts` sends `Authorization: Bearer`, stores access and refresh tokens through a pluggable `TokenStore` (secure store in the app, in-memory in tests), and on a 401 calls POST /api/auth/refresh once and retries; a failed refresh clears tokens (Jest tests with a mocked fetch).
     Depends: 16
 
-24. [review] Discover people endpoint (backend)
+24. [done] Discover people endpoint (backend)
     Done when: GET /api/users/discover returns up to 20 users who speak a language the caller is learning, excluding the caller, users the caller blocked or was blocked by, newest first, each with id, displayName, username, avatar, country, nativeLang, learningLangs, intro; behind the JWT filter (integration test).
 
-18. [in-progress] Sign-in screen (Google, Meta, email) (needs owner review: auth)
+18. [done] Sign-in screen (Google, Meta, email) (needs owner review: auth)
     Done when: `src/features/auth/` has the sign-in screen from glass.html screen 0, built only from `src/ui/` parts; Google, Meta and email buttons each go through an app `AuthProvider` interface; success stores tokens and opens the main tabs; a 401 shows an error (Jest tests with fake providers; real Google and Meta SDK wiring comes later).
     Depends: 17, 23
 
-19. [todo] Profile setup screens
+19. [in-progress] Profile setup screens
     Done when: `src/features/profile/` has screens 1 and 2 (basics, then languages, interests and intro); Finish calls PUT /api/users/me; shown after first sign-in when the profile has no native language (Jest tests).
     Depends: 18
 
