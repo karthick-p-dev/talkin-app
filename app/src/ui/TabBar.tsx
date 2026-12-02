@@ -1,10 +1,12 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useTheme } from '../theme';
+import { Icon, IconName } from './Icon';
 
 export interface TabItem {
   key: string;
   label: string;
+  icon: IconName;
 }
 
 interface Props {
@@ -14,32 +16,32 @@ interface Props {
 }
 
 export function TabBar({ tabs, activeKey, onChange }: Props) {
-  const { colors, spacing, typography, blur, scheme } = useTheme();
+  const { colors, spacing, radius, blur, scheme, shadow } = useTheme();
   return (
     <View
       accessibilityRole="tablist"
-      style={[styles.bar, { borderTopColor: colors.glassBorder, backgroundColor: colors.glass }]}
+      testID="tab-bar"
+      style={[
+        styles.bar,
+        shadow,
+        { borderColor: colors.glassBorder, backgroundColor: colors.glass, borderRadius: radius.tabBar, marginHorizontal: spacing.md + 2 },
+      ]}
     >
       <BlurView intensity={blur.intensity} tint={scheme} style={StyleSheet.absoluteFill} />
       {tabs.map((tab) => {
         const active = tab.key === activeKey;
+        const tint = active ? colors.text : colors.textMuted;
         return (
           <Pressable
             key={tab.key}
             accessibilityRole="tab"
+            accessibilityLabel={tab.label}
             accessibilityState={{ selected: active }}
             onPress={() => onChange(tab.key)}
-            style={[styles.tab, { paddingVertical: spacing.md }]}
+            style={[styles.tab, active && { backgroundColor: colors.fill }, { borderRadius: radius.tabBar - 6 }]}
           >
-            <Text
-              style={{
-                color: active ? colors.text : colors.textMuted,
-                fontSize: typography.small.fontSize + 1,
-                fontWeight: active ? '700' : '400',
-              }}
-            >
-              {tab.label}
-            </Text>
+            <Icon name={tab.icon} size={22} color={tint} />
+            <Text style={{ color: tint, fontSize: 10, fontWeight: active ? '600' : '500', marginTop: 2 }}>{tab.label}</Text>
           </Pressable>
         );
       })}
@@ -48,6 +50,6 @@ export function TabBar({ tabs, activeKey, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  tab: { flex: 1, alignItems: 'center' },
+  bar: { flexDirection: 'row', alignItems: 'center', height: 62, paddingHorizontal: 6, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, marginHorizontal: 2 },
 });

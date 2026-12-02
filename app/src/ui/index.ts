@@ -5,3 +5,4 @@ export * from './Chip';
 export * from './TextField';
 export * from './MessageBubble';
 export * from './TabBar';
+export * from './Icon';

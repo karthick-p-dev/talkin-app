@@ -11,16 +11,16 @@ interface Props {
 export function Chip({ label, kind = 'plain' }: Props) {
   const { colors, radius, spacing, typography } = useTheme();
   const palette = {
-    speak: { bg: colors.speakBg, fg: colors.speakText },
-    learning: { bg: colors.learningBg, fg: colors.learningText },
-    plain: { bg: colors.chipBg, fg: colors.textMuted },
+    speak: { bg: colors.speakBg, fg: colors.speakText, border: 'transparent' },
+    learning: { bg: colors.learningBg, fg: colors.learningText, border: colors.learningBorder },
+    plain: { bg: colors.chipBg, fg: colors.text, border: 'transparent' },
   }[kind];
   return (
     <View
       testID={`chip-${kind}`}
-      style={[styles.base, { backgroundColor: palette.bg, borderRadius: radius.chip, paddingHorizontal: spacing.md, paddingVertical: spacing.xs }]}
+      style={[styles.base, { backgroundColor: palette.bg, borderColor: palette.border, borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: spacing.md, paddingVertical: spacing.xs }]}
     >
-      <Text style={{ color: palette.fg, fontSize: typography.small.fontSize, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ color: palette.fg, fontSize: 12, fontWeight: '500' }}>{label}</Text>
     </View>
   );
 }

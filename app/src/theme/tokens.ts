@@ -15,6 +15,8 @@ export interface Colors {
   speakText: string;
   learningBg: string;
   learningText: string;
+  learningBorder: string;
+  fill: string;
   chipBg: string;
   onlineDot: string;
   danger: string;
@@ -23,8 +25,8 @@ export interface Colors {
 
 export const lightColors: Colors = {
   bg: '#F5F5F7',
-  surface: '#FBFBFD',
-  glass: 'rgba(255,255,255,0.62)',
+  surface: '#FFFFFF',
+  glass: 'rgba(255,255,255,0.66)',
   glassBorder: 'rgba(0,0,0,0.06)',
   text: '#1D1D1F',
   textMuted: '#6E6E73',
@@ -32,45 +34,50 @@ export const lightColors: Colors = {
   onAccent: '#FFFFFF',
   avatarFrom: '#A1A1A6',
   avatarTo: '#7C7C80',
-  speakBg: '#E8F8EC',
-  speakText: '#1E7A3A',
-  learningBg: '#EDEDF0',
+  speakBg: 'rgba(52,199,89,0.14)',
+  speakText: '#248A3D',
+  learningBg: 'transparent',
+  learningBorder: '#1D1D1F',
+  fill: '#F2F2F7',
   learningText: '#1D1D1F',
-  chipBg: '#EDEDF0',
-  onlineDot: '#22C55E',
+  chipBg: '#F2F2F7',
+  onlineDot: '#34C759',
   danger: '#FF3B30',
-  bubbleTheirs: '#FFFFFF',
+  bubbleTheirs: '#E9E9EB',
 };
 
 export const darkColors: Colors = {
   bg: '#000000',
-  surface: '#0C0C0E',
-  glass: 'rgba(255,255,255,0.08)',
-  glassBorder: 'rgba(255,255,255,0.16)',
+  surface: '#000000',
+  glass: 'rgba(30,30,32,0.62)',
+  glassBorder: 'rgba(255,255,255,0.12)',
   text: '#F5F5F7',
-  textMuted: '#A1A1A6',
+  textMuted: '#98989D',
   accent: '#F5F5F7',
   onAccent: '#1D1D1F',
   avatarFrom: '#A1A1A6',
   avatarTo: '#7C7C80',
-  speakBg: 'rgba(34,197,94,0.16)',
-  speakText: '#4ADE80',
-  learningBg: 'rgba(255,255,255,0.12)',
+  speakBg: 'rgba(48,209,88,0.16)',
+  speakText: '#30D158',
+  learningBg: 'transparent',
+  learningBorder: '#F5F5F7',
+  fill: 'rgba(118,118,128,0.24)',
   learningText: '#F5F5F7',
-  chipBg: 'rgba(255,255,255,0.12)',
-  onlineDot: '#22C55E',
+  chipBg: 'rgba(118,118,128,0.24)',
+  onlineDot: '#30D158',
   danger: '#FF453A',
-  bubbleTheirs: 'rgba(255,255,255,0.1)',
+  bubbleTheirs: 'rgba(118,118,128,0.24)',
 };
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
-export const radius = { chip: 10, input: 14, button: 16, card: 20, bubble: 18, bubbleTail: 5 } as const;
+export const radius = { chip: 999, input: 12, button: 14, card: 22, bubble: 19, bubbleTail: 6, tabBar: 31 } as const;
 export const typography = {
-  title: { fontSize: 20, fontWeight: '800' as const },
-  body: { fontSize: 14, fontWeight: '400' as const },
+  largeTitle: { fontSize: 30, fontWeight: '700' as const },
+  title: { fontSize: 17, fontWeight: '600' as const },
+  body: { fontSize: 15, fontWeight: '400' as const },
   small: { fontSize: 11, fontWeight: '400' as const },
 };
-export const blur = { intensity: 20 } as const;
+export const blur = { intensity: 40 } as const;
 export const shadow = {
   shadowColor: '#000',
   shadowOffset: { width: 0, height: 8 },

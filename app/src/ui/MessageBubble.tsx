@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
+import { Icon } from './Icon';
 
 interface Props {
   text: string;
@@ -19,7 +20,7 @@ export function MessageBubble({ text, mine, translation }: Props) {
         {
           alignSelf: mine ? 'flex-end' : 'flex-start',
           backgroundColor: mine ? colors.accent : colors.bubbleTheirs,
-          borderColor: colors.glassBorder,
+          paddingVertical: spacing.sm + 1,
           borderRadius: radius.bubble,
           padding: spacing.md,
         },
@@ -28,10 +29,16 @@ export function MessageBubble({ text, mine, translation }: Props) {
     >
       <Text style={{ color: fg, fontSize: typography.body.fontSize }}>{text}</Text>
       {translation ? (
-        <Text style={{ color: sub, opacity: 0.75, fontSize: typography.small.fontSize, marginTop: spacing.xs }}>{translation}</Text>
+        <View testID="bubble-translation" style={[styles.tr, { borderTopColor: mine ? 'rgba(255,255,255,0.25)' : colors.glassBorder, marginTop: spacing.xs, paddingTop: spacing.xs }]}>
+          <Icon name="globe-outline" size={11} color={sub} />
+          <Text style={{ color: sub, opacity: 0.8, fontSize: 12, marginLeft: 4, flexShrink: 1 }}>{translation}</Text>
+        </View>
       ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ base: { maxWidth: '80%', borderWidth: StyleSheet.hairlineWidth } });
+const styles = StyleSheet.create({
+  base: { maxWidth: '78%' },
+  tr: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth },
+});

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ReactElement } from 'react';
 import { Scheme, ThemeProvider, useTheme, darkColors, lightColors } from '../theme';
-import { Avatar, Button, Chip, GlassCard, MessageBubble, TabBar, TextField } from '.';
+import { Avatar, Button, Chip, GlassCard, Icon, MessageBubble, TabBar, TextField } from '.';
 import { Text } from 'react-native';
 
 const schemes: Scheme[] = ['light', 'dark'];
@@ -61,6 +61,23 @@ describe.each(schemes)('ui kit (%s)', (scheme) => {
     expect(screen.getByTestId(`chip-${kind}`)).toBeTruthy();
   });
 
+  test('Chip learning is an outline, speak is filled', async () => {
+    const { unmount } = await wrap(<Chip label="ES" kind="learning" />, scheme);
+    expect(screen.getByTestId('chip-learning').props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ backgroundColor: 'transparent', borderColor: colors.learningBorder })]),
+    );
+    await unmount();
+    await wrap(<Chip label="TA" kind="speak" />, scheme);
+    expect(screen.getByTestId('chip-speak').props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ backgroundColor: colors.speakBg })]),
+    );
+  });
+
+  test('Icon renders with theme text colour by default', async () => {
+    await wrap(<Icon name="home-outline" />, scheme);
+    expect(screen.getByTestId('icon-home-outline')).toBeTruthy();
+  });
+
   test('TextField shows label, error and reports text', async () => {
     const onChangeText = jest.fn();
     await wrap(<TextField label="Name" error="Required" onChangeText={onChangeText} />, scheme);
@@ -75,6 +92,7 @@ describe.each(schemes)('ui kit (%s)', (scheme) => {
     expect(screen.getByTestId('bubble-mine')).toBeTruthy();
     expect(screen.getByText('Hola')).toBeTruthy();
     expect(screen.getByText('Hello')).toBeTruthy();
+    expect(screen.getByTestId('icon-globe-outline')).toBeTruthy();
     await unmount();
     await wrap(<MessageBubble text="Hi" />, scheme);
     expect(screen.getByTestId('bubble-theirs')).toBeTruthy();
@@ -83,11 +101,16 @@ describe.each(schemes)('ui kit (%s)', (scheme) => {
 
   test('TabBar marks active tab and changes tab', async () => {
     const onChange = jest.fn();
-    const tabs = [{ key: 'home', label: 'Home' }, { key: 'chats', label: 'Chats' }];
+    const tabs = [
+      { key: 'home', label: 'Home', icon: 'home-outline' as const },
+      { key: 'chats', label: 'Chats', icon: 'chatbubble-outline' as const },
+    ];
     await wrap(<TabBar tabs={tabs} activeKey="home" onChange={onChange} />, scheme);
     expect(screen.getByText('Home')).toBeTruthy();
     await fireEvent.press(screen.getByText('Chats'));
     expect(onChange).toHaveBeenCalledWith('chats');
+    expect(screen.getByTestId('icon-home-outline')).toBeTruthy();
+    expect(screen.getByLabelText('Home').props.accessibilityState).toEqual({ selected: true });
   });
 });
 

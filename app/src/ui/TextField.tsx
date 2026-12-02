@@ -21,8 +21,8 @@ export function TextField({ label, error, ...input }: Props) {
           styles.input,
           {
             color: colors.text,
-            backgroundColor: colors.glass,
-            borderColor: error ? colors.danger : colors.glassBorder,
+            backgroundColor: colors.fill,
+            borderColor: error ? colors.danger : 'transparent',
             borderRadius: radius.input,
             padding: spacing.md,
             fontSize: typography.body.fontSize,
