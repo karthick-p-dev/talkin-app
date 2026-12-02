@@ -22,7 +22,7 @@ Do you want login via OTP / phone number (like the real Talkin app), or email+pa
 
 ## Profile
 
-Q4 | blocks: task-3 start | priority: HIGH | status: open
+Q4 | blocks: task-3 start | priority: HIGH | status: answered (see answers.md)
 Profile today has: display name, native language, learning language.
 Should we also store country and a short intro text in MVP, or just those three fields?
 (One word answer works: yes / no)

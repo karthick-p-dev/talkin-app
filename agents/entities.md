@@ -19,6 +19,7 @@ StorageProvider       → S3StorageProvider, LocalStorageProvider (dev)
 NotificationProvider  → FirebaseNotificationProvider, ApnsNotificationProvider
 PaymentProvider       → AppleBillingProvider, GoogleBillingProvider
 ModerationProvider    → StubModerationProvider, OpenAIModerationProvider
+GeoLocationProvider   → StubGeoLocationProvider, MaxMindGeoLocationProvider (offline DB), IpInfoGeoLocationProvider
 ```
 
 ---
@@ -52,7 +53,10 @@ users
   display_name     VARCHAR(100)
   gender           VARCHAR(20)                    -- from wireframe screen 1
   birth_year       SMALLINT
-  country          VARCHAR(60)                    -- from wireframe screen 1
+  country          VARCHAR(2)                     -- ISO 3166-1 code the user picked (wireframe screen 1)
+  detected_country VARCHAR(2)                     -- from IP, via GeoLocationProvider; never the IP itself
+  detected_region  VARCHAR(80)                    -- state/region from IP e.g. "Tamil Nadu"
+  location_updated_at TIMESTAMPTZ
   native_lang      VARCHAR(10)                    -- BCP-47 e.g. "ta"
   learning_langs   VARCHAR(100)                   -- comma-separated BCP-47 codes
   interests        VARCHAR(300)                   -- comma-separated tags

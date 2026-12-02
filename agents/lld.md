@@ -68,8 +68,11 @@ CREATE TABLE users (
   display_name  VARCHAR(100),
   native_lang   VARCHAR(10),   -- BCP-47: "ta", "en", "hi"
   learning_lang VARCHAR(10),
-  country       VARCHAR(60),   -- Q4: include if Karthick says yes
-  intro         VARCHAR(300),  -- Q4: include if Karthick says yes
+  country       VARCHAR(2),    -- ISO 3166-1 code the user picked (Q4)
+  detected_country VARCHAR(2), -- from IP via GeoLocationProvider (Q4); IP itself is never stored
+  detected_region  VARCHAR(80),-- state/region from IP e.g. "Tamil Nadu" (Q4)
+  location_updated_at TIMESTAMPTZ,
+  intro         VARCHAR(300),  -- (Q4)
   created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
   CONSTRAINT uq_users_username UNIQUE (username),
   CONSTRAINT uq_users_email    UNIQUE (email)
