@@ -61,3 +61,13 @@ Decided by: Karthick (Q4)
 What: the server returns avatar {initials, color} through a pluggable AvatarProvider. Initials = first letters of display name (max 2), else of username. Color = fixed palette picked by user id, so it never changes.
 Why: no S3 needed for MVP; V2 adds UploadedAvatarProvider without changing callers.
 Decided by: Karthick (Q5)
+
+## 2026-12-02 App look and feel: social and rich (like Instagram)
+- Karthick chose "social and rich". Profiles, avatars and photos-style cards matter more than plain lists.
+- App is its own framework: thin screens, parts with one job each (theme, UI kit, navigation, API layer, auth plug, feature modules, providers).
+- App tasks 17-22 are on hold until the screen design is agreed.
+
+## 2026-12-02 | App look: Apple-style white, black and glass
+What: light background, near-black text and buttons, frosted glass cards, grey initials avatars, colour only for meaning. Dark mode and other accents are theme settings.
+Spec: agents/app-design.md. Reference: design/glass.html (Light, Black and white).
+Decided by: Karthick

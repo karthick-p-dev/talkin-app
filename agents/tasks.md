@@ -62,29 +62,46 @@ Example: `3. [priority] Profile read and update`
 Tests for app tasks: `. ~/tools/env.sh && cd app && npm ci && npm test` (Jest). Backend `mvn verify` must still pass if backend files change (they should not).
 The app talks to the backend only through `app/src/api/` and reads the base URL from `app/src/config.ts`. No secrets in the app.
 
-16. [todo] App skeleton (Expo, TypeScript, Jest)
+16. [in-progress] App skeleton (Expo, TypeScript, Jest)
     Done when: `app/` holds an Expo TypeScript project with React Navigation, a `src/config.ts` (API base URL from `EXPO_PUBLIC_API_URL`), and one passing Jest test that renders the root screen.
+
+Every app screen follows `agents/app-design.md` (look, parts, folders). Visual reference (never commit): `~/talkin-app/design/glass.html`, Light mode, "Black and white".
+
+23. [priority] Theme and UI kit (app framework base)
+    Done when: `src/theme/` holds the tokens from app-design.md (light and dark, mono accent, spacing, radius, type) behind a `ThemeProvider` and `useTheme()`; `src/ui/` holds GlassCard (expo-blur), Button (primary, glass, danger), Avatar (initials, optional story ring, online dot), Chip (speak, learning, plain), TextField, MessageBubble (mine, theirs, translation line), TabBar; no screen code; Jest render tests for each part in light and dark.
+    Depends: 16
 
 17. [todo] API client with token storage and auto refresh (needs owner review: auth)
     Done when: `src/api/client.ts` sends `Authorization: Bearer`, stores access and refresh tokens through a pluggable `TokenStore` (secure store in the app, in-memory in tests), and on a 401 calls POST /api/auth/refresh once and retries; a failed refresh clears tokens (Jest tests with a mocked fetch).
     Depends: 16
 
+24. [todo] Discover people endpoint (backend)
+    Done when: GET /api/users/discover returns up to 20 users who speak a language the caller is learning, excluding the caller, users the caller blocked or was blocked by, newest first, each with id, displayName, username, avatar, country, nativeLang, learningLangs, intro; behind the JWT filter (integration test).
+
 18. [todo] Sign-in screen (Google, Meta, email) (needs owner review: auth)
-    Done when: a sign-in screen has Google, Meta and email/password buttons, each behind an `AuthProvider` interface in the app; success stores tokens and opens the main tabs; a 401 shows an error message (Jest tests with fake providers; real Google and Meta SDK wiring comes later).
-    Depends: 17
+    Done when: `src/features/auth/` has the sign-in screen from glass.html screen 0, built only from `src/ui/` parts; Google, Meta and email buttons each go through an app `AuthProvider` interface; success stores tokens and opens the main tabs; a 401 shows an error (Jest tests with fake providers; real Google and Meta SDK wiring comes later).
+    Depends: 17, 23
 
-19. [todo] Sign-up and profile setup screens
-    Done when: after first sign-in a form collects display name, native language, learning languages, country (picker) and intro, then calls PUT /api/users/me; the profile screen shows the initials avatar from the API (Jest tests).
+19. [todo] Profile setup screens
+    Done when: `src/features/profile/` has screens 1 and 2 (basics, then languages, interests and intro); Finish calls PUT /api/users/me; shown after first sign-in when the profile has no native language (Jest tests).
     Depends: 18
 
-20. [todo] Main tabs and conversations list
-    Done when: bottom tabs (Messages, Search, Profile) exist; Messages calls GET /api/conversations and shows the other user and last message, newest first, with an empty state (Jest tests).
+20. [todo] Main tabs and chats list
+    Done when: bottom TabBar has Home, Search, Chats, Me; Chats (screen 4) calls GET /api/conversations and shows avatar, name, last message, time and unread badge, newest first, with an empty state (Jest tests).
     Depends: 18
+
+25. [todo] Home screen: stories row and people cards
+    Done when: Home (screen 3) shows a stories row of people the caller follows (avatar with ring) and people cards from GET /api/users/discover with Say Hi (opens or creates the chat) and Follow; empty and error states (Jest tests). Real stories come in V2.
+    Depends: 20, 24
 
 21. [todo] Chat screen with send and per-message translate
-    Done when: opening a conversation loads GET /api/conversations/{id}/messages, the send box posts a message and shows it, and a long-press shows the translation from GET /api/messages/{id}/translation, or the original text when `isTranslated` is false (Jest tests).
+    Done when: screen 5 loads GET /api/conversations/{id}/messages, the send box posts a message and shows it at once, and each message from the other person shows its translation line from GET /api/messages/{id}/translation, or the original text when `isTranslated` is false (Jest tests).
     Depends: 20
 
-22. [todo] User search, follow, block and report
-    Done when: the Search tab calls GET /api/users/search with a debounce; a user screen has Follow/Unfollow, Block and Report actions calling the matching endpoints and showing errors (Jest tests).
+22. [todo] Search, other profile, follow, block and report
+    Done when: Search (screen 8) calls GET /api/users/search with a 300 ms debounce; the other-user profile (screen 6) has Say Hi, Follow/Unfollow, and a menu with Report (screen 10) and Block calling the matching endpoints and showing errors (Jest tests).
     Depends: 20
+
+26. [todo] Me and settings screens
+    Done when: Me (screen 7) shows own profile, counts, language chips and a profile-progress bar; Settings (screen 9) has the listed rows, a Block list, and Log out that calls POST /api/auth/logout and clears tokens (Jest tests).
+    Depends: 19, 20
