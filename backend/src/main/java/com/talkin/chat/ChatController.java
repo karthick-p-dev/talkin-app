@@ -46,6 +46,12 @@ public class ChatController {
                 .body(Map.of("error", ex.getMessage(), "code", "NOT_PARTICIPANT"));
     }
 
+    @ExceptionHandler(ChatService.BlockedException.class)
+    public ResponseEntity<Map<String, String>> handleBlocked(ChatService.BlockedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("error", ex.getMessage(), "code", "BLOCKED"));
+    }
+
     @ExceptionHandler(ChatService.InvalidMessageException.class)
     public ResponseEntity<Map<String, String>> handleInvalid(ChatService.InvalidMessageException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
