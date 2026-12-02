@@ -1,7 +1,7 @@
 # App design (decided 2026-12-02)
 
 Look: Apple-style. White background, near-black text, frosted white glass, soft shadows.
-Colour only where it means something. Reference: `~/talkin-app/design/glass.html` (Light, "Black and white").
+Colour only where it means something. Reference (approved 2026-12-02): `~/talkin-app/design/apple.html` (Light) and `design/apple-dark.html` (Dark).
 
 ## Tokens (`src/theme/`)
 
@@ -17,11 +17,14 @@ Colour only where it means something. Reference: `~/talkin-app/design/glass.html
 | onAccent | #FFFFFF | #1D1D1F |
 | avatar | grey gradient #A1A1A6 to #7C7C80 | same |
 | speak chip | bg #E8F8EC, text #1E7A3A | green tint |
-| online dot | #22C55E | #22C55E |
+| online dot | #34C759 | #30D158 |
+| their bubble | #E9E9EB | rgba(118,118,128,0.24) |
+| learning chip | outline 1px text colour, no fill | same |
+| fill (fields, grouped lists) | #F2F2F7 | rgba(118,118,128,0.24) |
 | danger | #FF3B30 | #FF453A |
 
 Accent is a theme setting, so "Apple blue" (#0071E3) or other colour sets plug in later with no screen change.
-Spacing: 4, 8, 12, 16, 24. Radius: chip 10, input 14, button 16, card 20, bubble 18 (tail corner 5). Font: system (SF on iOS, Roboto on Android). Title 20/800, body 14/400, small 11.
+Spacing: 4, 8, 12, 16, 24. Radius: chip full pill, input 14, button 16, card 20, bubble 18 (tail corner 5). Font: system (SF on iOS, Roboto on Android). Large title 30/700 (iOS style), title 17/600, body 14/400, small 11.
 Shadow: y1 blur2 4% plus y8 blur24 6%.
 
 ## Framework: thin screens, parts with one job
@@ -43,3 +46,5 @@ Rules: screens use only `ui/` parts and `useTheme()`, never raw colours. Screens
 
 0 Sign in · 1 Profile basics · 2 Languages and interests · 3 Home (stories row + people cards) · 4 Chats · 5 Chat (translation line under each message) · 6 Other profile · 7 Me · 8 Search · 9 Settings · 10 Report and block.
 Tabs: Home, Search, Chats, Me. Stories row = people you follow in MVP; real stories in V2.
+
+Tab bar: floating frosted glass pill, 14 px from screen edges. Lists: iOS inset grouped style.

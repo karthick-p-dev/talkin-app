@@ -65,7 +65,7 @@ The app talks to the backend only through `app/src/api/` and reads the base URL 
 16. [done] App skeleton (Expo, TypeScript, Jest)
     Done when: `app/` holds an Expo TypeScript project with React Navigation, a `src/config.ts` (API base URL from `EXPO_PUBLIC_API_URL`), and one passing Jest test that renders the root screen.
 
-Every app screen follows `agents/app-design.md` (look, parts, folders). Visual reference (never commit): `~/talkin-app/design/glass.html`, Light mode, "Black and white".
+Every app screen follows `agents/app-design.md` (look, parts, folders). Visual reference (never commit): `~/talkin-app/design/apple.html` and `apple-dark.html`.
 
 23. [in-progress] Theme and UI kit (app framework base)
     Done when: `src/theme/` holds the tokens from app-design.md (light and dark, mono accent, spacing, radius, type) behind a `ThemeProvider` and `useTheme()`; `src/ui/` holds GlassCard (expo-blur), Button (primary, glass, danger), Avatar (initials, optional story ring, online dot), Chip (speak, learning, plain), TextField, MessageBubble (mine, theirs, translation line), TabBar; no screen code; Jest render tests for each part in light and dark.
