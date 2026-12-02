@@ -22,7 +22,7 @@ Example: `3. [priority] Profile read and update`
    Done when: GET /api/conversations returns the caller's conversations with the last message, newest first (integration test).
    Depends: 4, 6
 
-6. [todo] Send and fetch one-to-one text messages
+6. [in-progress] Send and fetch one-to-one text messages
    Done when: POST then GET /api/conversations/{id}/messages returns the sent message, and a non-participant gets 403 (integration test).
    Depends: 4
 
@@ -45,7 +45,7 @@ Example: `3. [priority] Profile read and update`
 11. [done] Google and Meta auth providers (needs owner review: auth)
     Done when: POST /api/auth/login with provider=google or provider=meta and a valid token returns a JWT and creates the user once; an invalid token returns 401 (integration test).
 
-12. [in-progress] Shared JWT login filter (needs owner review: auth)
+12. [done] Shared JWT login filter (needs owner review: auth)
     Done when: one Spring filter checks `Authorization: Bearer <token>` for every /api/** route except /api/users/signup and /api/auth/**; a missing or bad token returns 401 with code UNAUTHORIZED; controllers read the user id from the request instead of checking the token themselves; the per-controller checks from tasks 3 and 8 are removed; all old tests still pass (integration test).
     Depends: 3, 8
 
