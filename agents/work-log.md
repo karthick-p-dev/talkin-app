@@ -110,3 +110,9 @@ Format:
 - Tests: 8 passed, 0 failed
 - Status: committed, tasks 1 and 2 marked [review]
 - Note: User and UserAuth split; AuthProvider interface with email provider; JWT subject is userId; check that Google and Meta providers are still to come
+
+## 2026-12-02 05:10 UTC | task-11-oauth-providers | Kiro
+- Branch: task-11-oauth-providers (stacked on task-1-signup-v2, which is not merged yet)
+- Tests: 23 passed, 0 failed
+- Status: committed, marked [review]
+- Note: set TALKIN_GOOGLE_CLIENT_ID, TALKIN_META_APP_ID, TALKIN_META_APP_SECRET; verifiers reject all tokens until set. Real Google and Meta calls are untested (mocked).
