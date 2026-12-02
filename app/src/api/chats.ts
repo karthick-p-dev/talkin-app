@@ -11,3 +11,22 @@ export interface ConversationItem {
 export function listConversations(api: ApiClient) {
   return api.get<ConversationItem[]>('/api/conversations');
 }
+
+export interface ChatMessage {
+  id: number;
+  body: string;
+  senderId: number;
+  sentAt: string;
+}
+
+export interface MessageTranslation {
+  translated: string;
+  isTranslated: boolean;
+}
+
+export const listMessages = (api: ApiClient, conversationId: number) =>
+  api.get<ChatMessage[]>(`/api/conversations/${conversationId}/messages`);
+export const sendMessage = (api: ApiClient, conversationId: number, body: string) =>
+  api.post<ChatMessage>(`/api/conversations/${conversationId}/messages`, { body });
+export const getTranslation = (api: ApiClient, messageId: number) =>
+  api.get<MessageTranslation>(`/api/messages/${messageId}/translation`);

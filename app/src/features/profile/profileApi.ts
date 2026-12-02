@@ -1,6 +1,7 @@
 import { ApiClient } from '../../api/client';
 
 export interface Profile {
+  id?: number;
   nativeLang?: string | null;
   displayName?: string | null;
   learningLangs?: string[] | null;
