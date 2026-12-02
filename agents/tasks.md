@@ -22,7 +22,7 @@ Example: `3. [priority] Profile read and update`
    Done when: GET /api/conversations returns the caller's conversations with the last message, newest first (integration test).
    Depends: 4, 6
 
-6. [in-progress] Send and fetch one-to-one text messages
+6. [review] Send and fetch one-to-one text messages
    Done when: POST then GET /api/conversations/{id}/messages returns the sent message, and a non-participant gets 403 (integration test).
    Depends: 4
 
@@ -34,7 +34,7 @@ Example: `3. [priority] Profile read and update`
    Done when: POST and DELETE /api/users/{id}/follow change the follower count, and following yourself returns 400 (integration test).
    Depends: 1
 
-9. [todo] Search by username
+9. [in-progress] Search by username
    Done when: GET /api/users/search?q=ab returns users whose username starts with "ab", case-insensitive, max 20 results (integration test).
    Depends: 1
 
