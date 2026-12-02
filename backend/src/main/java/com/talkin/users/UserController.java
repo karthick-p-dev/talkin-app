@@ -15,8 +15,10 @@ public class UserController {
 
     private final UserService service;
     private final ProfileService profiles;
+    private final DiscoverService discover;
 
-    public UserController(UserService service, ProfileService profiles) {
+    public UserController(UserService service, ProfileService profiles, DiscoverService discover) {
+        this.discover = discover;
         this.service = service;
         this.profiles = profiles;
     }
@@ -32,6 +34,11 @@ public class UserController {
     public ProfileResponse updateMe(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
                                     @RequestBody ProfileRequest body) {
         return profiles.update(userId, body);
+    }
+
+    @GetMapping("/discover")
+    public List<DiscoverResponse> discover(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId) {
+        return discover.discover(userId);
     }
 
     @GetMapping("/search")
