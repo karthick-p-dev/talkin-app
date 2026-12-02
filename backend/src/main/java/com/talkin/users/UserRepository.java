@@ -1,6 +1,10 @@
 package com.talkin.users;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.util.Collection;
 
 import java.util.List;
 import java.util.Optional;
@@ -9,4 +13,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
     boolean existsByUsername(String username);
     List<User> findTop20ByUsernameStartingWithIgnoreCaseOrderByUsernameAsc(String prefix);
+
+    @Query("""
+            select u from User u
+            where u.id <> :me and u.nativeLang in :langs
+              and not exists (select 1 from Block b
+                  where (b.blockerId = :me and b.blockedId = u.id)
+                     or (b.blockerId = u.id and b.blockedId = :me))
+            order by u.id desc
+            """)
+    List<User> discover(@Param("me") Long me, @Param("langs") Collection<String> langs, Pageable page);
 }

@@ -14,6 +14,11 @@ Format:
 
 ---
 
+## 2026-12-02 14:18 UTC | 20261202-1418 | success
+
+- Started task 17 (API client with token storage and auto refresh (needs owner review: auth)) on `task-17-api-client-with-token` in /home/bkarpand/talkin-worktrees/task-17.
+
+
 ## 2026-12-02 14:17 UTC | 20261202-1417 | success
 
 - Started task 23 (Theme and UI kit (app framework base)) on `task-23-theme-and-ui-kit` in /home/bkarpand/talkin-worktrees/task-23.
