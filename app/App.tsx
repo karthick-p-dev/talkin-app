@@ -6,6 +6,8 @@ import { SecureTokenStore } from './src/api/secureTokenStore';
 import { TokenStore } from './src/api/tokenStore';
 import { AuthProvider, EmailAuthProvider, ProviderName, UnconfiguredAuthProvider } from './src/auth/AuthProvider';
 import { SignInScreen } from './src/features/auth/SignInScreen';
+import { ProfileSetupScreen } from './src/features/profile/ProfileSetupScreen';
+import { getMyProfile, needsProfileSetup } from './src/features/profile/profileApi';
 import HomeScreen from './src/screens/HomeScreen';
 import { ThemeProvider } from './src/theme';
 
@@ -28,6 +30,16 @@ export default function App({ store: given, api: givenApi, providers = defaultPr
   const api = useMemo(() => givenApi ?? new ApiClient(store), [givenApi, store]);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
 
+  const [needsSetup, setNeedsSetup] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    getMyProfile(api).then(
+      (p) => setNeedsSetup(needsProfileSetup(p)),
+      () => setNeedsSetup(false),
+    );
+  }, [signedIn, api]);
+
   useEffect(() => {
     store.get().then(
       (t) => setSignedIn(!!t),
@@ -35,11 +47,13 @@ export default function App({ store: given, api: givenApi, providers = defaultPr
     );
   }, [store]);
 
-  if (signedIn === null) return null;
+  if (signedIn === null || (signedIn && needsSetup === null)) return null;
 
   return (
     <ThemeProvider>
-      {signedIn ? (
+      {signedIn && needsSetup ? (
+        <ProfileSetupScreen api={api} onDone={() => setNeedsSetup(false)} />
+      ) : signedIn ? (
         <NavigationContainer>
           <Stack.Navigator>
             <Stack.Screen name="Home" component={HomeScreen} />
