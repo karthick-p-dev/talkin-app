@@ -33,3 +33,6 @@ Example: `3. [priority] Profile read and update`
 
 10. [todo] Block and report
     Done when: a blocked user's messages are rejected with 403, and POST /api/users/{id}/report stores a report row (integration test).
+
+11. [review] Google and Meta auth providers (needs owner review: auth)
+    Done when: POST /api/auth/login with provider=google or provider=meta and a valid token returns a JWT and creates the user once; an invalid token returns 401 (integration test).
