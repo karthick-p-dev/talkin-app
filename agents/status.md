@@ -1,8 +1,8 @@
 # Status
 
-> This file is overwritten by the nightly cron every run. Read it for the current snapshot.
+> Overwritten every cron run. Read for the current snapshot.
 
-Last updated: 2026-12-02 02:10 UTC
+Last updated: 2026-12-02 02:25 UTC  |  Run ID: 20261202-0225
 Health: ✅ all checks passed
 
 ---
@@ -35,9 +35,11 @@ Health: ✅ all checks passed
 
 ---
 
-## Last run
+## Last 7 runs
 
-🚀 Task 1 started at 2026-12-02 02:10 UTC in session 'talkin-task-1'.
+  2026-12-02  ✅ success     task-1  tests: 0✅ 0❌
+  2026-12-02  ✅ success     task-1  tests: 0✅ 0❌
+  2026-12-02  ✅ success     task-1  tests: 0✅ 0❌
 
 ---
 
@@ -50,6 +52,7 @@ Profile today has: display name, native language, learning language.
 
 ## Next action for Karthick
 
-1. Review any [review] branches above and decide: merge or fix?
-2. Answer today's question above to unblock the next task.
-3. Run `loginctl enable-linger bkarpand && kirocrew service install` if not done yet (Q11).
+1. Review any 🔍 review branches above — merge or reject?
+   If rejecting: write why in `agents/discard-reasons.md`.
+2. Answer today's question to unblock the next task.
+3. Run `loginctl enable-linger bkarpand && kirocrew service install` if Q11 not resolved.

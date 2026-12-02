@@ -5,3 +5,8 @@ node_modules/
 *.log
 .idea/
 .vscode/
+
+# Temp agent artifacts — never commit
+agents/tracker-task-*.md
+agents/fix-brief-task-*.md
+design/

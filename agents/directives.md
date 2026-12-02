@@ -5,8 +5,10 @@
 1. Read status.md — report the snapshot in one paragraph.
 2. Read the last 10 entries of work-log.md — know what ran recently.
 3. Read decisions.md — never contradict a recorded decision.
-4. Read questions.md — check if any HIGH-priority open question blocks the task.
-5. If a question blocks the task: write the blocker under the task in tasks.md and stop. Add the question to questions.md if it is not already there.
+4. Read discard-reasons.md — never repeat a pattern Karthick already rejected.
+5. If a fix-brief file exists for this task (fix-brief-task-N.md), read it and address every point.
+6. Read questions.md — check if any HIGH-priority open question blocks the task.
+7. If a question blocks the task: write the blocker under the task in tasks.md and stop. Add the question to questions.md if it is not already there.
 
 ## Planning rules
 
@@ -25,6 +27,7 @@
 - Keep comments minimal. Comment only non-obvious intent; rationale goes in the commit message.
 - One task at a time. Keep the diff small.
 - Never commit anything from design/ (wireframes, screenshots).
+- Never commit tracker-task-*.md files (mid-run trackers are temp artifacts).
 
 ## When a task finishes
 
