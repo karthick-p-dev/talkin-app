@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -31,6 +32,11 @@ public class UserController {
     public ProfileResponse updateMe(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
                                     @RequestBody ProfileRequest body) {
         return profiles.update(userId, body);
+    }
+
+    @GetMapping("/search")
+    public List<UserSummary> search(@RequestParam(name = "q", defaultValue = "") String q) {
+        return service.search(q);
     }
 
     @PostMapping("/signup")
