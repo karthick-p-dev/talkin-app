@@ -34,7 +34,7 @@ Should profile pictures be supported in MVP, or only in Version 2 (needs S3)?
 
 ## Translation
 
-Q6 | blocks: task-7 | priority: medium | status: open
+Q6 | blocks: task-7 | priority: medium | status: answered (see answers.md)
 The provider interface is stubbed. Which real provider do you want to wire up first?
 Options: Google Translate, DeepL, AWS Translate. Each has different cost and API shape.
 
