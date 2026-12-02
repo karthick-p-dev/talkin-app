@@ -104,3 +104,9 @@ Format:
 - Files created: agents/status.md, agents/work-log.md, agents/decisions.md
 - Files updated: agents/directives.md, agents/tasks.md (priority flag), agents/questions.md (blocks tags), cron script (health check + log writing), manager prompt
 - Note: full log + health check system built
+
+## 2026-12-02 04:50 UTC | task-1-signup-v2 (tasks 1+2 redo) | Kiro
+- Branch: task-1-signup-v2
+- Tests: 8 passed, 0 failed
+- Status: committed, tasks 1 and 2 marked [review]
+- Note: User and UserAuth split; AuthProvider interface with email provider; JWT subject is userId; check that Google and Meta providers are still to come
