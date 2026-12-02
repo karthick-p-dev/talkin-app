@@ -1,5 +1,6 @@
 package com.talkin.chat;
 
+import com.talkin.users.ModerationService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -11,6 +12,10 @@ public class ChatService {
         public NotParticipantException() { super("Not a participant of this conversation"); }
     }
 
+    public static class BlockedException extends RuntimeException {
+        public BlockedException() { super("You are blocked by this user"); }
+    }
+
     public static class InvalidMessageException extends RuntimeException {
         public InvalidMessageException(String m) { super(m); }
     }
@@ -20,13 +25,22 @@ public class ChatService {
     private final ConversationParticipantRepository participants;
     private final MessageRepository messages;
 
-    public ChatService(ConversationParticipantRepository participants, MessageRepository messages) {
+    private final ModerationService moderation;
+
+    public ChatService(ConversationParticipantRepository participants, MessageRepository messages,
+                       ModerationService moderation) {
         this.participants = participants;
         this.messages = messages;
+        this.moderation = moderation;
     }
 
     public Message send(Long userId, Long conversationId, String body) {
         requireParticipant(userId, conversationId);
+        boolean blocked = participants.findByConversationId(conversationId).stream()
+                .map(ConversationParticipant::getUserId)
+                .filter(id -> !id.equals(userId))
+                .anyMatch(id -> moderation.isBlocked(id, userId));
+        if (blocked) throw new BlockedException();
         if (body == null || body.isBlank()) throw new InvalidMessageException("Message body is required");
         if (body.length() > MAX_BODY) throw new InvalidMessageException("Message is too long");
         return messages.save(new Message(conversationId, userId, body));
