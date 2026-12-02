@@ -23,7 +23,7 @@ Health: ✅
 | 14 | ✅ done | Azure Translator provider (free tier) |  |
 | 16 | ✅ done | App skeleton (Expo, TypeScript, Jest) |  |
 | 23 | 🔄 running | Theme and UI kit (app framework base) | task-23-theme-and-ui-kit |
-| 17 | ⏳ todo | API client with token storage and auto refresh (needs owner review: auth) |  |
+| 17 | 🔄 running | API client with token storage and auto refresh (needs owner review: auth) | task-17-api-client-with-token |
 | 24 | ⏳ todo | Discover people endpoint (backend) |  |
 | 18 | ⏳ todo | Sign-in screen (Google, Meta, email) (needs owner review: auth) |  |
 | 19 | ⏳ todo | Profile setup screens |  |
@@ -35,17 +35,17 @@ Health: ✅
 
 ## Last run
 
-Started task 23 (Theme and UI kit (app framework base)) on `task-23-theme-and-ui-kit` in /home/bkarpand/talkin-worktrees/task-23.
+Started task 17 (API client with token storage and auto refresh (needs owner review: auth)) on `task-17-api-client-with-token` in /home/bkarpand/talkin-worktrees/task-17.
 
 ## Last 7 runs
 
+  2026-12-02  ✅ success     task-23  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-16  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-14  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-10  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-7  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-5  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-13  tests: 0✅ 0❌
-  2026-12-02  ✅ success     task-9  tests: 0✅ 0❌
 
 ## Health check
 

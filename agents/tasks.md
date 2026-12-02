@@ -71,7 +71,7 @@ Every app screen follows `agents/app-design.md` (look, parts, folders). Visual r
     Done when: `src/theme/` holds the tokens from app-design.md (light and dark, mono accent, spacing, radius, type) behind a `ThemeProvider` and `useTheme()`; `src/ui/` holds GlassCard (expo-blur), Button (primary, glass, danger), Avatar (initials, optional story ring, online dot), Chip (speak, learning, plain), TextField, MessageBubble (mine, theirs, translation line), TabBar; no screen code; Jest render tests for each part in light and dark.
     Depends: 16
 
-17. [todo] API client with token storage and auto refresh (needs owner review: auth)
+17. [in-progress] API client with token storage and auto refresh (needs owner review: auth)
     Done when: `src/api/client.ts` sends `Authorization: Bearer`, stores access and refresh tokens through a pluggable `TokenStore` (secure store in the app, in-memory in tests), and on a 401 calls POST /api/auth/refresh once and retries; a failed refresh clears tokens (Jest tests with a mocked fetch).
     Depends: 16
 
