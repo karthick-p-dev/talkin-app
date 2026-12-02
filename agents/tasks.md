@@ -94,7 +94,7 @@ Every app screen follows `agents/app-design.md` (look, parts, folders). Visual r
     Done when: Home (screen 3) shows a stories row of people the caller follows (avatar with ring) and people cards from GET /api/users/discover with Say Hi (opens or creates the chat) and Follow; empty and error states (Jest tests). Real stories come in V2.
     Depends: 20, 24
 
-21. [todo] Chat screen with send and per-message translate
+21. [in-progress] Chat screen with send and per-message translate
     Done when: screen 5 loads GET /api/conversations/{id}/messages, the send box posts a message and shows it at once, and each message from the other person shows its translation line from GET /api/messages/{id}/translation, or the original text when `isTranslated` is false (Jest tests).
     Depends: 20
 
