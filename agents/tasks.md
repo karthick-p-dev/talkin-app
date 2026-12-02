@@ -10,17 +10,17 @@ Example: `3. [priority] Profile read and update`
 2. [done] Login and token issue (needs owner review: auth)
    Done when: POST /api/auth/login with correct credentials returns a token, and wrong credentials return 401 (integration test).
 
-3. [review] Profile read and update
+3. [done] Profile read and update
    Done when: GET and PUT /api/users/me return and persist display name, native language, learning languages, country (ISO code, user-picked) and intro; GET also returns an avatar {initials, color} from a pluggable AvatarProvider (initials from display name, else username; color fixed per user id), and detected country and state, filled from the caller's IP through a pluggable GeoLocationProvider (stub in tests); the IP itself is never stored (integration test).
    Depends: 1
 
-4. [review] Conversation and message data model
+4. [done] Conversation and message data model
    Done when: a repository test saves a conversation between two users with two messages and loads them in order.
    Depends: 1
 
 5. [todo] Messages list endpoint
    Done when: GET /api/conversations returns the caller's conversations with the last message, newest first (integration test).
-   Depends: 4
+   Depends: 4, 6
 
 6. [todo] Send and fetch one-to-one text messages
    Done when: POST then GET /api/conversations/{id}/messages returns the sent message, and a non-participant gets 403 (integration test).
@@ -30,7 +30,7 @@ Example: `3. [priority] Profile read and update`
    Done when: GET /api/messages/{id}/translation?lang=xx returns text from a stubbed translation provider interface, and the result is cached (unit test).
    Depends: 6
 
-8. [in-progress] Follow and unfollow
+8. [done] Follow and unfollow
    Done when: POST and DELETE /api/users/{id}/follow change the follower count, and following yourself returns 400 (integration test).
    Depends: 1
 
@@ -45,7 +45,7 @@ Example: `3. [priority] Profile read and update`
 11. [done] Google and Meta auth providers (needs owner review: auth)
     Done when: POST /api/auth/login with provider=google or provider=meta and a valid token returns a JWT and creates the user once; an invalid token returns 401 (integration test).
 
-12. [priority] Shared JWT login filter (needs owner review: auth)
+12. [in-progress] Shared JWT login filter (needs owner review: auth)
     Done when: one Spring filter checks `Authorization: Bearer <token>` for every /api/** route except /api/users/signup and /api/auth/**; a missing or bad token returns 401 with code UNAUTHORIZED; controllers read the user id from the request instead of checking the token themselves; the per-controller checks from tasks 3 and 8 are removed; all old tests still pass (integration test).
     Depends: 3, 8
 
