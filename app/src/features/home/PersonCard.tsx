@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Person } from '../../api/people';
 import { countryName } from '../../data/countries';
 import { useTheme } from '../../theme';
-import { Avatar, GenderAgeBadge } from '../../ui';
+import { Avatar, GenderAgeBadge, Icon } from '../../ui';
 import { codeOf, flagOf } from '../profile/flag';
 
 export const nameOf = (p: Person) => p.displayName || p.username;
@@ -54,10 +54,16 @@ export function PersonCard({ person: p, online, onOpenProfile, onHi }: Props) {
                 </View>
               ) : null}
             </View>
+            {p.intro ? (
+              <Text testID="card-intro" numberOfLines={2} style={{ color: colors.text, fontSize: 13, lineHeight: 18, marginTop: 8 }}>
+                {p.intro}
+              </Text>
+            ) : null}
           </View>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`Say Hi to ${nameOf(p)}`} onPress={onHi} style={[styles.hi, { backgroundColor: colors.accent }]}>
           <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 14 }}>Hi</Text>
+          <Icon name="paper-plane-outline" size={15} color={colors.onAccent} />
         </Pressable>
       </View>
     </View>
@@ -79,5 +85,5 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 6 },
   langs: { flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   recent: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  hi: { paddingHorizontal: 18, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  hi: { flexDirection: 'row', gap: 6, paddingHorizontal: 16, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
 });
