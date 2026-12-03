@@ -10,6 +10,7 @@ export interface Person {
   learningLangs: string[];
   intro: string | null;
   age?: number | null;
+  gender?: string | null;
 }
 
 export function discoverPeople(api: ApiClient) {
@@ -32,6 +33,8 @@ export interface UserSummary {
   id: number;
   username: string;
   displayName: string | null;
+  age?: number | null;
+  gender?: string | null;
 }
 
 export const searchUsers = (api: ApiClient, q: string) =>
@@ -72,6 +75,7 @@ export interface OtherProfile {
   interests?: string[] | null;
   intro?: string | null;
   age?: number | null;
+  gender?: string | null;
   followersCount?: number;
   followingCount?: number;
   isFollowing?: boolean;
@@ -90,6 +94,8 @@ export interface FollowUser {
   displayName: string | null;
   avatar?: Avatar;
   country?: string | null;
+  age?: number | null;
+  gender?: string | null;
 }
 
 export const getUser = (api: ApiClient, id: number) => api.get<OtherProfile>(`/api/users/${id}`);
@@ -109,6 +115,8 @@ export interface TimedUser {
   displayName: string | null;
   avatar?: Avatar;
   country?: string | null;
+  age?: number | null;
+  gender?: string | null;
   at?: string | null;
 }
 

@@ -3,7 +3,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { FollowUser, listFollowers, listFollowingOf } from '../../api/people';
 import { useTheme } from '../../theme';
-import { Avatar, Icon } from '../../ui';
+import { Avatar, GenderAgeBadge, Icon } from '../../ui';
 import { flagOf } from '../profile/flag';
 
 export type ListTab = 'Followers' | 'Following';
@@ -75,7 +75,10 @@ export function UserListSheet({ api, userId, initialTab, onClose, onOpenProfile 
             >
               <Avatar initials={item.avatar?.initials ?? name.slice(0, 2).toUpperCase()} color={item.avatar?.color} />
               <View style={{ marginLeft: spacing.md }}>
-                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{flag ? `${name} ${flag}` : name}</Text>
+                <View style={styles.nameLine}>
+                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{flag ? `${name} ${flag}` : name}</Text>
+                  <GenderAgeBadge gender={item.gender} age={item.age} />
+                </View>
                 <Text style={{ color: colors.textMuted, fontSize: 13 }}>@{item.username}</Text>
               </View>
             </Pressable>
@@ -90,5 +93,6 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   seg: { flexDirection: 'row', borderRadius: 9, padding: 2 },
   segItem: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 7 },
+  nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center' },
 });

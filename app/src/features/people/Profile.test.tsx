@@ -95,7 +95,7 @@ test('Luna profile shows flag, age, languages, interests, About card, counts and
   await start('Search');
   await searchAndOpen('lu', 'luna');
   expect(await screen.findByText('@luna')).toBeTruthy();
-  expect(screen.getByTestId('profile-facts').props.children).toMatch(/🇪🇸 Spain · 27 years/);
+  expect(screen.getByTestId('profile-facts').props.children).toMatch(/🇪🇸 Spain/);
   expect(screen.getByTestId('languages-card')).toBeTruthy();
   expect(screen.getByTestId('interests-card')).toBeTruthy();
   expect(screen.getByTestId('about-card')).toBeTruthy();

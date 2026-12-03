@@ -4,13 +4,13 @@ import { ApiClient } from '../../api/client';
 import { useTheme } from '../../theme';
 import { Avatar, Button, Chip, Icon, TextField } from '../../ui';
 import { INTERESTS, LANGUAGES } from './languages';
-import { MyProfile } from '../me/meApi';
-import { saveMyProfile } from './profileApi';
+import { Profile, saveMyProfile } from './profileApi';
+import { genderToSend, useBasicFields, yearToSend } from './basicFields';
 
 interface Props {
   api: ApiClient;
   onDone: () => void;
-  initial?: MyProfile;
+  initial?: Profile;
   initialStep?: 1 | 2;
 }
 
@@ -22,7 +22,11 @@ export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Pr
   const { colors, spacing, typography } = useTheme();
   const [step, setStep] = useState<1 | 2>(initialStep);
   const [displayName, setDisplayName] = useState(initial?.displayName ?? '');
-  const [country, setCountry] = useState(initial?.country ?? '');
+  const [basic, setBasic] = useState({
+    gender: initial?.gender ?? '',
+    birthYear: initial?.birthYear ? String(initial.birthYear) : '',
+    country: initial?.country ?? '',
+  });
   const [nativeLang, setNativeLang] = useState(initial?.nativeLang ?? '');
   const [learningLangs, setLearningLangs] = useState<string[]>(initial?.learningLangs ?? []);
   const [interests, setInterests] = useState<string[]>(initial?.interests ?? []);
@@ -34,7 +38,7 @@ export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Pr
     setError(null);
     setBusy(true);
     try {
-      await saveMyProfile(api, { displayName: displayName.trim(), country: country.trim(), nativeLang, learningLangs, interests, intro: intro.trim() });
+      await saveMyProfile(api, { displayName: displayName.trim(), country: basic.country, nativeLang, learningLangs, interests, intro: intro.trim(), gender: genderToSend(basic.gender), birthYear: yearToSend(basic.birthYear) });
       onDone();
     } catch {
       setError('Could not save your profile. Please try again.');
@@ -42,6 +46,16 @@ export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Pr
       setBusy(false);
     }
   }
+
+  const fields = useBasicFields({
+    username: initial?.username,
+    values: basic,
+    onChange: (n) => setBasic((b) => ({ ...b, ...n })),
+    locks: { gender: initial?.canChangeGender === false, birthYear: initial?.canChangeBirthYear === false, country: initial?.canChangeCountry === false },
+    detectedCountry: initial?.detectedCountry,
+    detectedRegion: initial?.detectedRegion,
+  });
+  if (fields.sheet) return <>{fields.sheet}</>;
 
   const heading = (text: string) => (
     <Text style={{ color: colors.text, fontSize: 30, fontWeight: '700' }}>{text}</Text>
@@ -88,8 +102,8 @@ export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Pr
           </View>
           <View style={{ gap: spacing.md }}>
             <TextField label="Display name" value={displayName} onChangeText={setDisplayName} />
-            <TextField label="Country" value={country} onChangeText={setCountry} />
           </View>
+          {fields.group}
           <Button title="Continue" disabled={!displayName.trim()} onPress={() => setStep(2)} />
         </>
       ) : (

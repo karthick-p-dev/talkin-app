@@ -5,7 +5,7 @@ import { TokenStore } from './src/api/tokenStore';
 import { AuthProvider, EmailAuthProvider, ProviderName, UnconfiguredAuthProvider } from './src/auth/AuthProvider';
 import { SignInScreen } from './src/features/auth/SignInScreen';
 import { ProfileSetupScreen } from './src/features/profile/ProfileSetupScreen';
-import { getMyProfile, needsProfileSetup } from './src/features/profile/profileApi';
+import { getMyProfile, needsProfileSetup, Profile } from './src/features/profile/profileApi';
 import { MainTabs } from './src/navigation/MainTabs';
 import { AppearanceProvider, AppearanceStore, DeviceAppearanceStore } from './src/theme';
 
@@ -29,11 +29,15 @@ export default function App({ store: given, api: givenApi, providers = defaultPr
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
 
   const [needsSetup, setNeedsSetup] = useState<boolean | null>(null);
+  const [profile, setProfile] = useState<Profile | undefined>();
 
   useEffect(() => {
     if (!signedIn) return;
     getMyProfile(api).then(
-      (p) => setNeedsSetup(needsProfileSetup(p)),
+      (p) => {
+        setProfile(p);
+        setNeedsSetup(needsProfileSetup(p));
+      },
       () => setNeedsSetup(false),
     );
   }, [signedIn, api]);
@@ -50,7 +54,7 @@ export default function App({ store: given, api: givenApi, providers = defaultPr
   return (
     <AppearanceProvider store={appearance}>
       {signedIn && needsSetup ? (
-        <ProfileSetupScreen api={api} onDone={() => setNeedsSetup(false)} />
+        <ProfileSetupScreen api={api} initial={profile} onDone={() => setNeedsSetup(false)} />
       ) : signedIn ? (
         <MainTabs
           api={api}

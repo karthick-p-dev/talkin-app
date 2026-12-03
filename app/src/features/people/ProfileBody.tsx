@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme';
-import { Avatar, Chip, Icon } from '../../ui';
+import { Avatar, Chip, GenderAgeBadge, Icon } from '../../ui';
 import { flagOf } from '../profile/flag';
 import { LANGUAGES } from '../profile/languages';
 
@@ -12,6 +12,7 @@ export interface ProfileFacts {
   avatar?: { initials: string; color: string } | null;
   country?: string | null;
   age?: number | null;
+  gender?: string | null;
   intro?: string | null;
   nativeLang?: string | null;
   learningLangs?: string[] | null;
@@ -40,7 +41,7 @@ export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes,
   const { colors, spacing, scheme } = useTheme();
   const name = p.displayName || p.username;
   const place = [flagOf(p.country), p.country].filter(Boolean).join(' ');
-  const facts = [place, p.age ? `${p.age} years` : ''].filter(Boolean);
+  const facts = [place].filter(Boolean);
   const learning = p.learningLangs ?? [];
   const interests = p.interests ?? [];
 
@@ -56,7 +57,10 @@ export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes,
           <View style={[styles.avRing, { borderColor: colors.surface }]}>
             <Avatar size={96} initials={p.avatar?.initials ?? name.slice(0, 2).toUpperCase()} color={p.avatar?.color} />
           </View>
-          <Text style={{ color: colors.text, fontSize: 22, fontWeight: '700' }}>{name}</Text>
+          <View style={styles.nameLine}>
+            <Text style={{ color: colors.text, fontSize: 22, fontWeight: '700' }}>{name}</Text>
+            <GenderAgeBadge gender={p.gender} age={p.age} />
+          </View>
           <Text style={{ color: colors.textMuted, fontSize: 13 }}>@{p.username}</Text>
           {facts.length ? (
             <Text testID="profile-facts" style={{ color: colors.textMuted, fontSize: 13 }}>
@@ -143,6 +147,7 @@ export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes,
 
 const styles = StyleSheet.create({
   hero: { height: 150, paddingTop: 52, paddingHorizontal: 14, flexDirection: 'row' },
+  nameLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   center: { alignItems: 'center', gap: 2, marginTop: -60 },
   avRing: { borderWidth: 4, borderRadius: 60, marginBottom: 4 },
   counts: { flexDirection: 'row', justifyContent: 'space-around' },

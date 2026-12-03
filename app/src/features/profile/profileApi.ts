@@ -7,6 +7,16 @@ export interface Profile {
   learningLangs?: string[] | null;
   country?: string | null;
   intro?: string | null;
+  interests?: string[] | null;
+  username?: string;
+  gender?: string | null;
+  birthYear?: number | null;
+  age?: number | null;
+  canChangeGender?: boolean;
+  canChangeBirthYear?: boolean;
+  canChangeCountry?: boolean;
+  detectedCountry?: string | null;
+  detectedRegion?: string | null;
 }
 
 export interface ProfileInput {
@@ -16,6 +26,8 @@ export interface ProfileInput {
   learningLangs: string[];
   interests: string[];
   intro: string;
+  gender?: string;
+  birthYear?: number;
 }
 
 export const getMyProfile = (api: ApiClient) => api.get<Profile>('/api/users/me');
