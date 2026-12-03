@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 07:04 UTC
+Last updated: 2026-12-03 07:30 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -46,9 +46,9 @@ Health: ✅
 | 39 | ✅ done | Report reasons and flags (app) |  |
 | 40 | ✅ done | Setup, Basic information, gender and age badge (app) |  |
 | 41 | ✅ done | Chats list: unread badge, flags, read on open (app) |  |
-| 42 | 🔍 review | Chat polish: date lines, new messages arrive, reactions (app + small backend) | task-42-chat-polish-date-lines |
+| 42 | ✅ done | Chat polish: date lines, new messages arrive, reactions (app + small backend) |  |
 | 43 | ✅ done | Settings: Account, Languages, Notifications, Feedback (app) |  |
-| 44 | 🔄 running | Translate button on About (app) | task-44-translate-button-on-about |
+| 44 | ✅ done | Translate button on About (app) |  |
 | 46 | ✅ done | Likes, visitors, hide review (backend) |  |
 | 47 | ✅ done | Likes, visitors and review control (app) |  |
 | 48 | ✅ done | Edit-once fields, hibernate, delete, language settings (backend) |  |
@@ -59,13 +59,13 @@ Nothing to start: no todo tasks left.
 
 ## Last 7 runs
 
+  2026-12-03  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-44  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-42  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-43  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-41  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-40  tests: 0✅ 0❌
   2026-12-03  ⛔ blocked     —  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-39  tests: 0✅ 0❌
 
 ## Health check
 
