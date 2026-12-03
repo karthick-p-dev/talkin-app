@@ -153,7 +153,7 @@ Same rule as the polish round: every app task walks its flows on the web build, 
 37. [review] Age, gender and chat-list facts (backend)
     Done when: PUT /api/users/me accepts gender (male, female, other, or null) and birthYear (1900 to this year minus 13); GET /api/users/me and GET /api/users/{id} return gender and age (computed from birthYear, null when unknown; birthYear itself only on /me); discover cards include age and country; GET /api/conversations otherUser includes country and avatar, and each row has unreadCount = messages from the other person newer than my lastReadAt; POST /api/conversations/{id}/read sets my lastReadAt to now (participant only, 403 otherwise); GET messages does not change lastReadAt (integration tests).
 
-38. [todo] Translate intro and daily translation limit (backend)
+38. [in-progress] Translate intro and daily translation limit (backend)
     Done when: POST /api/translate {text (max 1000), lang} returns {translated, isTranslated} through the same TranslationProvider and cache, caller must be signed in; every translation (message or intro) counts its source characters against a per-user daily limit of 10000 (setting talkin.translation.daily-chars, reset at midnight UTC, cached results do not count); over the limit returns the original text with isTranslated false and reason "DAILY_LIMIT" instead of an error; GET /api/users/me/translation-usage returns {usedToday, limit} (integration tests).
 
 39. [todo] Report reasons and flags (app)

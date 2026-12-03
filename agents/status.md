@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 05:28 UTC
+Last updated: 2026-12-03 05:30 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -42,7 +42,7 @@ Health: ✅
 | 35 | ✅ done | Appearance setting and smarter profile banner (app) |  |
 | 36 | 🔍 review | Web build ready for everyone (app tooling) | task-36-web-build-ready-for |
 | 37 | 🔍 review | Age, gender and chat-list facts (backend) | task-37-age-gender-and-chat |
-| 38 | ⏳ todo | Translate intro and daily translation limit (backend) |  |
+| 38 | 🔄 running | Translate intro and daily translation limit (backend) | task-38-translate-intro-and-daily |
 | 39 | ⏳ todo | Report reasons and flags (app) |  |
 | 40 | ⏳ todo | Setup, Basic information, gender and age badge (app) |  |
 | 41 | ⏳ todo | Chats list: unread badge, flags, read on open (app) |  |
@@ -55,17 +55,17 @@ Health: ✅
 
 ## Last run
 
-Started task 48 (Edit-once fields, hibernate, delete, language settings (backend)) on `task-48-edit-once-fields-hibernate` in /home/bkarpand/talkin-worktrees/task-48.
+Started task 38 (Translate intro and daily translation limit (backend)) on `task-38-translate-intro-and-daily` in /home/bkarpand/talkin-worktrees/task-38.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-48  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-47  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-37  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-46  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-36  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-31  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-35  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-33  tests: 0✅ 0❌
 
 ## Health check
 
