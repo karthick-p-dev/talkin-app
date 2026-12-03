@@ -25,6 +25,7 @@ async function setup(opts: { login?: unknown; signedIn?: boolean; prefs?: Memory
       return new Response(JSON.stringify(me));
     }
     if (url.endsWith('/api/users/me') && method === 'GET') return new Response(JSON.stringify(me));
+    if (url.endsWith('/api/users/me/translation-usage')) return new Response(JSON.stringify({ usedToday: 120, limit: 10000 }));
     if (url.endsWith('/api/users/me/hibernate') || url.endsWith('/api/auth/logout')) return new Response('{}');
     if (url.endsWith('/api/users/me') && method === 'DELETE') return new Response(null, { status: 204 });
     if (url.endsWith('/api/feedback')) return new Response('{"id":1}', { status: 201 });
@@ -61,6 +62,12 @@ test('Languages: translate into, auto-translate and app language are saved', asy
   await waitFor(() => expect(calls.filter((c) => c.method === 'PUT').pop()?.body?.autoTranslate).toBe(false));
   await fireEvent.press(screen.getByLabelText('App language Hindi'));
   await waitFor(() => expect(calls.filter((c) => c.method === 'PUT').pop()?.body?.appLanguage).toBe('hi'));
+});
+
+test('Languages shows how much was translated today', async () => {
+  await setup();
+  await openSettingsRow('Languages');
+  expect(await screen.findByText('Translated today: 120 of 10000')).toBeTruthy();
 });
 
 test('Languages: two quick taps both stick (the second save keeps the first change)', async () => {
