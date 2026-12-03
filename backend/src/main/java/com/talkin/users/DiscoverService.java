@@ -1,6 +1,8 @@
 package com.talkin.users;
 
 import com.talkin.chat.PresenceService;
+import com.talkin.moments.Moment;
+import com.talkin.moments.MomentRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,8 +47,11 @@ public class DiscoverService {
     private final AvatarProvider avatars;
     private final PresenceService presence;
     private final Clock clock;
+    private final MomentRepository moments;
 
-    public DiscoverService(UserRepository users, AvatarProvider avatars, PresenceService presence, Clock clock) {
+    public DiscoverService(UserRepository users, AvatarProvider avatars, PresenceService presence, Clock clock,
+                           MomentRepository moments) {
+        this.moments = moments;
         this.users = users;
         this.avatars = avatars;
         this.presence = presence;
@@ -79,7 +84,7 @@ public class DiscoverService {
                 .sorted(Comparator.comparingInt(Row::score).reversed().thenComparing(r -> r.user().getId()))
                 .skip((long) page * limit)
                 .limit(limit)
-                .map(this::toResponse)
+                .map(r -> toResponse(r, userId))
                 .toList();
     }
 
@@ -110,12 +115,21 @@ public class DiscoverService {
         return LocalDate.now(clock.withZone(ZoneOffset.UTC)).toEpochDay() * 31 + userId;
     }
 
-    private DiscoverResponse toResponse(Row r) {
+    static final int COVER_PHOTOS = 3;
+    static final int COVER_MOMENTS = 10;
+
+    private DiscoverResponse toResponse(Row r, Long viewer) {
         User u = r.user();
         PresenceService.Activity a = r.activity();
+        List<String> photoIds = new java.util.ArrayList<>();
+        for (Moment m : moments.byAuthor(viewer, Long.MAX_VALUE, u.getId(), PageRequest.of(0, COVER_MOMENTS))) {
+            photoIds.addAll(split(m.getMediaIds()));
+        }
+        List<String> cover = photoIds.stream().limit(COVER_PHOTOS).map(id -> "/api/media/" + id).toList();
         return new DiscoverResponse(u.getId(), u.getDisplayName(), u.getUsername(), avatars.avatarFor(u),
                 u.getCountry(), u.getNativeLang(), split(u.getLearningLangs()), u.getIntro(),
-                ProfileService.ageOf(u.getBirthYear()), u.getGender(), a.online(), a.recentActive(), r.shared());
+                ProfileService.ageOf(u.getBirthYear()), u.getGender(), a.online(), a.recentActive(), r.shared(),
+                cover, photoIds.size());
     }
 
     private static String clean(String s) {
