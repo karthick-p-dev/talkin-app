@@ -42,6 +42,10 @@ export function Avatar({ initials, size = 44, color, storyRing, online }: Props)
           testID="avatar-online"
           style={[
             styles.dot,
+            // The dot grows with the avatar, so it stays visible on a big profile picture.
+            size >= 64
+              ? { width: 22, height: 22, borderRadius: 11, borderWidth: 3, right: ring * 2 + 2, bottom: ring * 2 + 2 }
+              : null,
             { backgroundColor: colors.onlineDot, borderColor: colors.surface },
           ]}
         />

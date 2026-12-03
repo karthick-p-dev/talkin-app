@@ -33,11 +33,13 @@ interface Props {
   onVisitors?: () => void;
   aboutFooter?: ReactNode;
   emptyAbout?: string;
+  /** Green dot on the avatar while the person is online. */
+  online?: boolean;
 }
 
 const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
 
-export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes, onVisitors, aboutFooter, emptyAbout }: Props) {
+export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes, onVisitors, aboutFooter, emptyAbout, online }: Props) {
   const { colors, spacing, scheme } = useTheme();
   const name = p.displayName || p.username;
   const place = flagLabel(p.country);
@@ -55,7 +57,7 @@ export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes,
       <View style={{ paddingHorizontal: spacing.lg, gap: spacing.lg }}>
         <View style={styles.center}>
           <View style={[styles.avRing, { borderColor: colors.surface }]}>
-            <Avatar size={96} initials={p.avatar?.initials ?? name.slice(0, 2).toUpperCase()} color={p.avatar?.color} />
+            <Avatar size={96} initials={p.avatar?.initials ?? name.slice(0, 2).toUpperCase()} color={p.avatar?.color} online={online} />
           </View>
           <View style={styles.nameLine}>
             <Text style={{ color: colors.text, fontSize: 22, fontWeight: '700' }}>{name}</Text>

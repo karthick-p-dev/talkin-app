@@ -73,10 +73,10 @@ test('failed send stays in the chat with a red failed tick', async () => {
   expect(screen.getByText('oops')).toBeTruthy();
 });
 
-test('opens full screen: no tab bar, header with name and language line, back to Chats', async () => {
+test('opens full screen: no tab bar, header with name and no language line, back to Chats', async () => {
   await openChat();
   expect(await screen.findByText('Ana Lima')).toBeTruthy();
-  expect(await screen.findByText('Spanish ⇄ English')).toBeTruthy();
+  expect(screen.queryByText('Spanish ⇄ English')).toBeNull();
   expect(screen.queryByTestId('tab-bar')).toBeNull();
   expect(screen.getByTestId('icon-call-outline')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Back'));

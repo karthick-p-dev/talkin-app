@@ -25,6 +25,7 @@ function server(translate: (body: any) => any = (b) => ({ translated: `EN: ${b.t
     const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
     let m;
     if (path === '/api/translate' && method === 'POST') return json(translate(JSON.parse(String(init?.body))));
+    if ((m = path.match(/^\/api\/users\/(\d+)\/presence$/))) return json({ online: m[1] === '2', lastSeenAt: null });
     if (path === '/api/users/me') return json(me);
     if (path === '/api/users/me/following') return json([]);
     if (path === '/api/users/discover') return json([]);
@@ -270,4 +271,10 @@ test('About: DAILY_LIMIT shows the limit message', async () => {
   await searchAndOpen('lu', 'luna');
   await fireEvent.press(await screen.findByLabelText('Translate'));
   expect(await screen.findByText('Daily translation limit reached')).toBeTruthy();
+});
+
+test('profile avatar shows the green online dot while the person is online', async () => {
+  await start('Search');
+  await searchAndOpen('lu', 'luna');
+  expect(await screen.findByTestId('avatar-online')).toBeTruthy();
 });

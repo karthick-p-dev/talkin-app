@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { ApiClient } from '../api/client';
 import { TokenStore } from '../api/tokenStore';
 import { listConversations } from '../api/chats';
+import { ChatSocket } from '../realtime/socket';
 import { ChatScreen } from '../features/chat/ChatScreen';
 import { ChatsScreen } from '../features/chats/ChatsScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
@@ -35,6 +36,15 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
 
   useEffect(() => {
     getMyProfile(api).then((m) => setMyId(m.id ?? null), () => {});
+  }, [api]);
+
+  // Keep one socket open while the app is open, so others see me online on every screen, not only inside a chat.
+  // Skipped in Jest, where no real server listens.
+  useEffect(() => {
+    if (typeof WebSocket === 'undefined' || process.env.JEST_WORKER_ID) return;
+    const presence = new ChatSocket(api, { onEvent: () => {}, onConnected: () => {}, onDisconnected: () => {} });
+    presence.start();
+    return () => presence.stop();
   }, [api]);
 
   useEffect(() => {

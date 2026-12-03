@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
+import { getPresence } from '../../api/chats';
 import { blockUser, deleteReview, followUser, getUser, likeUser, unlikeUser, openChatWith, OtherProfile, reportUser, unfollowUser } from '../../api/people';
 import { useTheme } from '../../theme';
 import { Button, Group, Icon, TextField } from '../../ui';
@@ -38,6 +39,19 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
       (u) => (setP(u), setLoadFailed(false)),
       () => setLoadFailed(true),
     );
+  }, [api, userId]);
+
+  // Online dot: ask once on open, then every 30 s while the profile is open.
+  const [online, setOnline] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const check = () => getPresence(api, userId).then((r) => live && setOnline(!!r?.online), () => {});
+    check();
+    const t = setInterval(check, 30000);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
   }, [api, userId]);
 
   useEffect(load, [load]);
@@ -111,6 +125,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
         {p ? (
           <ProfileBody
             p={p}
+            online={online}
             left={
               <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}>
                 <Icon name="chevron-back" size={20} />
