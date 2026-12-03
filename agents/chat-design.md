@@ -160,6 +160,6 @@ Edit mode: the composer fills with the text, shows "Editing" with a cancel X, an
 ## 7. Decisions (2026-12-03)
 1. Real-time: WebSocket (STOMP) now, 3 s polling kept as fallback.
 2. Read receipts: a setting, on by default. Off means others do not get blue ticks from me, and I do not see blue ticks from others (WhatsApp rule). Delivered ticks always work.
-3. Last seen: a setting "Everyone / People I follow / Nobody", default Everyone. Nobody also hides mine from me seeing theirs? No: only hides mine. Online dot follows the same setting.
+3. Last seen: a setting "Everyone / People I follow / Nobody", default Everyone. It only controls who sees my last seen; the online dot follows the same setting.
 4. After 3 minutes: Edit and Delete for everyone disappear; Delete for me always stays.
 5. Split into 3 tasks: 49 backend REST and rules, then 50 backend WebSocket and 51 app in parallel.
