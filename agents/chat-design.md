@@ -1,6 +1,6 @@
 # Chat v2: HLD and LLD (draft for discussion, 2026-12-03)
 
-Status: DRAFT. Nothing here is built yet. Decisions marked **[decide]** need Karthick.
+Status: APPROVED 2026-12-03 (feature list 2a). Open questions settled with Kiro's picks, see section 7.
 
 ## 1. Where chat is today
 
@@ -156,3 +156,10 @@ Edit mode: the composer fills with the text, shows "Editing" with a cancel X, an
 3. Last seen: show to everyone, only to people I follow, or nobody? Or a setting?
 4. Delete for everyone after 3 minutes: blocked, or should "Delete for me" still be offered (recommended: yes)?
 5. One big task, or split backend and app so they can run in parallel (recommended: 3 tasks: backend REST and rules, backend socket, app)?
+
+## 7. Decisions (2026-12-03)
+1. Real-time: WebSocket (STOMP) now, 3 s polling kept as fallback.
+2. Read receipts: a setting, on by default. Off means others do not get blue ticks from me, and I do not see blue ticks from others (WhatsApp rule). Delivered ticks always work.
+3. Last seen: a setting "Everyone / People I follow / Nobody", default Everyone. Nobody also hides mine from me seeing theirs? No: only hides mine. Online dot follows the same setting.
+4. After 3 minutes: Edit and Delete for everyone disappear; Delete for me always stays.
+5. Split into 3 tasks: 49 backend REST and rules, then 50 backend WebSocket and 51 app in parallel.
