@@ -24,7 +24,6 @@ interface Props {
   onOpenProfile?: (id: number) => void;
 }
 
-const langName = (code?: string | null) => LANGUAGES.find((l) => l.code === code)?.name ?? code ?? '';
 const initialsOf = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
 const glyphOf = (k: ReactionKind) => REACTIONS.find((r) => r.kind === k)?.glyph ?? '';
 
@@ -94,7 +93,6 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
   const data = useMemo(() => [...rows].reverse(), [rows]);
 
   const name = other?.displayName || other?.username || title || 'Chat';
-  const langLine = other?.nativeLang && myLang ? `${langName(other.nativeLang)} ⇄ ${langName(myLang)}` : null;
   const status = st.typing
     ? `${name.split(' ')[0]} is typing...`
     : st.presence?.online
@@ -331,13 +329,12 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           onPress={() => userId != null && onOpenProfile?.(userId)}
           style={styles.who}
         >
-          <Avatar initials={initialsOf(name)} color={other?.avatar?.color} size={36} />
+          <Avatar initials={initialsOf(name)} color={other?.avatar?.color} size={36} online={!!st.presence?.online} />
           <View style={styles.mid}>
             <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{name}</Text>
             {status ? (
               <Text testID="chat-status" numberOfLines={1} style={{ color: st.typing || st.presence?.online ? colors.onlineDot : colors.textMuted, fontSize: 12 }}>{status}</Text>
             ) : null}
-            {langLine ? <Text style={{ color: colors.textMuted, fontSize: 11 }}>{langLine}</Text> : null}
           </View>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Call" style={styles.iconBtn}>
