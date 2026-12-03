@@ -304,3 +304,14 @@ test('every bubble shows its send time, mine and theirs', async () => {
   const want = new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
   expect(screen.getAllByTestId('bubble-time').map((n) => n.props.children)).toEqual([want, want]);
 });
+
+test('chat header avatar shows the green online dot only while online', async () => {
+  await openChat([{ id: 1, body: 'hi', senderId: 2, sentAt: new Date().toISOString() }], { online: true, lastSeenAt: null });
+  expect(await screen.findByTestId('avatar-online')).toBeTruthy();
+});
+
+test('no green dot when the person is offline', async () => {
+  await openChat([{ id: 1, body: 'hi', senderId: 2, sentAt: new Date().toISOString() }], { online: false, lastSeenAt: new Date().toISOString() });
+  await screen.findByText(/last seen/);
+  expect(screen.queryByTestId('avatar-online')).toBeNull();
+});
