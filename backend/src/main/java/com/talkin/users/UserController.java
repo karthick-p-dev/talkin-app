@@ -69,9 +69,10 @@ public class UserController {
                                            @RequestParam(required = false) String country,
                                            @RequestParam(defaultValue = "false") boolean recentActive,
                                            @RequestParam(defaultValue = "0") int page,
-                                           @RequestParam(defaultValue = "20") int limit) {
+                                           @RequestParam(defaultValue = "20") int limit,
+                                           @RequestParam(required = false) Long seed) {
         try {
-            return discover.discover(userId, new DiscoverService.Filter(gender, lang, country, recentActive, page, limit));
+            return discover.discover(userId, new DiscoverService.Filter(gender, lang, country, recentActive, page, limit, seed));
         } catch (IllegalArgumentException e) {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, e.getMessage());
         }
