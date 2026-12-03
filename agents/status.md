@@ -39,21 +39,21 @@ Health: ✅
 | 31 | ⏳ todo | Other user profile redo (screen 6), follower lists, reviews, tap-any-user |  |
 | 32 | ✅ done | Restyle Chats, Search, Me, Settings, Sign in and setup to the template |  |
 | 33 | 🔄 running | Reviews and follower lists (backend) | task-33-reviews-and-follower-lists |
-| 35 | ⏳ todo | Appearance setting and smarter profile banner (app) |  |
+| 35 | 🔄 running | Appearance setting and smarter profile banner (app) | task-35-appearance-setting-and-smarter |
 
 ## Last run
 
-Started task 33 (Reviews and follower lists (backend)) on `task-33-reviews-and-follower-lists` in /home/bkarpand/talkin-worktrees/task-33.
+Started task 35 (Appearance setting and smarter profile banner (app)) on `task-35-appearance-setting-and-smarter` in /home/bkarpand/talkin-worktrees/task-35.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-33  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-30  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-32  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-29  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-28  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-26  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-22  tests: 0✅ 0❌
-  2026-12-02  ✅ success     task-27  tests: 0✅ 0❌
 
 ## Health check
 
