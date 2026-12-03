@@ -18,7 +18,18 @@ export interface BlockedUser {
 export const getMe = (api: ApiClient) => api.get<MyProfile>('/api/users/me');
 export const getBlocked = (api: ApiClient) => api.get<BlockedUser[]>('/api/users/me/blocked');
 
+const CHECKS: { label: string; done: (p: MyProfile) => boolean }[] = [
+  { label: 'Add name', done: (p) => !!p.displayName },
+  { label: 'Add country', done: (p) => !!p.country },
+  { label: 'Add languages', done: (p) => !!p.nativeLang && !!p.learningLangs?.length },
+  { label: 'Add interests', done: (p) => !!p.interests?.length },
+  { label: 'Add intro', done: (p) => !!p.intro },
+];
+
+export const missingProfileItems = (p: MyProfile) => CHECKS.filter((c) => !c.done(p)).map((c) => c.label);
+
 export function profileProgress(p: MyProfile): number {
-  const done = [p.displayName, p.country, p.nativeLang, p.learningLangs?.length ? 'y' : '', p.intro].filter((v) => !!v).length;
-  return Math.round((done / 5) * 100);
+  return Math.round(((CHECKS.length - missingProfileItems(p).length) / CHECKS.length) * 100);
 }
+
+export const finishStep = (p: MyProfile): 1 | 2 => (!p.displayName || !p.country ? 1 : 2);
