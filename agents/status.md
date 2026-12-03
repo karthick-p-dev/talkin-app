@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 05:36 UTC
+Last updated: 2026-12-03 05:37 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -55,17 +55,17 @@ Health: ✅
 
 ## Last run
 
-Started task 39 (Report reasons and flags (app)) on `task-39-report-reasons-and-flags` in /home/bkarpand/talkin-worktrees/task-39.
+Nothing to start: task 40 waits for 48 to be merged; task 41 waits for 39 to be merged; task 42 waits for 41 to be merged; task 43 waits for 40, 48 to be merged; task 44 waits for 38, 43 to be merged.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-39  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-38  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-48  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-47  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-37  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-46  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-36  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-31  tests: 0✅ 0❌
 
 ## Health check
 
