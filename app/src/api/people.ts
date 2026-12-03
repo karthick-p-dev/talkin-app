@@ -38,3 +38,13 @@ export const searchUsers = (api: ApiClient, q: string) =>
 export const blockUser = (api: ApiClient, id: number) => api.post<{ userId: number; blocked: boolean }>(`/api/users/${id}/block`);
 export const reportUser = (api: ApiClient, id: number, reason: string) =>
   api.post<{ id: number }>(`/api/users/${id}/report`, { reason });
+
+export interface OtherProfile {
+  id: number;
+  username: string;
+  displayName: string | null;
+  avatar?: { initials: string; color: string };
+  nativeLang: string | null;
+}
+
+export const getUser = (api: ApiClient, id: number) => api.get<OtherProfile>(`/api/users/${id}`);

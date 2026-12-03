@@ -20,15 +20,15 @@ export const TABS: TabItem[] = [
 export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: TokenStore; onLoggedOut: () => void }) {
   const [active, setActive] = useState('home');
   const [settings, setSettings] = useState(false);
-  const [open, setOpen] = useState<{ id: number; name: string } | null>(null);
+  const [open, setOpen] = useState<{ id: number; name: string; userId?: number } | null>(null);
   return (
     <View style={styles.root}>
       <View style={styles.body}>
         {active === 'home' ? (
           <HomeScreen
             api={api}
-            onOpenChat={(id) => {
-              setOpen({ id, name: 'Chat' });
+            onOpenChat={(id, name, userId) => {
+              setOpen({ id, name, userId });
               setActive('chats');
             }}
           />
@@ -36,22 +36,24 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
         {active === 'search' ? (
           <SearchScreen
             api={api}
-            onOpenChat={(id, name) => {
-              setOpen({ id, name });
+            onOpenChat={(id, name, userId) => {
+              setOpen({ id, name, userId });
               setActive('chats');
             }}
           />
         ) : null}
-        {active === 'chats' && !open ? <ChatsScreen api={api} onOpen={(c, name) => setOpen({ id: c.id, name })} /> : null}
-        {active === 'chats' && open ? <ChatScreen api={api} conversationId={open.id} title={open.name} onBack={() => setOpen(null)} /> : null}
+        {active === 'chats' && !open ? <ChatsScreen api={api} onOpen={(c, name) => setOpen({ id: c.id, name, userId: c.otherUser?.id })} /> : null}
+        {active === 'chats' && open ? <ChatScreen api={api} conversationId={open.id} title={open.name} userId={open.userId} onBack={() => setOpen(null)} /> : null}
         {active === 'me' && !settings ? <MeScreen api={api} onOpenSettings={() => setSettings(true)} /> : null}
         {active === 'me' && settings ? (
           <SettingsScreen api={api} store={store} onBack={() => setSettings(false)} onLoggedOut={onLoggedOut} />
         ) : null}
       </View>
-      <View style={styles.bar}>
-        <TabBar tabs={TABS} activeKey={active} onChange={setActive} />
-      </View>
+      {open ? null : (
+        <View style={styles.bar}>
+          <TabBar tabs={TABS} activeKey={active} onChange={setActive} />
+        </View>
+      )}
     </View>
   );
 }
