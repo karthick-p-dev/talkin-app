@@ -30,7 +30,7 @@ function server(translate: (body: any) => any = (b) => ({ translated: `EN: ${b.t
     if (path === '/api/users/me/following') return json([]);
     if (path === '/api/users/discover') return json([]);
     if (path.startsWith('/api/users/search')) return json([{ id: 2, username: 'luna', displayName: 'Luna' }, { id: 3, username: 'maria', displayName: 'Maria' }]);
-    if (path === '/api/conversations' && method === 'GET') {
+    if (path === '/api/conversations?paged=true' && method === 'GET') {
       return json([{ id: 9, otherUser: { id: 4, username: 'kenji', displayName: 'Kenji', country: 'Japan' }, lastMessage: null, updatedAt: '2026-12-01T10:00:00Z' }, { id: 8, otherUser: { id: 3, username: 'maria', displayName: 'Maria' }, lastMessage: null, updatedAt: '2026-12-02T10:00:00Z' }]);
     }
     if (path === '/api/conversations' && method === 'POST') return json({ id: 7 }, 201);

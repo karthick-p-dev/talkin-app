@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { followUser, listFollowingIds, searchUsers, unfollowUser, UserSummary } from '../../api/people';
+import { usePresence } from '../../realtime/presence';
 import { useTheme } from '../../theme';
 import { Avatar, Button, GenderAgeBadge, Icon, SearchField } from '../../ui';
 
@@ -20,6 +21,8 @@ export function SearchScreen({ api, onOpenProfile }: Props) {
   const [recent, setRecent] = useState<string[]>([]);
   const [following, setFollowing] = useState<number[]>([]);
   const [followError, setFollowError] = useState(false);
+
+  const isOnline = usePresence(api, results.map((u) => u.id));
 
   useEffect(() => {
     listFollowingIds(api).then(setFollowing, () => undefined);
@@ -111,7 +114,7 @@ export function SearchScreen({ api, onOpenProfile }: Props) {
         return (
           <View key={u.id} style={styles.row}>
             <Pressable accessibilityRole="button" accessibilityLabel={`Open ${u.username}`} onPress={() => open(u)} style={styles.who}>
-              <Avatar initials={(u.displayName || u.username).slice(0, 2).toUpperCase()} />
+              <Avatar initials={(u.displayName || u.username).slice(0, 2).toUpperCase()} online={isOnline(u.id)} />
               <View style={{ marginLeft: spacing.md }}>
                 <View style={styles.nameLine}>
                   <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{u.displayName || u.username}</Text>

@@ -214,7 +214,7 @@ Same rule as the polish round: every app task walks its flows on the web build, 
 
 ## Chat list and presence polish (Karthick, 2026-12-03)
 
-53. [priority] Backend: bulk presence, hide chats, paged chat list
+53. [in-progress] Backend: bulk presence, hide chats, paged chat list
     Done when: GET /api/users/presence?ids=1,2,3 (max 100 ids) returns {"1": true, "2": false, ...} using the same visibility rules as /api/users/{id}/presence (hidden or blocked users read false); ConversationParticipant gets hidden_at: POST /api/conversations/{id}/hide and /unhide (participant only, else 403); GET /api/conversations leaves out hidden chats unless ?hidden=true (then only hidden ones) and supports ?limit (default 20, max 50) and ?before=<updatedAt ISO>&beforeId=<id> for the next page, newest first, with a nextCursor field in a {items, nextCursor} response only when ?paged=true (old callers still get a plain list); a new message from the other person clears hidden_at so the chat comes back; unreadCount and the Chats tab dot ignore hidden chats; each conversation's otherUser gains `online` (same rules). Integration tests for each rule.
 
 54. [todo] App: online dot everywhere, flag on avatar, hide chats, paged Chats list

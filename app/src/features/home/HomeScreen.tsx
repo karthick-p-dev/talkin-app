@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { discoverPeople, followUser, listFollowing, openChatWith, Person, unfollowUser } from '../../api/people';
+import { usePresence } from '../../realtime/presence';
+import { flagOf } from '../profile/flag';
 import { useTheme } from '../../theme';
 import { Avatar, Button, Chip, Flag, GenderAgeBadge, GlassCard, Icon } from '../../ui';
 
@@ -26,6 +28,8 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile }: Props) {
     discoverPeople(api).then((l) => setPeople(Array.isArray(l) ? l.filter((x) => x && x.username) : []), () => setFailed(true));
     listFollowing(api).then(setFollowed, () => {});
   }, [api]);
+
+  const isOnline = usePresence(api, [...(people ?? []).map((p) => p.id), ...followed.map((p) => p.id)]);
 
   const isFollowed = (id: number) => followed.some((p) => p.id === id);
 
@@ -67,7 +71,7 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile }: Props) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="stories-row" contentContainerStyle={{ paddingHorizontal: spacing.md, gap: spacing.md }}>
           {followed.map((p) => (
             <Pressable key={p.id} style={styles.story} testID="story" accessibilityRole="button" accessibilityLabel={`${nameOf(p)} story`} onPress={() => onOpenProfile?.(p.id)}>
-              <Avatar initials={initialsOf(p)} color={p.avatar?.color} size={52} storyRing />
+              <Avatar initials={initialsOf(p)} color={p.avatar?.color} size={52} storyRing online={isOnline(p.id)} />
               <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 11, maxWidth: 64 }}>{nameOf(p)}</Text>
             </Pressable>
           ))}
@@ -92,7 +96,7 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile }: Props) {
         <GlassCard key={p.id} style={{ margin: spacing.md, padding: spacing.md }}>
           <View testID="person-card">
             <Pressable accessibilityRole="button" accessibilityLabel={`Open ${nameOf(p)} profile`} onPress={() => onOpenProfile?.(p.id)} style={styles.head}>
-              <Avatar initials={initialsOf(p)} color={p.avatar?.color} />
+              <Avatar initials={initialsOf(p)} color={p.avatar?.color} online={isOnline(p.id)} flag={flagOf(p.country)} />
               <View style={styles.mid}>
                 <View style={styles.nameLine}>
                   <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{nameOf(p)}</Text>

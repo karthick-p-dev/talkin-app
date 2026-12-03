@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { FollowUser, listFollowers, listFollowingOf } from '../../api/people';
+import { usePresence } from '../../realtime/presence';
 import { useTheme } from '../../theme';
 import { Avatar, GenderAgeBadge, Icon } from '../../ui';
 import { flagOf } from '../profile/flag';
@@ -21,6 +22,8 @@ export function UserListSheet({ api, userId, initialTab, onClose, onOpenProfile 
   const [tab, setTab] = useState<ListTab>(initialTab);
   const [rows, setRows] = useState<FollowUser[] | null>(null);
   const [failed, setFailed] = useState(false);
+
+  const isOnline = usePresence(api, (rows ?? []).map((u) => u.id));
 
   useEffect(() => {
     let live = true;
@@ -73,7 +76,7 @@ export function UserListSheet({ api, userId, initialTab, onClose, onOpenProfile 
               onPress={() => onOpenProfile(item.id)}
               style={[styles.row, { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }]}
             >
-              <Avatar initials={item.avatar?.initials ?? name.slice(0, 2).toUpperCase()} color={item.avatar?.color} />
+              <Avatar initials={item.avatar?.initials ?? name.slice(0, 2).toUpperCase()} color={item.avatar?.color} online={isOnline(item.id)} />
               <View style={{ marginLeft: spacing.md }}>
                 <View style={styles.nameLine}>
                   <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{flag ? `${name} ${flag}` : name}</Text>
