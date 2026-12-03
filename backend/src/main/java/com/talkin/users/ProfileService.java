@@ -167,7 +167,7 @@ public class ProfileService {
                 u.isShowReadReceipts(), u.getLastSeenVisibility());
     }
 
-    static Integer ageOf(Integer birthYear) {
+    public static Integer ageOf(Integer birthYear) {
         return birthYear == null ? null : Year.now().getValue() - birthYear;
     }
 
