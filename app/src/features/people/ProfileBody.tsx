@@ -115,7 +115,7 @@ export function ProfileBody({ p, left, right, onFollowing, onFollowers, aboutFoo
             </View>
             <View style={styles.chips}>
               {interests.map((i) => (
-                <Chip key={i} kind="plain" label={i} />
+                <Chip key={i} kind="tag" label={i} />
               ))}
             </View>
           </View>
