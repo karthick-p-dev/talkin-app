@@ -216,8 +216,8 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
             </Group>
             <TextField label="Add details (optional)" value={details} onChangeText={setDetails} multiline />
             {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-            <Button variant="danger" title="Submit Report" onPress={sendReport} />
-            <Button variant="danger" title={`Block ${name}`} onPress={() => setMode('confirmBlock')} />
+            <Button title="Submit Report" onPress={sendReport} />
+            <Button variant="dangerText" title={`Block ${name}`} onPress={() => setMode('confirmBlock')} />
           </ScrollView>
         </SheetFrame>
       ) : null}
