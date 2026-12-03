@@ -9,6 +9,7 @@ export interface Person {
   nativeLang: string | null;
   learningLangs: string[];
   intro: string | null;
+  age?: number | null;
 }
 
 export function discoverPeople(api: ApiClient) {

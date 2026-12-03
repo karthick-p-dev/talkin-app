@@ -7,7 +7,7 @@ test('renders the root screen', async () => {
   const store = new MemoryTokenStore();
   await store.set({ accessToken: 'a', refreshToken: 'r' });
   await render(<App store={store} />);
-  expect((await screen.findAllByText('Talkin')).length).toBeGreaterThan(0);
+  expect((await screen.findAllByText('Home')).length).toBeGreaterThan(0);
 });
 
 test('API_URL has a default', () => {

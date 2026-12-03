@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ApiClient } from '../api/client';
+import { UserSummary } from '../api/people';
 import { TokenStore } from '../api/tokenStore';
 import { ChatScreen } from '../features/chat/ChatScreen';
 import { ChatsScreen } from '../features/chats/ChatsScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { MeScreen } from '../features/me/MeScreen';
 import { SettingsScreen } from '../features/me/SettingsScreen';
+import { OtherProfileScreen } from '../features/search/OtherProfileScreen';
 import { SearchScreen } from '../features/search/SearchScreen';
 import { TabBar, TabItem } from '../ui';
 
@@ -21,17 +23,30 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
   const [active, setActive] = useState('home');
   const [settings, setSettings] = useState(false);
   const [open, setOpen] = useState<{ id: number; name: string; userId?: number } | null>(null);
+  const [homeProfile, setHomeProfile] = useState<UserSummary | null>(null);
+  const [sheet, setSheet] = useState<{ id: number; name: string; userId?: number } | null>(null);
   return (
     <View style={styles.root}>
       <View style={styles.body}>
-        {active === 'home' ? (
+        {active === 'home' && homeProfile ? (
+          <OtherProfileScreen
+            api={api}
+            user={homeProfile}
+            onBack={() => setHomeProfile(null)}
+            onOpenChat={(id, name, userId) => setSheet({ id, name, userId })}
+          />
+        ) : null}
+        {active === 'home' && !homeProfile ? (
           <HomeScreen
             api={api}
-            onOpenChat={(id, name, userId) => {
-              setOpen({ id, name, userId });
-              setActive('chats');
-            }}
+            onOpenProfile={setHomeProfile}
+            onOpenChat={(id, name, userId) => setSheet({ id, name, userId })}
           />
+        ) : null}
+        {active === 'home' && sheet ? (
+          <View style={StyleSheet.absoluteFill} testID="chat-sheet">
+            <ChatScreen api={api} conversationId={sheet.id} title={sheet.name} userId={sheet.userId} onBack={() => setSheet(null)} />
+          </View>
         ) : null}
         {active === 'search' ? (
           <SearchScreen
@@ -49,9 +64,9 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
           <SettingsScreen api={api} store={store} onBack={() => setSettings(false)} onLoggedOut={onLoggedOut} />
         ) : null}
       </View>
-      {open ? null : (
+      {open || sheet || homeProfile ? null : (
         <View style={styles.bar}>
-          <TabBar tabs={TABS} activeKey={active} onChange={setActive} />
+          <TabBar tabs={TABS} activeKey={active} onChange={(k) => { setSheet(null); setHomeProfile(null); setActive(k); }} />
         </View>
       )}
     </View>
