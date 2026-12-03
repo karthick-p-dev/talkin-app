@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 05:55 UTC
+Last updated: 2026-12-03 06:16 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -44,10 +44,10 @@ Health: ✅
 | 37 | ✅ done | Age, gender and chat-list facts (backend) |  |
 | 38 | ✅ done | Translate intro and daily translation limit (backend) |  |
 | 39 | ✅ done | Report reasons and flags (app) |  |
-| 40 | 🔍 review | Setup, Basic information, gender and age badge (app) | task-40-setup-basic-information-gender |
-| 41 | 🔄 running | Chats list: unread badge, flags, read on open (app) | task-41-chats-list-unread-badge |
+| 40 | ✅ done | Setup, Basic information, gender and age badge (app) |  |
+| 41 | 🔍 review | Chats list: unread badge, flags, read on open (app) | task-41-chats-list-unread-badge |
 | 42 | ⏳ todo | Chat polish: date lines, new messages arrive, reactions (app + small backend) |  |
-| 43 | ⏳ todo | Settings: Account, Languages, Notifications, Feedback (app) |  |
+| 43 | 🔄 running | Settings: Account, Languages, Notifications, Feedback (app) | task-43-settings-account-languages-notifications |
 | 44 | ⏳ todo | Translate button on About (app) |  |
 | 46 | ✅ done | Likes, visitors, hide review (backend) |  |
 | 47 | ✅ done | Likes, visitors and review control (app) |  |
@@ -55,17 +55,17 @@ Health: ✅
 
 ## Last run
 
-Started task 41 (Chats list: unread badge, flags, read on open (app)) on `task-41-chats-list-unread-badge` in /home/bkarpand/talkin-worktrees/task-41.
+Started task 43 (Settings: Account, Languages, Notifications, Feedback (app)) on `task-43-settings-account-languages-notifications` in /home/bkarpand/talkin-worktrees/task-43.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-41  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-40  tests: 0✅ 0❌
   2026-12-03  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-39  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-38  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-48  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-47  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-37  tests: 0✅ 0❌
 
 ## Health check
 
