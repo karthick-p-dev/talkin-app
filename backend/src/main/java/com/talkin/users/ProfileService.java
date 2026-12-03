@@ -1,5 +1,6 @@
 package com.talkin.users;
 
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,9 +21,11 @@ public class ProfileService {
     private final GeoLocationProvider geo;
     private final FollowRepository follows;
     private final BlockRepository blocks;
+    private final ReviewService reviews;
 
     public ProfileService(UserRepository users, AvatarProvider avatars, GeoLocationProvider geo,
-                          FollowRepository follows, BlockRepository blocks) {
+                          FollowRepository follows, BlockRepository blocks, ReviewService reviews) {
+        this.reviews = reviews;
         this.follows = follows;
         this.blocks = blocks;
         this.users = users;
@@ -99,7 +102,29 @@ public class ProfileService {
         return new OtherProfileResponse(u.getId(), u.getUsername(), u.getDisplayName(), avatars.avatarFor(u),
                 u.getCountry(), u.getNativeLang(), split(u.getLearningLangs()), split(u.getInterests()),
                 u.getIntro(), follows.countByFollowedId(id), follows.countByFollowerId(id),
-                follows.existsByFollowerIdAndFollowedId(me, id), blocks.existsByBlockerIdAndBlockedId(me, id));
+                follows.existsByFollowerIdAndFollowedId(me, id), blocks.existsByBlockerIdAndBlockedId(me, id),
+                reviews.count(id), reviews.average(id), reviews.canReview(me, id), reviews.mine(me, id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<FollowUser> followers(Long me, Long id, int page, int size) {
+        requireVisible(me, id);
+        return users.findFollowers(id, PageRequest.of(page, size)).stream().map(this::toFollowUser).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<FollowUser> following(Long me, Long id, int page, int size) {
+        requireVisible(me, id);
+        return users.findFollowingPage(id, PageRequest.of(page, size)).stream().map(this::toFollowUser).toList();
+    }
+
+    private void requireVisible(Long me, Long id) {
+        if (!users.existsById(id)) throw new UserNotFoundException(id);
+        if (blocks.existsByBlockerIdAndBlockedId(id, me)) throw new BlockedException();
+    }
+
+    private FollowUser toFollowUser(User u) {
+        return new FollowUser(u.getId(), u.getUsername(), u.getDisplayName(), avatars.avatarFor(u), u.getCountry());
     }
 
     @Transactional(readOnly = true)

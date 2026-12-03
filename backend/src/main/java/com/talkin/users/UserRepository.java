@@ -30,4 +30,18 @@ public interface UserRepository extends JpaRepository<User, Long> {
             order by f.createdAt desc, f.followedId desc
             """)
     List<User> findFollowing(@Param("me") Long me);
+
+    @Query("""
+            select u from User u, Follow f
+            where f.followedId = :id and f.followerId = u.id
+            order by f.createdAt desc, f.followerId desc
+            """)
+    List<User> findFollowers(@Param("id") Long id, Pageable page);
+
+    @Query("""
+            select u from User u, Follow f
+            where f.followerId = :id and f.followedId = u.id
+            order by f.createdAt desc, f.followedId desc
+            """)
+    List<User> findFollowingPage(@Param("id") Long id, Pageable page);
 }
