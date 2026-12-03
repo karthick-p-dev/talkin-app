@@ -1,8 +1,10 @@
 package com.talkin.chat;
 
+import com.talkin.users.FollowRepository;
 import com.talkin.users.ModerationService;
 import com.talkin.users.UserNotFoundException;
 import com.talkin.users.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -63,13 +65,18 @@ public class ChatService {
     private final PresenceService presence;
     private final ChatEvents events;
     private final Clock clock;
+    private final FollowRepository follows;
+    private final int strangerLimit;
 
     public static final java.util.Set<String> REACTION_KINDS = java.util.Set.of("heart", "laugh", "wow", "sad", "thumbs_up");
 
     public ChatService(ConversationParticipantRepository participants, MessageRepository messages,
                        ModerationService moderation, UserRepository users, MessageReactionRepository reactions,
                        MessageHiddenRepository hidden, TranslationCacheRepository translations,
-                       PresenceService presence, ChatEvents events, Clock clock) {
+                       PresenceService presence, ChatEvents events, Clock clock,
+                       FollowRepository follows, @Value("${talkin.chat.stranger-limit:5}") int strangerLimit) {
+        this.follows = follows;
+        this.strangerLimit = strangerLimit;
         this.reactions = reactions;
         this.users = users;
         this.participants = participants;
@@ -80,6 +87,25 @@ public class ChatService {
         this.presence = presence;
         this.events = events;
         this.clock = clock;
+    }
+
+    public static class WaitingForReplyException extends RuntimeException {
+        private final int limit;
+        public WaitingForReplyException(int limit) {
+            super("Wait for a reply before sending more messages");
+            this.limit = limit;
+        }
+        public int getLimit() { return limit; }
+    }
+
+    /** Messages I may still send, or null when I am not limited in this chat. */
+    public Integer sendLimitRemaining(Long userId, Long conversationId) {
+        List<Long> others = othersIn(userId, conversationId);
+        if (others.isEmpty()) return null;
+        if (messages.existsByConversationIdAndSenderIdNot(conversationId, userId)) return null;
+        if (others.stream().anyMatch(id -> follows.existsByFollowerIdAndFollowedId(id, userId))) return null;
+        long sent = messages.countByConversationIdAndSenderId(conversationId, userId);
+        return (int) Math.max(0, strangerLimit - sent);
     }
 
     static boolean withinWindow(Message m, Instant now) {
@@ -104,6 +130,10 @@ public class ChatService {
         if (others.stream().anyMatch(id -> moderation.isBlocked(id, userId))) throw new BlockedException();
         if (body == null || body.isBlank()) throw new InvalidMessageException("Message body is required");
         if (body.length() > MAX_BODY) throw new InvalidMessageException("Message is too long");
+        Integer left = sendLimitRemaining(userId, conversationId);
+        if (left != null && left <= 0) {
+            throw new WaitingForReplyException(strangerLimit);
+        }
         if (replyToId != null) {
             Message target = messages.findById(replyToId).orElse(null);
             if (target == null || !target.getConversationId().equals(conversationId)

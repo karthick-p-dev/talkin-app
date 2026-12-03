@@ -58,6 +58,7 @@ class ChatV2IntegrationTest {
     @Autowired InProcessChatEvents events;
     @Autowired TranslationCacheRepository translations;
     @Autowired PresenceService presence;
+    @Autowired com.talkin.users.FollowRepository follows;
 
     final List<ChatEvent> seen = new ArrayList<>();
 
@@ -287,6 +288,7 @@ class ChatV2IntegrationTest {
     @Test
     void pagingDefaultsToLatest30AndSupportsBeforeAfterAndLimit() throws Exception {
         long a = user(), b = user(), c = convo(a, b);
+        follows.save(new com.talkin.users.Follow(b, a));
         List<Long> ids = new ArrayList<>();
         for (int i = 0; i < 35; i++) ids.add(send(c, a, "m" + i));
         list(c, b, "").andExpect(jsonPath("$.length()").value(30))
@@ -307,6 +309,7 @@ class ChatV2IntegrationTest {
     @Test
     void pagingCapsLimitAt100AndSkipsHiddenMessages() throws Exception {
         long a = user(), b = user(), c = convo(a, b);
+        follows.save(new com.talkin.users.Follow(b, a));
         List<Long> ids = new ArrayList<>();
         for (int i = 0; i < 103; i++) ids.add(send(c, a, "n" + i));
         list(c, b, "?limit=500").andExpect(jsonPath("$.length()").value(100));
