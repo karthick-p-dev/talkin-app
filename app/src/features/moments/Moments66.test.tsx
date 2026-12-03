@@ -102,6 +102,8 @@ test('menu: others get Report, mine get Delete and Turn off comments; delete rem
   await fireEvent.press(screen.getAllByLabelText('More options')[1]);
   expect(screen.getByLabelText('Turn off comments')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Delete'));
+  expect(screen.getByText('Delete this moment?')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Delete'));
   await waitFor(() => expect(calls).toContain('DELETE /api/moments/11'));
   await waitFor(() => expect(screen.queryByText('Mine')).toBeNull());
   expect(calls).toContain('DELETE /api/moments/11');

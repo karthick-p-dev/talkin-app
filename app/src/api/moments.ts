@@ -56,3 +56,29 @@ export interface UploadedPhoto {
   width: number;
   height: number;
 }
+
+export const COMMENT_MAX = 300;
+export interface MomentComment {
+  id: number;
+  momentId: number;
+  author: MomentAuthor;
+  text: string;
+  replyTo?: { id: number; authorName: string } | null;
+  likeCount: number;
+  likedByMe: boolean;
+  mine: boolean;
+  canDelete: boolean;
+  createdAt: string;
+}
+export interface CommentPage {
+  items: MomentComment[];
+  nextCursor: string | null;
+}
+export const listComments = (api: ApiClient, id: number, cursor: string | null) =>
+  api.get<CommentPage>(`/api/moments/${id}/comments${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+export const addComment = (api: ApiClient, id: number, text: string, replyToId?: number | null) =>
+  api.post<MomentComment>(`/api/moments/${id}/comments`, { text, replyToId: replyToId ?? null });
+export const deleteComment = (api: ApiClient, id: number) => api.delete<unknown>(`/api/comments/${id}`);
+export const likeComment = (api: ApiClient, id: number, like: boolean) =>
+  (like ? api.post<{ likeCount: number; likedByMe: boolean }>(`/api/comments/${id}/like`) : api.delete<{ likeCount: number; likedByMe: boolean }>(`/api/comments/${id}/like`));
+export const reportComment = (api: ApiClient, id: number, reason: string) => api.post<unknown>(`/api/comments/${id}/report`, { reason });
