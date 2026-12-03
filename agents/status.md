@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 01:43 UTC
+Last updated: 2026-12-03 03:30 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -36,24 +36,33 @@ Health: ✅
 | 28 | ✅ done | Full user profile, counts, interests, blocked list (backend) |  |
 | 29 | ✅ done | Chat screen redo (screen 5) |  |
 | 30 | ✅ done | Home redo (screen 3): open profile, Say Hi opens chat drawer |  |
-| 31 | ⏳ todo | Other user profile redo (screen 6), follower lists, reviews, tap-any-user |  |
+| 31 | ✅ done | Other user profile redo (screen 6), follower lists, reviews, tap-any-user |  |
 | 32 | ✅ done | Restyle Chats, Search, Me, Settings, Sign in and setup to the template |  |
-| 33 | 🔄 running | Reviews and follower lists (backend) | task-33-reviews-and-follower-lists |
-| 35 | 🔄 running | Appearance setting and smarter profile banner (app) | task-35-appearance-setting-and-smarter |
+| 33 | ✅ done | Reviews and follower lists (backend) |  |
+| 35 | ✅ done | Appearance setting and smarter profile banner (app) |  |
+| 36 | 🔄 running | Web build ready for everyone (app tooling) | task-36-web-build-ready-for |
+| 37 | ⏳ todo | Age, gender and chat-list facts (backend) |  |
+| 38 | ⏳ todo | Translate intro and daily translation limit (backend) |  |
+| 39 | ⏳ todo | Report reasons and flags (app) |  |
+| 40 | ⏳ todo | Setup with country picker, gender and birth year (app) |  |
+| 41 | ⏳ todo | Chats list: unread badge, flags, read on open (app) |  |
+| 42 | ⏳ todo | Chat polish: date lines, new messages arrive, reactions (app + small backend) |  |
+| 43 | ⏳ todo | Settings screens: Account, Languages, Notifications, Feedback (app + small backend) |  |
+| 44 | ⏳ todo | Translate button on About (app) |  |
 
 ## Last run
 
-Started task 35 (Appearance setting and smarter profile banner (app)) on `task-35-appearance-setting-and-smarter` in /home/bkarpand/talkin-worktrees/task-35.
+Started task 36 (Web build ready for everyone (app tooling)) on `task-36-web-build-ready-for` in /home/bkarpand/talkin-worktrees/task-36.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-31  tests: 0✅ 0❌
+  2026-12-03  ✅ success     task-35  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-33  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-30  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-32  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-29  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-28  tests: 0✅ 0❌
-  2026-12-02  ✅ success     task-26  tests: 0✅ 0❌
-  2026-12-02  ✅ success     task-22  tests: 0✅ 0❌
 
 ## Health check
 

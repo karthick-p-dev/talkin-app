@@ -73,8 +73,13 @@ class ReviewIntegrationTest {
         putReview(a, b, "{\"stars\":5}").andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("NOT_ALLOWED"));
         chat(a, b);
-        putReview(a, b, "{\"stars\":0}").andExpect(status().isBadRequest());
-        putReview(a, b, "{\"stars\":6}").andExpect(status().isBadRequest());
+        putReview(a, b, "{\"text\":\"text only is fine\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.text").value("text only is fine"))
+                .andExpect(jsonPath("$.stars").doesNotExist());
+        putReview(a, b, "{\"text\":\"   \"}").andExpect(status().isBadRequest());
+        putReview(a, b, "{}").andExpect(status().isBadRequest());
+        putReview(a, b, "{\"stars\":0,\"text\":\"x\"}").andExpect(status().isBadRequest());
+        putReview(a, b, "{\"stars\":6,\"text\":\"x\"}").andExpect(status().isBadRequest());
         putReview(a, b, "{\"stars\":3,\"text\":\"" + "x".repeat(301) + "\"}").andExpect(status().isBadRequest());
         putReview(a, b, "{\"stars\":3,\"text\":\"" + "x".repeat(300) + "\"}").andExpect(status().isOk());
 
@@ -93,7 +98,7 @@ class ReviewIntegrationTest {
     void delete_removesMine() throws Exception {
         long a = user("rda"), b = user("rdb");
         chat(a, b);
-        putReview(a, b, "{\"stars\":5}").andExpect(status().isOk());
+        putReview(a, b, "{\"stars\":5,\"text\":\"ok\"}").andExpect(status().isOk());
         mvc.perform(delete("/api/users/" + b + "/review").header("Authorization", bearer(a)))
                 .andExpect(status().isNoContent());
         assertEquals(0, reviews.count());
@@ -130,11 +135,11 @@ class ReviewIntegrationTest {
                 .andExpect(jsonPath("$.myReview").doesNotExist());
         chat(a, t);
         chat(b, t);
-        putReview(a, t, "{\"stars\":5}").andExpect(status().isOk());
-        putReview(b, t, "{\"stars\":4}").andExpect(status().isOk());
+        putReview(a, t, "{\"stars\":5,\"text\":\"a\"}").andExpect(status().isOk());
+        putReview(b, t, "{\"stars\":4,\"text\":\"b\"}").andExpect(status().isOk());
         long d = user("rpd");
         chat(d, t);
-        putReview(d, t, "{\"stars\":4}").andExpect(status().isOk());
+        putReview(d, t, "{\"stars\":4,\"text\":\"d\"}").andExpect(status().isOk());
         mvc.perform(get("/api/users/" + t).header("Authorization", bearer(a)))
                 .andExpect(jsonPath("$.reviewCount").value(3))
                 .andExpect(jsonPath("$.averageStars").value(4.3))

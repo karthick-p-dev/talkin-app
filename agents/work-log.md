@@ -14,6 +14,22 @@ Format:
 
 ---
 
+## 2026-12-03 03:30 UTC | 20261203-0330 | success
+
+- Started task 36 (Web build ready for everyone (app tooling)) on `task-36-web-build-ready-for` in /home/bkarpand/talkin-worktrees/task-36.
+- task 35 merged -> done
+- task 31 ready for review on `task-31-other-user-profile-redo` (109 passed, 0 failed)
+- task 31 merged -> done
+
+
+## 2026-12-03 01:50 UTC | 20261203-0150 | success
+
+- Started task 31 (Other user profile redo (screen 6), follower lists, reviews, tap-any-user) on `task-31-other-user-profile-redo` in /home/bkarpand/talkin-worktrees/task-31.
+- task 33 ready for review on `task-33-reviews-and-follower-lists` (78 passed, 0 failed)
+- task 33 merged -> done
+- task 35 ready for review on `task-35-appearance-setting-and-smarter` (104 passed, 0 failed)
+
+
 ## 2026-12-03 01:43 UTC | 20261203-0143 | success
 
 - Started task 35 (Appearance setting and smarter profile banner (app)) on `task-35-appearance-setting-and-smarter` in /home/bkarpand/talkin-worktrees/task-35.

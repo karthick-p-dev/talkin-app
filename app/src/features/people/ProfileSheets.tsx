@@ -3,7 +3,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { listReviews, putReview, Review } from '../../api/people';
 import { useTheme } from '../../theme';
-import { Button, Icon, Stars, TextField } from '../../ui';
+import { Button, Icon, TextField } from '../../ui';
 import { ReviewRow } from './ReviewsSection';
 import { ListTab, UserListSheet } from './UserListSheet';
 
@@ -77,7 +77,6 @@ function AllReviewsSheet({ api, userId, onClose, onOpenProfile }: { api: ApiClie
 
 function WriteReviewSheet({ api, userId, mine, onClose, onSaved }: { api: ApiClient; userId: number; mine: Review | null; onClose: () => void; onSaved: () => void }) {
   const { colors, spacing } = useTheme();
-  const [stars, setStars] = useState(mine?.stars ?? 0);
   const [text, setText] = useState(mine?.text ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -86,7 +85,7 @@ function WriteReviewSheet({ api, userId, mine, onClose, onSaved }: { api: ApiCli
     setBusy(true);
     setError(null);
     try {
-      await putReview(api, userId, stars, text.trim());
+      await putReview(api, userId, text.trim());
       onSaved();
       onClose();
     } catch {
@@ -98,11 +97,10 @@ function WriteReviewSheet({ api, userId, mine, onClose, onSaved }: { api: ApiCli
   return (
     <SheetFrame testID="write-review-sheet" title={mine ? 'Edit review' : 'Write a review'} onClose={onClose}>
       <View style={{ padding: spacing.lg, gap: spacing.md }}>
-        <Stars value={stars} size={32} onChange={setStars} />
         <TextField label="Your review" value={text} onChangeText={(t) => setText(t.slice(0, REVIEW_MAX))} multiline maxLength={REVIEW_MAX} />
         <Text style={{ color: colors.textMuted, fontSize: 11, textAlign: 'right' }}>{text.length}/{REVIEW_MAX}</Text>
         {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-        <Button title="Submit" disabled={stars < 1 || busy} onPress={submit} />
+        <Button title="Submit" disabled={!text.trim() || busy} onPress={submit} />
       </View>
     </SheetFrame>
   );

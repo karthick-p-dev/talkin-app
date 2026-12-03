@@ -54,7 +54,7 @@ export interface Review {
   reviewerId: number;
   reviewerName: string;
   reviewerAvatar?: Avatar;
-  stars: number;
+  stars?: number | null;
   text: string;
   createdAt: string;
   updatedAt?: string;
@@ -92,8 +92,8 @@ export interface FollowUser {
 export const getUser = (api: ApiClient, id: number) => api.get<OtherProfile>(`/api/users/${id}`);
 export const listReviews = (api: ApiClient, id: number, page = 0, size = 20) =>
   api.get<Review[]>(`/api/users/${id}/reviews?page=${page}&size=${size}`).then((l) => (Array.isArray(l) ? l : []));
-export const putReview = (api: ApiClient, id: number, stars: number, text: string) =>
-  api.put<Review>(`/api/users/${id}/review`, { stars, text });
+export const putReview = (api: ApiClient, id: number, text: string) =>
+  api.put<Review>(`/api/users/${id}/review`, { text });
 const asUsers = (l: unknown) => (Array.isArray(l) ? (l as FollowUser[]).filter((u) => u && u.username) : []);
 export const listFollowers = (api: ApiClient, id: number) =>
   api.get<FollowUser[]>(`/api/users/${id}/followers?size=100`).then(asUsers);
