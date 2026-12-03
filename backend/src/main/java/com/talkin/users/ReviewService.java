@@ -105,7 +105,7 @@ public class ReviewService {
     }
 
     private void requireUser(Long id) {
-        if (!users.existsById(id)) throw new UserNotFoundException(id);
+        if (!users.existsActiveById(id)) throw new UserNotFoundException(id);
     }
 
     private ReviewResponse toResponse(Review r) {

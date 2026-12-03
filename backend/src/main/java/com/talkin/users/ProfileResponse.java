@@ -6,4 +6,7 @@ public record ProfileResponse(Long id, String username, String displayName, Stri
                               List<String> learningLangs, String country, String intro,
                               Avatar avatar, String detectedCountry, String detectedRegion,
                               List<String> interests, long followersCount, long followingCount,
-                              long likesCount, long visitorsCount) {}
+                              long likesCount, long visitorsCount,
+                              String gender, Integer birthYear,
+                              boolean canChangeGender, boolean canChangeBirthYear, boolean canChangeCountry,
+                              String appLanguage, String translateTo, boolean autoTranslate) {}

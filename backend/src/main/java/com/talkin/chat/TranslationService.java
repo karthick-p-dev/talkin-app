@@ -33,7 +33,9 @@ public class TranslationService {
 
     public Result translate(Long userId, Long messageId, String lang) {
         if (lang == null || lang.isBlank()) {
-            lang = users.findById(userId).map(com.talkin.users.User::getNativeLang).orElse(null);
+            lang = users.findById(userId)
+                    .map(u -> u.getTranslateTo() != null && !u.getTranslateTo().isBlank() ? u.getTranslateTo() : u.getNativeLang())
+                    .orElse(null);
         }
         if (lang == null || !lang.matches("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?")) throw new InvalidLanguageException();
         Message m = messages.findById(messageId).orElseThrow(MessageNotFoundException::new);

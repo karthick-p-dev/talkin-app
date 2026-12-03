@@ -2,6 +2,7 @@ package com.talkin.users;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,4 +26,8 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     @Transactional
     void deleteByReviewerIdAndRevieweeId(Long reviewerId, Long revieweeId);
+
+    @Modifying
+    @Query("delete from Review r where r.reviewerId = :id or r.revieweeId = :id")
+    void deleteAllInvolving(@Param("id") Long id);
 }

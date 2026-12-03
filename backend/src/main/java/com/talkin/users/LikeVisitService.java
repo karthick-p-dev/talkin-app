@@ -48,7 +48,7 @@ public class LikeVisitService {
 
     private void guard(Long me, Long id) {
         if (me.equals(id)) throw new SelfLikeException();
-        if (!users.existsById(id)) throw new UserNotFoundException(id);
+        if (!users.existsActiveById(id)) throw new UserNotFoundException(id);
         if (blocks.existsByBlockerIdAndBlockedId(me, id) || blocks.existsByBlockerIdAndBlockedId(id, me)) {
             throw new BlockedException();
         }
@@ -65,7 +65,7 @@ public class LikeVisitService {
     /** One row per pair per UTC day; later opens that day only move visitedAt. */
     @Transactional
     public void recordVisit(Long visitor, Long visited) {
-        if (visitor.equals(visited)) return;
+        if (visitor.equals(visited) || !users.existsActiveById(visitor)) return;
         if (blocks.existsByBlockerIdAndBlockedId(visitor, visited)
                 || blocks.existsByBlockerIdAndBlockedId(visited, visitor)) return;
         Instant now = Instant.now();
@@ -77,19 +77,19 @@ public class LikeVisitService {
     @Transactional(readOnly = true)
     public List<TimedUser> likers(Long me, int page, int size) {
         return likes.findVisibleLikes(me, PageRequest.of(page, size)).stream()
-                .flatMap(l -> users.findById(l.getLikerId()).stream().map(u -> row(u, l.getCreatedAt()))).toList();
+                .flatMap(l -> users.findById(l.getLikerId()).filter(x -> !x.isInactive()).stream().map(u -> row(u, l.getCreatedAt()))).toList();
     }
 
     @Transactional(readOnly = true)
     public List<TimedUser> visitors(Long me, int page, int size) {
         return visits.findVisitors(me, PageRequest.of(page, size)).stream()
-                .flatMap(v -> users.findById(v.getVisitorId()).stream().map(u -> row(u, v.getVisitedAt()))).toList();
+                .flatMap(v -> users.findById(v.getVisitorId()).filter(x -> !x.isInactive()).stream().map(u -> row(u, v.getVisitedAt()))).toList();
     }
 
     @Transactional(readOnly = true)
     public List<TimedUser> visited(Long me, int page, int size) {
         return visits.findVisited(me, PageRequest.of(page, size)).stream()
-                .flatMap(v -> users.findById(v.getVisitedId()).stream().map(u -> row(u, v.getVisitedAt()))).toList();
+                .flatMap(v -> users.findById(v.getVisitedId()).filter(x -> !x.isInactive()).stream().map(u -> row(u, v.getVisitedAt()))).toList();
     }
 
     private TimedUser row(User u, Instant at) {

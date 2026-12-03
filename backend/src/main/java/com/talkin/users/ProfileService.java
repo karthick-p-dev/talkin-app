@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -67,10 +68,42 @@ public class ProfileService {
         if (learning != null && learning.length() > 100) {
             throw new InvalidProfileException("learningLangs too long");
         }
+        String gender = req.gender() == null || req.gender().isBlank() ? null : req.gender().trim();
+        if (gender != null && gender.length() > 20) throw new InvalidProfileException("gender too long");
+        Integer year = req.birthYear();
+        if (year != null && (year < 1900 || year > java.time.Year.now().getValue())) {
+            throw new InvalidProfileException("birthYear out of range");
+        }
+        validateLang(req.appLanguage());
+        validateLang(req.translateTo());
+        Instant now = Instant.now();
+        if (gender != null && !gender.equals(user.getGender())) {
+            if (user.getGender() != null) {
+                if (user.getGenderChangedAt() != null) throw new FieldLockedException("gender");
+                user.setGenderChangedAt(now);
+            }
+            user.setGender(gender);
+        }
+        if (year != null && !year.equals(user.getBirthYear())) {
+            if (user.getBirthYear() != null) {
+                if (user.getBirthYearChangedAt() != null) throw new FieldLockedException("birthYear");
+                user.setBirthYearChangedAt(now);
+            }
+            user.setBirthYear(year);
+        }
+        if (country != null && !country.equals(user.getCountry())) {
+            if (user.getCountry() != null) {
+                if (user.getCountryChangedAt() != null) throw new FieldLockedException("country");
+                user.setCountryChangedAt(now);
+            }
+            user.setCountry(country);
+        }
+        if (req.appLanguage() != null) user.setAppLanguage(req.appLanguage());
+        if (req.translateTo() != null) user.setTranslateTo(req.translateTo());
+        if (req.autoTranslate() != null) user.setAutoTranslate(req.autoTranslate());
         user.setDisplayName(req.displayName());
         user.setNativeLang(req.nativeLang());
         user.setLearningLangs(learning);
-        user.setCountry(country);
         user.setIntro(req.intro());
         if (req.interests() != null) {
             if (req.interests().size() > 10) throw new InvalidProfileException("at most 10 interests");
@@ -84,6 +117,26 @@ public class ProfileService {
         return toResponse(user);
     }
 
+    private static void validateLang(String lang) {
+        if (lang != null && !lang.matches("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?")) {
+            throw new InvalidProfileException("invalid language code");
+        }
+    }
+
+    @Transactional
+    public Map<String, Object> hibernate(Long userId) {
+        User u = users.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+        if (u.getHibernatedAt() == null) u.setHibernatedAt(Instant.now());
+        return Map.of("hibernatedAt", u.getHibernatedAt().toString());
+    }
+
+    @Transactional
+    public Map<String, Object> requestDelete(Long userId) {
+        User u = users.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+        if (u.getDeleteRequestedAt() == null) u.setDeleteRequestedAt(Instant.now());
+        return Map.of("deleteRequestedAt", u.getDeleteRequestedAt().toString());
+    }
+
     private ProfileResponse toResponse(User u) {
         List<String> learning = u.getLearningLangs() == null || u.getLearningLangs().isBlank()
                 ? List.of() : Arrays.asList(u.getLearningLangs().split(","));
@@ -91,7 +144,11 @@ public class ProfileService {
                 learning, u.getCountry(), u.getIntro(), avatars.avatarFor(u),
                 u.getDetectedCountry(), u.getDetectedRegion(), split(u.getInterests()),
                 follows.countByFollowedId(u.getId()), follows.countByFollowerId(u.getId()),
-                likeVisits.likesCount(u.getId()), likeVisits.visitorsCount(u.getId()));
+                likeVisits.likesCount(u.getId()), likeVisits.visitorsCount(u.getId()),
+                u.getGender(), u.getBirthYear(),
+                u.getGenderChangedAt() == null, u.getBirthYearChangedAt() == null, u.getCountryChangedAt() == null,
+                u.getAppLanguage(), u.getTranslateTo() != null ? u.getTranslateTo() : u.getNativeLang(),
+                u.isAutoTranslate());
     }
 
     private static List<String> split(String s) {
@@ -101,6 +158,7 @@ public class ProfileService {
     @Transactional
     public OtherProfileResponse view(Long me, Long id) {
         User u = users.findById(id).orElseThrow(() -> new UserNotFoundException(id));
+        if (!me.equals(id) && u.isInactive()) throw new UserNotFoundException(id);
         if (blocks.existsByBlockerIdAndBlockedId(id, me)) throw new BlockedException();
         likeVisits.recordVisit(me, id);
         return new OtherProfileResponse(u.getId(), u.getUsername(), u.getDisplayName(), avatars.avatarFor(u),
@@ -124,7 +182,9 @@ public class ProfileService {
     }
 
     private void requireVisible(Long me, Long id) {
-        if (!users.existsById(id)) throw new UserNotFoundException(id);
+        if (!me.equals(id) && !users.existsActiveById(id) || !users.existsById(id)) {
+            throw new UserNotFoundException(id);
+        }
         if (blocks.existsByBlockerIdAndBlockedId(id, me)) throw new BlockedException();
     }
 
