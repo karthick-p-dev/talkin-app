@@ -131,7 +131,7 @@ Every app task below: walk each listed flow on the web build with the seeded dem
     Flows: Search "lu" -> tap Luna -> full profile with languages, interests, intro, counts -> Follow -> Followers count +1 -> Say Hi -> chat sheet. Profile -> more -> Report -> pick reason -> Submit -> back on profile with "Reported". Profile -> more -> Block -> confirm -> Say Hi hidden.
     Depends: 28, 30
 
-32. [todo] Restyle Chats, Search, Me, Settings, Sign in and setup to the template
+32. [in-progress] Restyle Chats, Search, Me, Settings, Sign in and setup to the template
     Done when: Chats (screen 4: large title, search field, rows with avatar, flag, last message, time, unread badge), Search (screen 8: recent chips, rows with inline Follow), Me (screen 7: avatar, profile progress bar, real counts, chips), Settings (screen 9: inset grouped rows with icons, Blocked list from GET /api/users/me/blocked, red Log Out), Sign in (screen 0) and setup (screens 1, 2 with interests saved) all match the template in light and dark; all icons through ui/Icon.
     Flows: Sign in with email -> Home. Me -> real counts -> gear -> Settings -> Blocked -> list -> back -> Log Out -> Sign in screen. New user signup -> setup step 1 -> step 2 with interests -> Done -> Home; Me shows the interests.
     Depends: 28
