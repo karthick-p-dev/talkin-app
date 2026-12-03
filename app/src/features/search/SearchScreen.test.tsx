@@ -86,7 +86,8 @@ test('profile: Say Hi opens the chat', async () => {
   const f = await openAna(await openSearch());
   await fireEvent.press(await screen.findByText('Say Hi'));
   await waitFor(() => expect(screen.getByLabelText('Back')).toBeTruthy());
-  expect(JSON.parse(hit(f, '/api/conversations')[1].body)).toEqual({ userId: 2 });
+  const created = f.mock.calls.find((c) => c[1]?.method === 'POST' && String(c[0]).endsWith('/api/conversations'));
+  expect(JSON.parse(created[1].body)).toEqual({ userId: 2 });
 });
 
 test('menu: block calls the endpoint', async () => {

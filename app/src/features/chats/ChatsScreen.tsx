@@ -61,7 +61,7 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
                 disabled={!item.otherUser}
                 onPress={() => item.otherUser && onOpenProfile?.(item.otherUser.id)}
               >
-                <Avatar initials={initialsOf(name)} />
+                <Avatar initials={item.otherUser?.avatar?.initials ?? initialsOf(name)} color={item.otherUser?.avatar?.color} />
               </Pressable>
               <View style={styles.mid}>
                 <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{flag ? `${name} ${flag}` : name}</Text>

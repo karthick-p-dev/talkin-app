@@ -7,6 +7,7 @@ export interface TabItem {
   key: string;
   label: string;
   icon: IconName;
+  dot?: boolean;
 }
 
 interface Props {
@@ -40,7 +41,10 @@ export function TabBar({ tabs, activeKey, onChange }: Props) {
             onPress={() => onChange(tab.key)}
             style={[styles.tab, active && { backgroundColor: colors.fill }, { borderRadius: radius.tabBar - 6 }]}
           >
-            <Icon name={tab.icon} size={22} color={tint} />
+            <View>
+              <Icon name={tab.icon} size={22} color={tint} />
+              {tab.dot ? <View testID={`tab-dot-${tab.key}`} style={[styles.dot, { backgroundColor: colors.danger, borderColor: colors.surface }]} /> : null}
+            </View>
             <Text style={{ color: tint, fontSize: 10, fontWeight: active ? '600' : '500', marginTop: 2 }}>{tab.label}</Text>
           </Pressable>
         );
@@ -51,5 +55,6 @@ export function TabBar({ tabs, activeKey, onChange }: Props) {
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', height: 62, paddingHorizontal: 6, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  dot: { position: 'absolute', top: -2, right: -4, width: 9, height: 9, borderRadius: 5, borderWidth: 1.5 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, marginHorizontal: 2 },
 });
