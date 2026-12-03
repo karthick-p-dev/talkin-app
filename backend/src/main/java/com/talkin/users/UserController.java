@@ -58,11 +58,40 @@ public class UserController {
     }
 
     @GetMapping("/me/following")
-    public List<FollowingResponse> following(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId) {
-        return userRepo.findFollowing(userId).stream()
+    public List<FollowingResponse> following(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
+                                             @RequestParam(required = false) Integer page,
+                                             @RequestParam(required = false) Integer size) {
+        List<User> list = page == null && size == null
+                ? userRepo.findFollowing(userId)
+                : userRepo.findFollowingPage(userId, org.springframework.data.domain.PageRequest.of(
+                        Math.max(page == null ? 0 : page, 0), Math.min(Math.max(size == null ? 20 : size, 1), 100)));
+        return list.stream()
                 .map(u -> new FollowingResponse(u.getId(), u.getUsername(), u.getDisplayName(),
-                        avatars.avatarFor(u), false))
+                        avatars.avatarFor(u), false, u.getCountry()))
                 .toList();
+    }
+
+    @GetMapping("/me/followers")
+    public List<FollowUser> myFollowers(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
+                                        @RequestParam(defaultValue = "0") int page,
+                                        @RequestParam(defaultValue = "20") int size) {
+        return profiles.followers(userId, userId, Math.max(page, 0), Math.min(Math.max(size, 1), 100));
+    }
+
+    @GetMapping("/{id}/followers")
+    public List<FollowUser> followers(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
+                                      @PathVariable Long id,
+                                      @RequestParam(defaultValue = "0") int page,
+                                      @RequestParam(defaultValue = "20") int size) {
+        return profiles.followers(userId, id, Math.max(page, 0), Math.min(Math.max(size, 1), 100));
+    }
+
+    @GetMapping("/{id}/following")
+    public List<FollowUser> following(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
+                                      @PathVariable Long id,
+                                      @RequestParam(defaultValue = "0") int page,
+                                      @RequestParam(defaultValue = "20") int size) {
+        return profiles.following(userId, id, Math.max(page, 0), Math.min(Math.max(size, 1), 100));
     }
 
     @GetMapping("/search")
