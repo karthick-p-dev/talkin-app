@@ -97,8 +97,9 @@ test('shows an error when saving fails', async () => {
 
 describe('GenderAgeBadge', () => {
   test.each([
-    ['female', 'female', '#F43F5E'],
+    ['female', 'female', '#FF4FA3'],
     ['male', 'male', '#0A84FF'],
+    ['other', 'male-female', '#EF4444'],
   ])('%s shows the %s symbol and age on a solid pill', async (g, icon, bg) => {
     await badge(g, 28);
     expect(screen.getByTestId(`icon-${icon}`)).toBeTruthy();
@@ -107,11 +108,12 @@ describe('GenderAgeBadge', () => {
       expect.arrayContaining([expect.objectContaining({ backgroundColor: bg })]),
     );
   });
-  test('other shows the age without an icon', async () => {
-    await badge('other', 30);
+  test('unknown gender shows the age on a grey pill without an icon', async () => {
+    await badge(undefined, 30);
     expect(screen.getByText('30')).toBeTruthy();
     expect(screen.queryByTestId('icon-female')).toBeNull();
     expect(screen.queryByTestId('icon-male')).toBeNull();
+    expect(screen.queryByTestId('icon-male-female')).toBeNull();
   });
   test('is hidden when both are unknown', async () => {
     await badge();
