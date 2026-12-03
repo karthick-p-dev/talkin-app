@@ -170,7 +170,7 @@ Same rule as the polish round: every app task walks its flows on the web build, 
     Flows: as Maria send Karthick a message -> as Karthick Chats shows badge 1 on Maria and a dot on the tab -> open Maria -> back -> badge gone.
     Depends: 37, 39
 
-42. [review] Chat polish: date lines, new messages arrive, reactions (app + small backend)
+42. [done] Chat polish: date lines, new messages arrive, reactions (app + small backend)
     Done when: messages are grouped under "Today", "Yesterday" or a date line; an open chat fetches new messages every 3 s (GET messages?after=<lastId>, backend adds the after param) and scrolls to them, so two people chatting see each other without reloading; long-press a message opens a reaction bar (heart, laugh, wow, sad, thumbs up), one reaction per person per message, shown as a small pill under the bubble (backend: PUT/DELETE /api/messages/{id}/reaction, reactions included in GET messages).
     Flows: two browser tabs, Karthick and Maria -> Maria sends "hola" -> appears in Karthick's chat within 3 s under "Today" -> Karthick long-presses it -> heart -> Maria sees the heart.
     Depends: 41
@@ -180,7 +180,7 @@ Same rule as the polish round: every app task walks its flows on the web build, 
     Flows: Settings -> Languages -> add French to learning -> back -> Me shows French. Languages -> Translate into English -> open chat with Maria -> translation lines say [en]. Auto-translate off -> chat shows no translation lines. Settings -> Account -> Hibernate -> confirm -> sign-in screen -> sign in -> "Welcome back" -> Home. As Maria search "kar" while Karthick is hibernated -> no result. Account -> Delete -> Cancel -> still signed in. Feedback -> "Love it" -> Send -> "Thanks".
     Depends: 40, 48
 
-44. [in-progress] Translate button on About (app)
+44. [done] Translate button on About (app)
     Done when: Translate under an About box calls POST /api/translate with my native language and shows the result under the original with a globe icon and "Show original"; DAILY_LIMIT shows "Daily translation limit reached"; Me -> Settings -> Languages shows "Translated today: N of 10000".
     Flows: Maria profile -> Translate -> translation line appears -> Show original -> hidden.
     Depends: 38, 43
