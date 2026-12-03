@@ -1,13 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { AppState, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { ApiClient } from '../../api/client';
-import { ChatMessage, getTranslation, listMessages, markRead, ReactionKind, reactToMessage, removeReaction, sendMessage } from '../../api/chats';
+import { ChatMessage, getTranslation, markDelivered, markRead, ReactionKind, reactToMessage, removeReaction, sendTyping } from '../../api/chats';
 import { getUser, OtherProfile } from '../../api/people';
+import { startRealtime } from '../../realtime';
 import { getMyProfile } from '../profile/profileApi';
 import { LANGUAGES } from '../profile/languages';
 import { useTheme } from '../../theme';
-import { Avatar, Icon, MessageBubble } from '../../ui';
+import { Avatar, Icon, MessageBubble, Tick } from '../../ui';
+import { canDeleteNow, canEditNow, ChatStore, Pending } from './chatStore';
+import { lastSeenLabel } from './chatText';
+import { DeleteSheet, MessageMenu, REACTIONS } from './MessageMenu';
+import { SwipeToReply } from './SwipeToReply';
 
 interface Props {
   api: ApiClient;
@@ -20,18 +26,9 @@ interface Props {
 
 const langName = (code?: string | null) => LANGUAGES.find((l) => l.code === code)?.name ?? code ?? '';
 const initialsOf = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
-
-const POLL_MS = 3000;
-const REACTIONS: { kind: ReactionKind; glyph: string; label: string }[] = [
-  { kind: 'heart', glyph: '❤️', label: 'Heart' },
-  { kind: 'laugh', glyph: '😂', label: 'Laugh' },
-  { kind: 'wow', glyph: '😮', label: 'Wow' },
-  { kind: 'sad', glyph: '😢', label: 'Sad' },
-  { kind: 'thumbs_up', glyph: '👍', label: 'Thumbs up' },
-];
 const glyphOf = (k: ReactionKind) => REACTIONS.find((r) => r.kind === k)?.glyph ?? '';
 
-type Row = { key: string; date: string } | { key: string; msg: ChatMessage };
+type Row = { key: string; date: string } | { key: string; msg: ChatMessage } | { key: string; pending: Pending };
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 export function dayLabel(iso: string, now = new Date()): string {
@@ -43,134 +40,193 @@ export function dayLabel(iso: string, now = new Date()): string {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
 }
 
-function withDateLines(msgs: ChatMessage[]): Row[] {
+// Oldest first; the list is inverted, so the screen reverses this.
+function withDateLines(msgs: ChatMessage[], pending: Pending[]): Row[] {
   const rows: Row[] = [];
   let last = '';
-  for (const m of msgs) {
-    const label = dayLabel(m.sentAt);
-    if (label !== last) rows.push({ key: `d-${m.id}`, date: label });
+  const add = (iso: string, key: string, row: Row) => {
+    const label = dayLabel(iso);
+    if (label !== last) rows.push({ key: `d-${key}`, date: label });
     last = label;
-    rows.push({ key: String(m.id), msg: m });
-  }
+    rows.push(row);
+  };
+  for (const m of msgs) add(m.sentAt, String(m.id), { key: String(m.id), msg: m });
+  for (const p of pending) add(p.sentAt, p.clientId, { key: p.clientId, pending: p });
   return rows;
 }
+
+// Message time in the phone's own clock style, e.g. "14:05" or "2:05 PM".
+export const clockTime = (iso?: string | null) => {
+  if (!iso) return undefined;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? undefined : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+};
 
 export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenProfile }: Props) {
   const { colors, spacing, radius, blur, scheme } = useTheme();
   const [myId, setMyId] = useState<number | null>(null);
   const [myLang, setMyLang] = useState<string | null>(null);
+  const [autoTranslate, setAutoTranslate] = useState(true);
   const [other, setOther] = useState<OtherProfile | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[] | null>(null);
-  const [translations, setTranslations] = useState<Record<number, string>>({});
+  const [translations, setTranslations] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState('');
-  const [failed, setFailed] = useState(false);
-  const [sendFailed, setSendFailed] = useState(false);
-  const [picking, setPicking] = useState<ChatMessage | null>(null);
+  const [menuFor, setMenuFor] = useState<ChatMessage | null>(null);
+  const [deleting, setDeleting] = useState<ChatMessage | null>(null);
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
+  const [flash, setFlash] = useState<number | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [active, setActive] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
   const list = useRef<FlatList<Row>>(null);
-  const lastId = useRef(0);
-  const myLangRef = useRef<string | null>(null);
-  const stick = useRef(true);
   const myIdRef = useRef<number | null>(null);
-  const rows = useMemo(() => withDateLines(messages ?? []), [messages]);
+  const asked = useRef(new Set<string>());
+  const sentDelivered = useRef(0);
+  const sentRead = useRef(0);
+  const openRead = useRef(false);
+  const typingOn = useRef(false);
+  const lastTypingPing = useRef(0);
+  const typingStop = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const store = useMemo(() => new ChatStore(api, conversationId, () => myIdRef.current, userId), [api, conversationId, userId]);
+  const st = useSyncExternalStore(store.subscribe, store.getState);
+  const rows = useMemo(() => withDateLines(st.messages, st.pending), [st.messages, st.pending]);
+  const data = useMemo(() => [...rows].reverse(), [rows]);
 
   const name = other?.displayName || other?.username || title || 'Chat';
   const langLine = other?.nativeLang && myLang ? `${langName(other.nativeLang)} ⇄ ${langName(myLang)}` : null;
+  const status = st.typing
+    ? `${name.split(' ')[0]} is typing...`
+    : st.presence?.online
+      ? 'online'
+      : st.presence?.lastSeenAt
+        ? lastSeenLabel(st.presence.lastSeenAt, now)
+        : null;
 
   useEffect(() => {
     let live = true;
-    const translate = (m: ChatMessage, lang: string | null) => {
-      getTranslation(api, m.id, lang).then(
-        (t) => live && setTranslations((cur) => ({ ...cur, [m.id]: t.isTranslated ? t.translated : m.body })),
-        () => {},
-      );
-    };
-    Promise.all([getMyProfile(api), listMessages(api, conversationId)]).then(
-      ([me, msgs]) => {
+    getMyProfile(api).then(
+      (me) => {
         if (!live) return;
         setMyId(me.id ?? null);
         myIdRef.current = me.id ?? null;
-        setMyLang(me.nativeLang ?? null);
-        myLangRef.current = me.nativeLang ?? null;
-        lastId.current = msgs.reduce((a, m) => Math.max(a, m.id), 0);
-        setMessages(msgs);
-        if (me.autoTranslate !== false) {
-          msgs.filter((m) => m.senderId !== me.id).forEach((m) => translate(m, me.translateTo || me.nativeLang || null));
-        }
+        setMyLang(me.translateTo || me.nativeLang || null);
+        setAutoTranslate(me.autoTranslate !== false);
       },
-      () => live && setFailed(true),
+      () => {},
     );
-    markRead(api, conversationId).catch(() => {});
+    void store.load();
     if (userId != null) getUser(api, userId).then((u) => live && setOther(u), () => {});
-
-    let tick = 0;
-    const timer = setInterval(() => {
-      if (!live) return;
-      tick += 1;
-      // New messages come from ?after; every second tick also syncs reactions on older ones.
-      const full = tick % 2 === 0;
-      listMessages(api, conversationId, full ? undefined : lastId.current).then(
-        (fresh) => {
-          if (!live) return;
-          setMessages((cur) => {
-            if (cur === null) return cur;
-            const byId = new Map(cur.map((m) => [m.id, m]));
-            const added = fresh.filter((m) => !byId.has(m.id));
-            fresh.forEach((m) => byId.has(m.id) && byId.set(m.id, m));
-            if (added.length === 0 && !full) return cur;
-            added.forEach((m) => {
-              byId.set(m.id, m);
-              lastId.current = Math.max(lastId.current, m.id);
-              if (m.senderId !== myIdRef.current) translate(m, myLangRef.current);
-            });
-            if (added.length > 0) {
-              stick.current = true;
-              markRead(api, conversationId).catch(() => {});
-            }
-            const next = [...byId.values()].sort((a, b) => a.sentAt.localeCompare(b.sentAt) || a.id - b.id);
-            return JSON.stringify(next) === JSON.stringify(cur) ? cur : next;
-          });
-        },
-        () => {},
-      );
-    }, POLL_MS);
+    const stop = startRealtime(api, {
+      onEvent: (e) => store.applyEvent(e),
+      onCatchUp: () => {
+        void store.sync(true);
+        void store.loadPresence();
+      },
+      onPoll: (n) => store.poll(n),
+    });
+    const clock = setInterval(() => setNow(Date.now()), 30000);
+    const sub = AppState.addEventListener('change', (s) => setActive(s === 'active'));
     return () => {
       live = false;
-      clearInterval(timer);
+      stop();
+      clearInterval(clock);
+      sub.remove();
+      store.close();
+      if (typingStop.current) clearTimeout(typingStop.current);
+      if (typingOn.current) sendTyping(api, conversationId, false).catch(() => {});
     };
-  }, [api, conversationId, userId]);
+  }, [api, conversationId, userId, store]);
+
+  useEffect(() => {
+    if (myId == null || !autoTranslate) return;
+    st.messages.forEach((m) => {
+      const key = `${m.id}:${m.editedAt ?? ''}`;
+      if (m.senderId === myId || m.deleted || !m.body || asked.current.has(key)) return;
+      asked.current.add(key);
+      getTranslation(api, m.id, myLang).then(
+        (t) => setTranslations((cur) => ({ ...cur, [m.id]: t.isTranslated ? t.translated : m.body ?? '' })),
+        () => asked.current.delete(key),
+      );
+    });
+  }, [st.messages, myId, myLang, autoTranslate, api]);
+
+  // Delivered as soon as their messages reach this screen; read only while the chat is on screen.
+  useEffect(() => {
+    if (myId == null) return;
+    const theirs = st.messages.filter((m) => m.senderId !== myId).reduce((a, m) => Math.max(a, m.id), 0);
+    if (theirs === 0) {
+      if (st.loaded && active && !openRead.current) {
+        openRead.current = true;
+        markRead(api, conversationId).catch(() => (openRead.current = false));
+      }
+      return;
+    }
+    if (theirs > sentDelivered.current) {
+      sentDelivered.current = theirs;
+      markDelivered(api, conversationId, theirs).catch(() => (sentDelivered.current = 0));
+    }
+    if (active && theirs > sentRead.current) {
+      sentRead.current = theirs;
+      markRead(api, conversationId, st.messages.reduce((a, m) => Math.max(a, m.id), 0)).catch(() => (sentRead.current = 0));
+    }
+  }, [st.messages, st.loaded, myId, active, api, conversationId]);
+
+  const typing = useCallback(
+    (on: boolean) => {
+      if (typingStop.current) clearTimeout(typingStop.current);
+      typingStop.current = null;
+      if (on) {
+        const t = Date.now();
+        if (!typingOn.current || t - lastTypingPing.current > 3000) {
+          typingOn.current = true;
+          lastTypingPing.current = t;
+          sendTyping(api, conversationId, true).catch(() => {});
+        }
+        typingStop.current = setTimeout(() => typing(false), 4000);
+      } else if (typingOn.current) {
+        typingOn.current = false;
+        sendTyping(api, conversationId, false).catch(() => {});
+      }
+    },
+    [api, conversationId],
+  );
+
+  const onChange = (t: string) => {
+    setDraft(t);
+    typing(!editing && t.trim().length > 0);
+  };
+
+  const toEnd = () => list.current?.scrollToOffset({ offset: 0, animated: true });
 
   const send = async () => {
     const body = draft.trim();
     if (!body) return;
-    setDraft('');
-    setSendFailed(false);
-    try {
-      const sent = await sendMessage(api, conversationId, body);
-      lastId.current = Math.max(lastId.current, sent.id);
-      stick.current = true;
-      setMessages((cur) => [...(cur ?? []).filter((m) => m.id !== sent.id), sent]);
-    } catch {
-      setDraft(body);
-      setSendFailed(true);
+    typing(false);
+    if (editing) {
+      const target = editing;
+      if (await store.edit(target, body)) {
+        setEditing(null);
+        setDraft('');
+      }
+      return;
     }
-  };
-
-  const toEnd = () => {
-    if (!stick.current) return;
-    list.current?.scrollToEnd({ animated: true });
+    const reply = replyTo;
+    setDraft('');
+    setReplyTo(null);
+    void store.send(body, reply);
+    setTimeout(toEnd, 0);
   };
 
   const pick = (kind: ReactionKind) => {
-    const m = picking;
-    setPicking(null);
+    const m = menuFor;
+    setMenuFor(null);
     if (!m || myId == null) return;
     const mine = m.reactions?.find((r) => r.userId === myId);
     const clear = mine?.kind === kind;
-    const apply = (rs: NonNullable<ChatMessage['reactions']>) =>
-      setMessages((cur) => (cur ?? []).map((x) => (x.id === m.id ? { ...x, reactions: rs } : x)));
     const others = (m.reactions ?? []).filter((r) => r.userId !== myId);
-    apply(clear ? others : [...others, { userId: myId, kind }]);
-    (clear ? removeReaction(api, m.id) : reactToMessage(api, m.id, kind)).catch(() => apply(m.reactions ?? []));
+    store.patch({ ...m, reactions: clear ? others : [...others, { userId: myId, kind }] });
+    (clear ? removeReaction(api, m.id) : reactToMessage(api, m.id, kind)).catch(() => store.patch(m));
   };
 
   const pillsOf = (m: ChatMessage) => {
@@ -181,7 +237,82 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
     });
     return [...counts.entries()].map(([k, v]) => ({ glyph: glyphOf(k), ...v }));
   };
+
+  const say = (t: string) => {
+    setToast(t);
+    setTimeout(() => setToast(null), 2000);
+  };
+
+  const jumpTo = (id: number) => {
+    const index = data.findIndex((r) => 'msg' in r && r.msg.id === id);
+    if (index < 0) return say('Message not loaded');
+    list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
+    setFlash(id);
+    setTimeout(() => setFlash(null), 1500);
+  };
+
+  const startReply = (m: ChatMessage) => {
+    setMenuFor(null);
+    setEditing(null);
+    setReplyTo(m);
+  };
+  const startEdit = (m: ChatMessage) => {
+    setMenuFor(null);
+    setReplyTo(null);
+    setEditing(m);
+    setDraft(m.body ?? '');
+  };
+  const cancelEdit = () => {
+    setEditing(null);
+    setDraft('');
+  };
+  const copy = (m: ChatMessage) => {
+    setMenuFor(null);
+    if (m.body) Clipboard.setStringAsync(m.body).catch(() => {});
+  };
+
+  const renderRow = ({ item }: { item: Row }) => {
+    if ('date' in item) return <Text testID="date-line" style={[styles.date, { color: colors.textMuted }]}>{item.date}</Text>;
+    if ('pending' in item) {
+      const p = item.pending;
+      return (
+        <MessageBubble
+          text={p.body}
+          mine
+          quote={p.replyTo ? { name: p.replyTo.senderId === myId ? 'You' : p.replyTo.senderName, body: p.replyTo.body, deleted: p.replyTo.deleted } : null}
+          tick={p.state === 'failed' ? 'failed' : 'sending'}
+          time={clockTime(p.sentAt)}
+          onPress={p.state === 'failed' ? () => void store.retry(p.clientId) : undefined}
+          onTickPress={() => void store.retry(p.clientId)}
+        />
+      );
+    }
+    const m = item.msg;
+    const mine = m.senderId === myId;
+    const tick: Tick | undefined = mine && !m.deleted ? (m.status ?? 'sent') : undefined;
+    return (
+      <SwipeToReply onReply={() => !m.deleted && startReply(m)}>
+        <MessageBubble
+          text={m.body}
+          deleted={m.deleted}
+          edited={!!m.editedAt}
+          time={clockTime(m.sentAt)}
+          mine={mine}
+          translation={mine ? undefined : translations[m.id]}
+          reactions={pillsOf(m)}
+          quote={m.replyTo ? { name: m.replyTo.senderId === myId ? 'You' : m.replyTo.senderName, body: m.replyTo.body, deleted: m.replyTo.deleted } : null}
+          tick={tick}
+          highlighted={flash === m.id}
+          onQuotePress={() => m.replyTo && jumpTo(m.replyTo.id)}
+          onLongPress={() => setMenuFor(m)}
+        />
+      </SwipeToReply>
+    );
+  };
+
   const canSend = !!draft.trim();
+  const menuMine = menuFor ? menuFor.senderId === myId : false;
+  const quoteName = (m: ChatMessage) => (m.senderId === myId ? 'You' : m.senderName || name);
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: colors.surface }]}>
@@ -203,6 +334,9 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           <Avatar initials={initialsOf(name)} color={other?.avatar?.color} size={36} />
           <View style={styles.mid}>
             <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{name}</Text>
+            {status ? (
+              <Text testID="chat-status" numberOfLines={1} style={{ color: st.typing || st.presence?.online ? colors.onlineDot : colors.textMuted, fontSize: 12 }}>{status}</Text>
+            ) : null}
             {langLine ? <Text style={{ color: colors.textMuted, fontSize: 11 }}>{langLine}</Text> : null}
           </View>
         </Pressable>
@@ -210,49 +344,82 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           <Icon name="call-outline" size={20} />
         </Pressable>
       </View>
-      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load messages.</Text> : null}
-      {messages && messages.length === 0 ? (
+      {st.failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load messages.</Text> : null}
+      {st.loaded && st.messages.length === 0 && st.pending.length === 0 ? (
         <View style={styles.empty}>
           <Text style={{ color: colors.textMuted, fontSize: 17 }}>Say hi to {name}</Text>
         </View>
       ) : (
         <FlatList
           ref={list}
+          inverted
           style={styles.list}
-          data={rows}
+          data={data}
           keyExtractor={(r) => r.key}
-          onContentSizeChange={() => {
-            toEnd();
-            stick.current = false;
+          onEndReached={() => void store.loadOlder()}
+          onEndReachedThreshold={0.5}
+          onScrollToIndexFailed={(info) => {
+            list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true });
+            setTimeout(() => list.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.5 }), 300);
           }}
           contentContainerStyle={{ padding: spacing.md, gap: spacing.sm }}
-          renderItem={({ item }) =>
-            'date' in item ? (
-              <Text testID="date-line" style={[styles.date, { color: colors.textMuted }]}>{item.date}</Text>
-            ) : (
-              <MessageBubble
-                text={item.msg.body}
-                mine={item.msg.senderId === myId}
-                translation={item.msg.senderId === myId ? undefined : translations[item.msg.id]}
-                reactions={pillsOf(item.msg)}
-                onLongPress={() => setPicking(item.msg)}
-              />
-            )
-          }
+          renderItem={renderRow}
         />
       )}
-      {picking ? (
-        <Pressable accessibilityLabel="Close reactions" onPress={() => setPicking(null)} style={styles.backdrop}>
-          <View testID="reaction-bar" style={[styles.bar, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
-            {REACTIONS.map((r) => (
-              <Pressable key={r.kind} accessibilityRole="button" accessibilityLabel={r.label} onPress={() => pick(r.kind)} style={styles.react}>
-                <Text style={{ fontSize: 26, color: colors.text }}>{r.glyph}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </Pressable>
+      {menuFor ? (
+        <MessageMenu
+          canReact={!menuFor.deleted}
+          canReply={!menuFor.deleted}
+          canCopy={!menuFor.deleted && !!menuFor.body}
+          canEdit={menuMine && canEditNow(menuFor)}
+          onReact={pick}
+          onReply={() => startReply(menuFor)}
+          onCopy={() => copy(menuFor)}
+          onEdit={() => startEdit(menuFor)}
+          onDelete={() => {
+            setDeleting(menuFor);
+            setMenuFor(null);
+          }}
+          onClose={() => setMenuFor(null)}
+        />
       ) : null}
-      {sendFailed ? <Text style={{ color: colors.danger, marginHorizontal: spacing.md }}>Could not send. Try again.</Text> : null}
+      {deleting ? (
+        <DeleteSheet
+          canDeleteForEveryone={deleting.senderId === myId && canDeleteNow(deleting)}
+          onEveryone={() => {
+            void store.remove(deleting, 'everyone');
+            setDeleting(null);
+          }}
+          onMe={() => {
+            void store.remove(deleting, 'me');
+            setDeleting(null);
+          }}
+          onClose={() => setDeleting(null)}
+        />
+      ) : null}
+      {toast ? <Text testID="toast" style={[styles.toast, { color: colors.text, backgroundColor: colors.fill }]}>{toast}</Text> : null}
+      {st.error ? <Text style={{ color: colors.danger, marginHorizontal: spacing.md }}>{st.error}</Text> : null}
+      {replyTo ? (
+        <View testID="reply-bar" style={[styles.strip, { backgroundColor: colors.fill, marginHorizontal: spacing.md }]}>
+          <Icon name="arrow-undo-outline" size={16} color={colors.textMuted} />
+          <View style={{ flex: 1 }}>
+            <Text numberOfLines={1} style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>Replying to {quoteName(replyTo)}</Text>
+            <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12 }}>{replyTo.body}</Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cancel reply" onPress={() => setReplyTo(null)} hitSlop={8}>
+            <Icon name="close" size={18} />
+          </Pressable>
+        </View>
+      ) : null}
+      {editing ? (
+        <View testID="edit-bar" style={[styles.strip, { backgroundColor: colors.fill, marginHorizontal: spacing.md }]}>
+          <Icon name="create-outline" size={16} color={colors.textMuted} />
+          <Text style={{ flex: 1, color: colors.text, fontSize: 12, fontWeight: '600' }}>Editing</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cancel edit" onPress={cancelEdit} hitSlop={8}>
+            <Icon name="close" size={18} />
+          </Pressable>
+        </View>
+      ) : null}
       <View style={[styles.composer, { paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: spacing.sm }]}>
         <View style={[styles.round, { backgroundColor: colors.fill }]}>
           <Icon name="add" size={20} />
@@ -262,19 +429,20 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           placeholder="Message"
           placeholderTextColor={colors.textMuted}
           value={draft}
-          onChangeText={setDraft}
+          onChangeText={onChange}
+          onBlur={() => typing(false)}
           onSubmitEditing={send}
           style={[styles.field, { backgroundColor: colors.fill, color: colors.text, borderRadius: radius.input + 6 }]}
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Send"
+          accessibilityLabel={editing ? 'Save edit' : 'Send'}
           accessibilityState={{ disabled: !canSend }}
           disabled={!canSend}
           onPress={send}
           style={[styles.round, { backgroundColor: colors.accent, opacity: canSend ? 1 : 0.4 }]}
         >
-          <Icon name="arrow-up" size={20} color={colors.onAccent} />
+          <Icon name={editing ? 'checkmark' : 'arrow-up'} size={20} color={colors.onAccent} />
         </Pressable>
       </View>
     </KeyboardAvoidingView>
@@ -289,9 +457,8 @@ const styles = StyleSheet.create({
   mid: { flex: 1 },
   list: { flex: 1 },
   date: { alignSelf: 'center', fontSize: 11, fontWeight: '600', marginVertical: 4 },
-  backdrop: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)' },
-  bar: { flexDirection: 'row', borderRadius: 999, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6, gap: 4 },
-  react: { padding: 6 },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, marginTop: 6 },
+  toast: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, fontSize: 13, overflow: 'hidden' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   composer: { flexDirection: 'row', alignItems: 'center', paddingBottom: 26 },
   round: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },

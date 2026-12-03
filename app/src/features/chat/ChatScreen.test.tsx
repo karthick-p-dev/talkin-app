@@ -22,7 +22,7 @@ async function openChat(sendStatus = 201, list: typeof msgs = msgs) {
     if (url.endsWith('/messages') && init?.method === 'POST') {
       return json({ id: 99, body: JSON.parse(init.body as string).body, senderId: 1, sentAt: '2020-01-01T11:00:00Z' }, sendStatus);
     }
-    if (url.endsWith('/conversations/7/messages')) return json(list);
+    if (url.includes('/conversations/7/messages')) return json(list);
     if (url.endsWith('/api/users/2')) return json({ id: 2, username: 'ana', displayName: 'Ana Lima', nativeLang: 'es' });
     if (url.endsWith('/messages/1/translation?lang=en')) return json({ translated: 'hello friend', isTranslated: true });
     if (url.endsWith('/messages/3/translation?lang=en')) return json({ translated: 'same text', isTranslated: false });
@@ -40,7 +40,7 @@ test('loads messages and shows translation lines for the other person only', asy
   expect(await screen.findByText('vanakkam')).toBeTruthy();
   expect(await screen.findByText('hello friend')).toBeTruthy();
   const urls = fetchFn.mock.calls.map((c) => c[0]);
-  expect(urls).toContain('http://x/api/conversations/7/messages');
+  expect(urls).toContain('http://x/api/conversations/7/messages?limit=30');
   expect(urls).toContain('http://x/api/messages/1/translation?lang=en');
   expect(urls).not.toContain('http://x/api/messages/2/translation?lang=en');
   expect(screen.getAllByTestId('bubble-mine')).toHaveLength(1);
@@ -60,17 +60,17 @@ test('send posts the message and shows it at once', async () => {
   expect(await screen.findByText('good morning')).toBeTruthy();
   const post = fetchFn.mock.calls.find((c) => c[1]?.method === 'POST' && String(c[0]).endsWith('/messages'));
   expect(post[0]).toBe('http://x/api/conversations/7/messages');
-  expect(JSON.parse(post[1].body)).toEqual({ body: 'good morning' });
+  expect(JSON.parse(post[1].body)).toEqual({ body: 'good morning', clientId: expect.any(String) });
   expect(screen.getByLabelText('Message').props.value).toBe('');
 });
 
-test('failed send keeps the draft and shows an error', async () => {
+test('failed send stays in the chat with a red failed tick', async () => {
   await openChat(500);
   await screen.findByText('vanakkam');
   await fireEvent.changeText(screen.getByLabelText('Message'), 'oops');
   await fireEvent.press(screen.getByLabelText('Send'));
-  expect(await screen.findByText(/Could not send/)).toBeTruthy();
-  expect(screen.getByLabelText('Message').props.value).toBe('oops');
+  expect(await screen.findByTestId('tick-failed')).toBeTruthy();
+  expect(screen.getByText('oops')).toBeTruthy();
 });
 
 test('opens full screen: no tab bar, header with name and language line, back to Chats', async () => {

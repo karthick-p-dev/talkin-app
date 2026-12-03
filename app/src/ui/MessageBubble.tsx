@@ -2,23 +2,39 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
 import { Icon } from './Icon';
 
+export type Tick = 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
+
 interface Props {
-  text: string;
+  text: string | null;
   mine?: boolean;
   translation?: string;
   reactions?: { glyph: string; count: number; mine: boolean }[];
+  quote?: { name: string; body: string | null; deleted: boolean } | null;
+  edited?: boolean;
+  /** Short time shown in the corner, e.g. "14:05". */
+  time?: string;
+  deleted?: boolean;
+  tick?: Tick;
+  highlighted?: boolean;
+  onPress?: () => void;
   onLongPress?: () => void;
+  onQuotePress?: () => void;
+  onTickPress?: () => void;
 }
 
-export function MessageBubble({ text, mine, translation, reactions, onLongPress }: Props) {
+export const DELETED_TEXT = 'This message was deleted';
+
+export function MessageBubble({ text, mine, translation, reactions, quote, edited, deleted, tick, time, highlighted, onPress, onLongPress, onQuotePress, onTickPress }: Props) {
   const { colors, radius, spacing, typography } = useTheme();
   const fg = mine ? colors.onAccent : colors.text;
   const sub = mine ? colors.onAccent : colors.textMuted;
+  const shown = deleted ? DELETED_TEXT : text ?? '';
   return (
     <View style={[styles.base, { alignSelf: mine ? 'flex-end' : 'flex-start' }]}>
     <Pressable
       testID={mine ? 'bubble-mine' : 'bubble-theirs'}
-      accessibilityLabel={`Message: ${text}`}
+      accessibilityLabel={`Message: ${shown}`}
+      onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={350}
       style={[
@@ -27,15 +43,38 @@ export function MessageBubble({ text, mine, translation, reactions, onLongPress 
           paddingVertical: spacing.sm + 1,
           borderRadius: radius.bubble,
           padding: spacing.md,
+          borderWidth: highlighted ? 2 : 0,
+          borderColor: colors.tickRead,
         },
         mine ? { borderBottomRightRadius: radius.bubbleTail } : { borderBottomLeftRadius: radius.bubbleTail },
       ]}
     >
-      <Text style={{ color: fg, fontSize: typography.body.fontSize }}>{text}</Text>
-      {translation ? (
+      {quote ? (
+        <Pressable
+          testID="bubble-quote"
+          accessibilityRole="button"
+          accessibilityLabel="Go to quoted message"
+          onPress={onQuotePress}
+          style={[styles.quote, { borderLeftColor: mine ? colors.onAccent : colors.text, backgroundColor: mine ? 'rgba(255,255,255,0.12)' : colors.fill }]}
+        >
+          <Text numberOfLines={1} style={{ color: fg, fontSize: 12, fontWeight: '600' }}>{quote.name}</Text>
+          <Text numberOfLines={2} style={{ color: sub, opacity: 0.8, fontSize: 12, fontStyle: quote.deleted ? 'italic' : 'normal' }}>
+            {quote.deleted ? DELETED_TEXT : quote.body}
+          </Text>
+        </Pressable>
+      ) : null}
+      <Text style={{ color: fg, fontSize: typography.body.fontSize, fontStyle: deleted ? 'italic' : 'normal', opacity: deleted ? 0.7 : 1 }}>{shown}</Text>
+      {translation && !deleted ? (
         <View testID="bubble-translation" style={[styles.tr, { borderTopColor: mine ? 'rgba(255,255,255,0.25)' : colors.glassBorder, marginTop: spacing.xs, paddingTop: spacing.xs }]}>
           <Icon name="globe-outline" size={11} color={sub} />
           <Text style={{ color: sub, opacity: 0.8, fontSize: 12, marginLeft: 4, flexShrink: 1 }}>{translation}</Text>
+        </View>
+      ) : null}
+      {(edited && !deleted) || tick || time ? (
+        <View style={styles.meta}>
+          {edited && !deleted ? <Text style={{ color: sub, opacity: 0.7, fontSize: 11 }}>edited</Text> : null}
+          {time ? <Text testID="bubble-time" style={{ color: sub, opacity: 0.7, fontSize: 11 }}>{time}</Text> : null}
+          {tick ? <TickIcon tick={tick} onPress={onTickPress} /> : null}
         </View>
       ) : null}
     </Pressable>
@@ -56,8 +95,28 @@ export function MessageBubble({ text, mine, translation, reactions, onLongPress 
   );
 }
 
+function TickIcon({ tick, onPress }: { tick: Tick; onPress?: () => void }) {
+  const { colors } = useTheme();
+  const grey = colors.onAccent;
+  const spec = {
+    sending: { name: 'time-outline', color: grey, opacity: 0.6, label: 'Sending' },
+    sent: { name: 'checkmark', color: grey, opacity: 0.6, label: 'Sent' },
+    delivered: { name: 'checkmark-done', color: grey, opacity: 0.6, label: 'Delivered' },
+    read: { name: 'checkmark-done', color: colors.tickRead, opacity: 1, label: 'Read' },
+    failed: { name: 'alert-circle', color: colors.danger, opacity: 1, label: 'Failed, tap to retry' },
+  } as const;
+  const s = spec[tick];
+  return (
+    <Pressable testID={`tick-${tick}`} accessibilityRole={tick === 'failed' ? 'button' : 'image'} accessibilityLabel={s.label} disabled={tick !== 'failed'} onPress={onPress} hitSlop={8} style={{ opacity: s.opacity }}>
+      <Icon name={s.name} size={14} color={s.color} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   base: { maxWidth: '78%' },
+  quote: { borderLeftWidth: 3, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, marginBottom: 6 },
+  meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 2 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: -6, paddingHorizontal: 8 },
   pill: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2 },
   tr: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth },
