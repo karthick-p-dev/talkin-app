@@ -82,11 +82,12 @@ export function DeleteSheet({ canDeleteForEveryone, onEveryone, onMe, onClose }:
 
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)' },
+  // Above the composer and reply bar, which are drawn after the list.
+  backdrop: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)', zIndex: 20, elevation: 20 },
   col: { alignItems: 'center', gap: 10 },
   bar: { flexDirection: 'row', borderRadius: 999, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6, gap: 4 },
   react: { padding: 6 },
   list: { width: 240, borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
   item: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 13 },
-  sheet: { alignSelf: 'stretch', margin: 12, borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
+  sheet: { alignSelf: 'stretch', margin: 12, marginBottom: 24, borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
 });
