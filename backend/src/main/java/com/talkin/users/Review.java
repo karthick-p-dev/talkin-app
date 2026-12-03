@@ -26,6 +26,9 @@ public class Review {
     @Column(length = 300)
     private String text;
 
+    @Column(nullable = false)
+    private boolean hidden;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -47,6 +50,8 @@ public class Review {
         this.updatedAt = Instant.now();
     }
 
+    public void setHidden(boolean hidden) { this.hidden = hidden; }
+    public boolean isHidden() { return hidden; }
     public Long getId() { return id; }
     public Long getReviewerId() { return reviewerId; }
     public Long getRevieweeId() { return revieweeId; }
