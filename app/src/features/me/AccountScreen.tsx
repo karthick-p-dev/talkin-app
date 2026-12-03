@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { TokenStore } from '../../api/tokenStore';
 import { usePrefs } from '../../prefs';
 import { useTheme } from '../../theme';
 import { Button, Group, TextField } from '../../ui';
-import { deleteAccount, hibernateAccount } from './meApi';
+import { deleteAccount, getMe, hibernateAccount, MyProfile } from './meApi';
 import { SettingsPage } from './SettingsPage';
 
 interface Props {
@@ -25,7 +25,13 @@ export function AccountScreen({ api, store, onBack, onLoggedOut }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const account = prefs.account;
+  const [me, setMe] = useState<MyProfile | null>(null);
+  useEffect(() => {
+    getMe(api).then(setMe, () => {});
+  }, [api]);
+  // The server is the source of truth; the device copy from sign-in is only a fallback.
+  const email = me?.email ?? prefs.account?.email ?? null;
+  const method = me?.signInMethods?.[0] ?? prefs.account?.method ?? null;
   const muted = { color: colors.textMuted, fontSize: 15, lineHeight: 21 } as const;
 
   async function confirm(kind: 'hibernate' | 'delete') {
@@ -74,8 +80,8 @@ export function AccountScreen({ api, store, onBack, onLoggedOut }: Props) {
   return (
     <SettingsPage title="Account" onBack={onBack}>
       <Group>
-        {row('Email', account?.email ?? 'Not shown')}
-        {row('Sign-in method', account ? (METHODS[account.method] ?? account.method) : 'Not shown')}
+        {row('Email', email ?? 'Not shown')}
+        {row('Sign-in method', method ? (METHODS[method] ?? method) : 'Not shown')}
       </Group>
       <Text style={muted}>Hibernate hides your profile until you sign in again. Delete removes it for good after 30 days.</Text>
       <Button variant="glass" title="Hibernate account" onPress={() => setStep('hibernate')} />

@@ -9,6 +9,8 @@ export interface MyProfile extends Profile {
   likesCount?: number;
   visitorsCount?: number;
   interests?: string[] | null;
+  email?: string | null;
+  signInMethods?: string[] | null;
 }
 
 export interface BlockedUser {
