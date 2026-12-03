@@ -5,6 +5,7 @@ import { AuthProvider } from './AuthProvider';
 interface LoginResponse {
   token: string;
   refreshToken: string;
+  reactivated?: 'hibernate' | 'delete';
 }
 
 export async function signIn(
@@ -12,7 +13,7 @@ export async function signIn(
   store: TokenStore,
   provider: AuthProvider,
   input?: { email: string; password: string },
-): Promise<void> {
+): Promise<LoginResponse['reactivated']> {
   const { identifier, credential } = await provider.getCredential(input);
   const res = await api.post<LoginResponse>('/api/auth/login', {
     provider: provider.name,
@@ -20,4 +21,5 @@ export async function signIn(
     credential,
   });
   await store.set({ accessToken: res.token, refreshToken: res.refreshToken });
+  return res.reactivated;
 }

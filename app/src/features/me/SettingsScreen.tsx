@@ -4,7 +4,11 @@ import { ApiClient } from '../../api/client';
 import { TokenStore } from '../../api/tokenStore';
 import { Appearance, useAppearance, useTheme } from '../../theme';
 import { Avatar, Cell, Group, Icon } from '../../ui';
+import { AccountScreen } from './AccountScreen';
 import { BasicInfoScreen } from './BasicInfoScreen';
+import { FeedbackScreen } from './FeedbackScreen';
+import { LanguagesScreen } from './LanguagesScreen';
+import { NotificationsScreen } from './NotificationsScreen';
 import { BlockedUser, getBlocked } from './meApi';
 
 interface Props {
@@ -21,6 +25,7 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
   const [showBlocked, setShowBlocked] = useState(false);
   const [showAppearance, setShowAppearance] = useState(false);
   const [showBasic, setShowBasic] = useState(false);
+  const [page, setPage] = useState<'account' | 'languages' | 'notifications' | 'feedback' | null>(null);
   const { mode, setMode } = useAppearance();
   const [error, setError] = useState<string | null>(null);
 
@@ -50,6 +55,11 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
     </View>
   );
 
+  const back = () => setPage(null);
+  if (page === 'account') return <AccountScreen api={api} store={store} onBack={back} onLoggedOut={onLoggedOut} />;
+  if (page === 'languages') return <LanguagesScreen api={api} onBack={back} />;
+  if (page === 'notifications') return <NotificationsScreen onBack={back} />;
+  if (page === 'feedback') return <FeedbackScreen api={api} onBack={back} />;
   if (showBasic) return <BasicInfoScreen api={api} onBack={() => setShowBasic(false)} />;
 
   if (showAppearance) {
@@ -111,8 +121,8 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
       {header('Settings', onBack)}
       <Group>
         <Cell icon="person-outline" label="Basic information" chevron onPress={() => setShowBasic(true)} />
-        <Cell icon="key-outline" label="Account" chevron />
-        <Cell icon="globe-outline" label="Languages" chevron />
+        <Cell icon="key-outline" label="Account" chevron onPress={() => setPage('account')} />
+        <Cell icon="globe-outline" label="Languages" chevron onPress={() => setPage('languages')} />
       </Group>
       <Group>
         <Cell
@@ -122,7 +132,7 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
           chevron
           onPress={() => setShowAppearance(true)}
         />
-        <Cell icon="notifications-outline" label="Notifications" chevron />
+        <Cell icon="notifications-outline" label="Notifications" chevron onPress={() => setPage('notifications')} />
         <Cell
           icon="ban-outline"
           label="Blocked"
@@ -130,7 +140,7 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
           chevron
           onPress={() => setShowBlocked(true)}
         />
-        <Cell icon="mail-outline" label="Feedback" chevron />
+        <Cell icon="mail-outline" label="Feedback" chevron onPress={() => setPage('feedback')} />
       </Group>
       <Group>
         <Cell label="Log Out" destructive onPress={logOut} />
