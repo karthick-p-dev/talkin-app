@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
-import { DISCOVER_PAGE_SIZE, discoverPeople, openChatWith, Person } from '../../api/people';
+import { DISCOVER_PAGE_SIZE, discoverPeople, newDiscoverSeed, openChatWith, Person } from '../../api/people';
 import { countryName } from '../../data/countries';
 import { usePresence } from '../../realtime/presence';
 import { useTheme } from '../../theme';
@@ -29,6 +29,8 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Pro
   const [failed, setFailed] = useState(false);
   const [more, setMore] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [seed, setSeed] = useState(newDiscoverSeed);
+  const [refreshing, setRefreshing] = useState(false);
   const next = useRef(0);
   const busy = useRef(false);
   const run = useRef(0);
@@ -40,11 +42,12 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Pro
   useEffect(() => () => onFullScreen?.(false), [onFullScreen]);
 
   const fetchPage = useCallback(
-    (f: HomeFilters, n: number, id: number) => {
+    (f: HomeFilters, s: number, n: number, id: number) => {
       busy.current = true;
-      discoverPeople(api, { gender: f.gender === 'all' ? undefined : f.gender, lang: f.lang, country: f.country, recentActive: f.recent }, n).then(
+      discoverPeople(api, { gender: f.gender === 'all' ? undefined : f.gender, lang: f.lang, country: f.country, recentActive: f.recent, seed: s }, n).then(
         (l) => {
           if (id !== run.current) return;
+          setRefreshing(false);
           const rows = Array.isArray(l) ? l.filter((x) => x && x.username) : [];
           setPeople((cur) => (n === 0 ? rows : [...(cur ?? []), ...rows.filter((r) => !(cur ?? []).some((c) => c.id === r.id))]));
           setMore(Array.isArray(l) && l.length >= DISCOVER_PAGE_SIZE);
@@ -53,6 +56,7 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Pro
         },
         () => {
           if (id !== run.current) return;
+          setRefreshing(false);
           setFailed(true);
           busy.current = false;
         },
@@ -67,12 +71,18 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Pro
     setFailed(false);
     setMore(false);
     next.current = 0;
-    fetchPage(applied, 0, run.current);
-  }, [applied, fetchPage]);
+    fetchPage(applied, seed, 0, run.current);
+  }, [applied, seed, fetchPage]);
 
   const loadMore = () => {
     if (!more || busy.current || people === null) return;
-    fetchPage(applied, next.current, run.current);
+    fetchPage(applied, seed, next.current, run.current);
+  };
+
+  // Pull down: a new seed gives a new mix of people, from the top.
+  const refresh = () => {
+    setRefreshing(true);
+    setSeed(newDiscoverSeed());
   };
 
   const isOnline = usePresence(api, (people ?? []).map((p) => p.id));
@@ -185,6 +195,7 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Pro
       )}
       onEndReached={loadMore}
       onEndReachedThreshold={0.5}
+      refreshControl={<RefreshControl testID="home-refresh" refreshing={refreshing} onRefresh={refresh} tintColor={colors.textMuted} colors={[colors.accent]} />}
     />
   );
 }

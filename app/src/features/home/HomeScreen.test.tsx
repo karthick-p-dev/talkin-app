@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import App from '../../../App';
 import { ApiClient } from '../../api/client';
 import { MemoryTokenStore } from '../../api/tokenStore';
@@ -24,7 +24,10 @@ async function openHome(opts: { discover?: (url: string) => unknown; discoverSta
   return fetchFn;
 }
 
-const discoverCalls = (f: jest.Mock) => f.mock.calls.map((c) => c[0] as string).filter((u) => u.includes('/api/users/discover'));
+const rawDiscoverCalls = (f: jest.Mock) => f.mock.calls.map((c) => c[0] as string).filter((u) => u.includes('/api/users/discover'));
+// The seed is random; most tests check the other params, so drop it here.
+const discoverCalls = (f: jest.Mock) => rawDiscoverCalls(f).map((u) => u.replace(/seed=\d+&/, ''));
+const seedOf = (u: string) => /seed=(\d+)/.exec(u)?.[1];
 
 test('static lists are big enough and have the pairs the design shows', () => {
   expect(LANGUAGES.length).toBeGreaterThanOrEqual(60);
@@ -143,4 +146,38 @@ test('loads 20 at a time and more on scroll', async () => {
   await waitFor(() => expect(discoverCalls(fetchFn)).toContain('http://x/api/users/discover?page=1&limit=20'));
   await fireEvent(screen.getByTestId('people-list'), 'endReached');
   expect(discoverCalls(fetchFn)).toHaveLength(2);
+});
+
+test('sends the same seed on every page and when a filter changes', async () => {
+  const fetchFn = await openHome({ discover: (u) => (u.includes('page=0') ? many(20) : many(5, 100)) });
+  expect(await screen.findByText('P10')).toBeTruthy();
+  await fireEvent(screen.getByTestId('people-list'), 'endReached');
+  await waitFor(() => expect(rawDiscoverCalls(fetchFn)).toHaveLength(2));
+  const [first, second] = rawDiscoverCalls(fetchFn);
+  expect(seedOf(first)).toBeTruthy();
+  expect(seedOf(second)).toBe(seedOf(first));
+  await fireEvent.press(screen.getByLabelText('Filters'));
+  await fireEvent.press(screen.getByText('Female'));
+  await fireEvent.press(screen.getByText('Show people'));
+  await waitFor(() => expect(rawDiscoverCalls(fetchFn).pop()).toContain('gender=female'));
+  expect(seedOf(rawDiscoverCalls(fetchFn).pop() as string)).toBe(seedOf(first));
+});
+
+test('pull to refresh gets a new mix from page 0', async () => {
+  const fetchFn = await openHome({ discover: () => many(3) });
+  expect(await screen.findByText('P10')).toBeTruthy();
+  const before = seedOf(rawDiscoverCalls(fetchFn)[0]);
+  const spy = jest.spyOn(Math, 'random').mockReturnValue(0.5);
+  try {
+    await act(async () => {
+      screen.getByTestId('people-list').props.refreshControl.props.onRefresh();
+    });
+    await waitFor(() => expect(rawDiscoverCalls(fetchFn)).toHaveLength(2));
+  } finally {
+    spy.mockRestore();
+  }
+  const after = rawDiscoverCalls(fetchFn)[1];
+  expect(after).toContain('page=0');
+  expect(seedOf(after)).not.toBe(before);
+  expect(await screen.findByText('P10')).toBeTruthy();
 });
