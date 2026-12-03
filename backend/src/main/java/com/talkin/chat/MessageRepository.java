@@ -34,6 +34,10 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
             order by m.id desc""")
     List<Message> pageLatest(@Param("c") Long c, @Param("u") Long u, Pageable page);
 
+    boolean existsByConversationIdAndSenderIdNot(Long cid, Long uid);
+
+    long countByConversationIdAndSenderId(Long cid, Long uid);
+
     long countByConversationIdAndSenderIdNot(Long cid, Long uid);
 
     long countByConversationIdAndSenderIdNotAndSentAtAfter(Long cid, Long uid, java.time.Instant since);

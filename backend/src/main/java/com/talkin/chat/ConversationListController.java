@@ -31,6 +31,12 @@ public class ConversationListController {
         return service.page(userId, hidden, limit, before, beforeId, paged);
     }
 
+    @GetMapping("/{conversationId}")
+    public ConversationListService.ConversationSummary one(
+            @RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId, @PathVariable Long conversationId) {
+        return service.get(userId, conversationId);
+    }
+
     @PostMapping("/{conversationId}/hide")
     public ResponseEntity<Void> hide(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
                                      @PathVariable Long conversationId) {
