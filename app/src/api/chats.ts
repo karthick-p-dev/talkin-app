@@ -6,6 +6,7 @@ export interface ConversationItem {
   lastMessage: { id: number; body: string; senderId: number; sentAt: string } | null;
   updatedAt: string;
   unreadCount?: number;
+  sendLimit?: { remaining: number } | null;
 }
 
 export function listConversations(api: ApiClient) {
@@ -23,6 +24,7 @@ export async function listConversationPage(api: ApiClient, cursor?: Conversation
   return Array.isArray(r) ? { items: r, nextCursor: null } : { items: r?.items ?? [], nextCursor: r?.nextCursor ?? null };
 }
 
+export const getConversation = (api: ApiClient, id: number) => api.get<ConversationItem>(`/api/conversations/${id}`);
 export const listHiddenConversations = (api: ApiClient) =>
   api.get<ConversationItem[]>('/api/conversations?hidden=true').then((l) => (Array.isArray(l) ? l : []));
 export const hideConversation = (api: ApiClient, id: number) => api.post<unknown>(`/api/conversations/${id}/hide`);
