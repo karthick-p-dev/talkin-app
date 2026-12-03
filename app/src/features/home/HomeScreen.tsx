@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
-import { discoverPeople, followUser, openChatWith, Person, unfollowUser } from '../../api/people';
+import { discoverPeople, followUser, listFollowing, openChatWith, Person, unfollowUser, UserSummary } from '../../api/people';
 import { useTheme } from '../../theme';
-import { Avatar, Button, Chip, GlassCard } from '../../ui';
+import { Avatar, Button, Chip, GlassCard, Icon } from '../../ui';
 
 interface Props {
   api: ApiClient;
   onOpenChat?: (conversationId: number, name: string, userId: number) => void;
+  onOpenProfile?: (user: UserSummary) => void;
 }
 
 const initialsOf = (p: Person) => p.avatar?.initials ?? nameOf(p).slice(0, 2).toUpperCase();
+const SEGMENTS = ['Language swap', 'Interests', 'Random'];
 const nameOf = (p: Person) => p.displayName || p.username;
 
-export function HomeScreen({ api, onOpenChat }: Props) {
+export function HomeScreen({ api, onOpenChat, onOpenProfile }: Props) {
   const { colors, spacing } = useTheme();
   const [people, setPeople] = useState<Person[] | null>(null);
   const [followed, setFollowed] = useState<Person[]>([]);
@@ -22,6 +24,7 @@ export function HomeScreen({ api, onOpenChat }: Props) {
 
   useEffect(() => {
     discoverPeople(api).then((l) => setPeople(Array.isArray(l) ? l.filter((x) => x && x.username) : []), () => setFailed(true));
+    listFollowing(api).then(setFollowed, () => {});
   }, [api]);
 
   const isFollowed = (id: number) => followed.some((p) => p.id === id);
@@ -53,18 +56,31 @@ export function HomeScreen({ api, onOpenChat }: Props) {
 
   return (
     <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: 100 }}>
-      <Text style={[styles.title, { color: colors.text, margin: spacing.md }]}>Talkin</Text>
+      <View style={[styles.bar, { margin: spacing.md }]}>
+        <Text style={[styles.title, { color: colors.text }]}>Home</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Notifications" style={[styles.bell, { backgroundColor: colors.chipBg }]}>
+          <Icon name="notifications-outline" size={18} />
+        </Pressable>
+      </View>
 
       {followed.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="stories-row" contentContainerStyle={{ paddingHorizontal: spacing.md, gap: spacing.md }}>
           {followed.map((p) => (
-            <View key={p.id} style={styles.story} testID="story">
-              <Avatar initials={initialsOf(p)} color={p.avatar?.color} size={56} storyRing />
+            <Pressable key={p.id} style={styles.story} testID="story" accessibilityRole="button" accessibilityLabel={`${nameOf(p)} story`} onPress={() => onOpenProfile?.(p)}>
+              <Avatar initials={initialsOf(p)} color={p.avatar?.color} size={52} storyRing />
               <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 11, maxWidth: 64 }}>{nameOf(p)}</Text>
-            </View>
+            </Pressable>
           ))}
         </ScrollView>
       ) : null}
+
+      <View style={[styles.seg, { backgroundColor: colors.chipBg, margin: spacing.md }]} testID="segmented">
+        {SEGMENTS.map((label, i) => (
+          <View key={label} style={[styles.segItem, i === 0 && { backgroundColor: colors.surface }]} accessibilityState={{ selected: i === 0 }}>
+            <Text style={{ color: i === 0 ? colors.text : colors.textMuted, fontSize: 12, fontWeight: '600' }}>{label}</Text>
+          </View>
+        ))}
+      </View>
 
       {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load people.</Text> : null}
       {actionError ? <Text style={{ color: colors.danger, margin: spacing.md }}>{actionError}</Text> : null}
@@ -75,13 +91,13 @@ export function HomeScreen({ api, onOpenChat }: Props) {
       {(people ?? []).map((p) => (
         <GlassCard key={p.id} style={{ margin: spacing.md, padding: spacing.md }}>
           <View testID="person-card">
-            <View style={styles.head}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Open ${nameOf(p)} profile`} onPress={() => onOpenProfile?.(p)} style={styles.head}>
               <Avatar initials={initialsOf(p)} color={p.avatar?.color} />
               <View style={styles.mid}>
-                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{nameOf(p)}</Text>
+                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{nameOf(p)}{p.age ? `, ${p.age}` : ''}</Text>
                 {p.country ? <Text style={{ color: colors.textMuted, fontSize: 11 }}>{p.country}</Text> : null}
               </View>
-            </View>
+            </Pressable>
             {p.intro ? <Text style={{ color: colors.text, fontSize: 14, marginVertical: spacing.sm }}>{p.intro}</Text> : null}
             <View style={styles.chips}>
               {p.nativeLang ? <Chip kind="speak" label={p.nativeLang} /> : null}
@@ -100,6 +116,10 @@ export function HomeScreen({ api, onOpenChat }: Props) {
 
 const styles = StyleSheet.create({
   title: { fontSize: 30, fontWeight: '700' },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  bell: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  seg: { flexDirection: 'row', borderRadius: 9, padding: 2 },
+  segItem: { flex: 1, alignItems: 'center', paddingVertical: 5, borderRadius: 7 },
   story: { alignItems: 'center', gap: 4 },
   head: { flexDirection: 'row', alignItems: 'center' },
   mid: { flex: 1, marginLeft: 12 },
