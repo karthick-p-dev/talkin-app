@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
 
-export type ChipKind = 'speak' | 'learning' | 'plain';
+export type ChipKind = 'speak' | 'learning' | 'plain' | 'on';
 
 interface Props {
   label: string;
@@ -13,6 +13,7 @@ export function Chip({ label, kind = 'plain' }: Props) {
   const palette = {
     speak: { bg: colors.speakBg, fg: colors.speakText, border: 'transparent' },
     learning: { bg: colors.learningBg, fg: colors.learningText, border: colors.learningBorder },
+    on: { bg: colors.accent, fg: colors.onAccent, border: 'transparent' },
     plain: { bg: colors.chipBg, fg: colors.text, border: 'transparent' },
   }[kind];
   return (

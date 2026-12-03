@@ -121,3 +121,23 @@ test('menu: report failure shows an error', async () => {
   await fireEvent.press(screen.getByText('Send report'));
   expect(await screen.findByText('Could not send the report. Try again.')).toBeTruthy();
 });
+
+test('rows have an inline Follow that toggles, and the opened user lands in Recent', async () => {
+  const f = await openSearch();
+  await fireEvent.changeText(screen.getByLabelText('Search people'), 'an');
+  await act(async () => {
+    jest.advanceTimersByTime(300);
+  });
+  await fireEvent.press(await screen.findByText('Follow'));
+  expect(await screen.findByText('Following')).toBeTruthy();
+  expect(hit(f, '/api/users/2/follow')[1].method).toBe('POST');
+  await fireEvent.press(screen.getByText('Following'));
+  await screen.findByText('Follow');
+  await fireEvent.press(screen.getByLabelText('Open ana'));
+  await fireEvent.press(await screen.findByLabelText('Back'));
+  await fireEvent.press(screen.getByLabelText('Cancel'));
+  expect(await screen.findByText('RECENT')).toBeTruthy();
+  expect(screen.getByText('@ana')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Remove ana'));
+  expect(screen.queryByText('RECENT')).toBeNull();
+});

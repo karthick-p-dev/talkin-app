@@ -6,6 +6,7 @@ export interface MyProfile extends Profile {
   avatar?: { initials: string; color: string };
   followersCount?: number;
   followingCount?: number;
+  interests?: string[] | null;
 }
 
 export interface BlockedUser {
@@ -15,7 +16,7 @@ export interface BlockedUser {
 }
 
 export const getMe = (api: ApiClient) => api.get<MyProfile>('/api/users/me');
-export const getBlocked = (api: ApiClient) => api.get<BlockedUser[]>('/api/users/blocked');
+export const getBlocked = (api: ApiClient) => api.get<BlockedUser[]>('/api/users/me/blocked');
 
 export function profileProgress(p: MyProfile): number {
   const done = [p.displayName, p.country, p.nativeLang, p.learningLangs?.length ? 'y' : '', p.intro].filter((v) => !!v).length;

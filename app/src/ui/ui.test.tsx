@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ReactElement } from 'react';
 import { Scheme, ThemeProvider, useTheme, darkColors, lightColors } from '../theme';
-import { Avatar, Button, Chip, GlassCard, Icon, MessageBubble, TabBar, TextField } from '.';
+import { Avatar, Button, Cell, Chip, GlassCard, Group, Icon, SearchField, MessageBubble, TabBar, TextField } from '.';
 import { Text } from 'react-native';
 
 const schemes: Scheme[] = ['light', 'dark'];
@@ -55,7 +55,25 @@ describe.each(schemes)('ui kit (%s)', (scheme) => {
     );
   });
 
-  test.each(['speak', 'learning', 'plain'] as const)('Chip %s renders', async (kind) => {
+  test('Group and Cell render rows, value, chevron and press', async () => {
+    const onPress = jest.fn();
+    await wrap(<Group><Cell label="Blocked" icon="ban-outline" value="2" chevron onPress={onPress} /><Cell label="Log Out" destructive /></Group>, scheme);
+    expect(screen.getByText('2')).toBeTruthy();
+    expect(screen.getByTestId('icon-chevron-forward')).toBeTruthy();
+    expect(screen.getByText('Log Out').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ color: colors.danger })]));
+    await fireEvent.press(screen.getByText('Blocked'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  test('SearchField types and Button shows its icon', async () => {
+    const onChange = jest.fn();
+    await wrap(<><SearchField label="Find" onChangeText={onChange} /><Button title="Go" icon="mail-outline" size="sm" /></>, scheme);
+    await fireEvent.changeText(screen.getByLabelText('Find'), 'x');
+    expect(onChange).toHaveBeenCalledWith('x');
+    expect(screen.getByTestId('icon-mail-outline')).toBeTruthy();
+  });
+
+  test.each(['speak', 'learning', 'plain', 'on'] as const)('Chip %s renders', async (kind) => {
     await wrap(<Chip label="English" kind={kind} />, scheme);
     expect(screen.getByText('English')).toBeTruthy();
     expect(screen.getByTestId(`chip-${kind}`)).toBeTruthy();

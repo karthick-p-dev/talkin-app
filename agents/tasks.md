@@ -113,10 +113,10 @@ Every app screen follows `agents/app-design.md` (look, parts, folders). Visual r
 
 Every app task below: walk each listed flow on the web build with the seeded demo data, light and dark, no console errors, screens match `design/apple.html`. Any gap = BLOCKER in the result note.
 
-28. [in-progress] Full user profile, counts, interests, blocked list (backend)
+28. [done] Full user profile, counts, interests, blocked list (backend)
     Done when: GET /api/users/{id} returns displayName, username, avatar, country, nativeLang, learningLangs, interests, intro, followersCount, followingCount, isFollowing, isBlockedByMe (404 USER_NOT_FOUND, 403 BLOCKED if they blocked the caller); GET /api/users/me adds interests, followersCount, followingCount; PUT /api/users/me saves interests (list, max 10); GET /api/users/me/blocked lists blocked users; GET /api/messages/{id}/translation with no lang uses the caller's nativeLang; all behind the JWT filter (integration tests).
 
-29. [todo] Chat screen redo (screen 5)
+29. [in-progress] Chat screen redo (screen 5)
     Done when: chat opens as a full-screen sheet with the tab bar hidden; glass header with back arrow icon, avatar, real name and "Spanish ⇄ English" line, phone icon; bubbles as in the template with the translation line (globe icon) under each message from the other person, using GET /api/messages/{id}/translation?lang=<my nativeLang>; composer pinned at the bottom with plus icon, rounded field and round send-arrow button, never under the tab bar; empty chat shows "Say hi to <name>"; new message scrolls to the bottom.
     Flows: Chats -> tap Maria -> header says Maria García, 5 messages, translation lines -> type "Hola" -> send -> bubble appears at bottom -> back arrow -> Chats list. Home -> Say Hi on Sofía -> header says Sofía Ruiz -> empty state -> send works.
     Depends: 28
