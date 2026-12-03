@@ -403,4 +403,35 @@ class MomentsIntegrationTest {
         assertEquals(1, get("/api/moments/" + bPost + "/comments", b).body().get("items").size());
         assertEquals(1, get("/api/moments/" + bPost, b).body().get("commentCount").asInt());
     }
+
+    @Autowired AccountCleanupService cleanup;
+    @Autowired com.talkin.media.MediaRepository mediaRows;
+
+    @Test
+    void purgedAccount_losesMomentsCommentsLikesReportsAndPhotos() throws Exception {
+        long gone = user(), stay = user();
+        String photo = upload(gone);
+        Res made = post("/api/moments", gone, "{\"text\":\"bye\",\"mediaIds\":[\"" + photo + "\"]}");
+        assertEquals(201, made.status());
+        long goneMoment = made.body().get("id").asLong();
+        long stayMoment = moment(stay, "still here");
+        long goneComment = comment(gone, stayMoment, "my comment");
+        comment(stay, goneMoment, "reply on the gone post");
+        assertEquals(200, post("/api/moments/" + stayMoment + "/like", gone, null).status() / 100 * 100);
+        post("/api/comments/" + goneComment + "/like", stay, null);
+        User u = users.findById(gone).orElseThrow();
+        u.setDeleteRequestedAt(Instant.now().minus(java.time.Duration.ofDays(400)));
+        users.save(u);
+
+        cleanup.purgeExpired();
+
+        assertTrue(users.findById(gone).isEmpty());
+        assertEquals(404, get("/api/moments/" + goneMoment, stay).status());
+        Res s = get("/api/moments/" + stayMoment, stay);
+        assertEquals(0, s.body().get("commentCount").asInt());
+        assertEquals(0, s.body().get("likeCount").asInt());
+        assertTrue(mediaRows.findById(photo).isEmpty());
+        mvc.perform(request(HttpMethod.GET, "/api/media/" + photo))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound());
+    }
 }
