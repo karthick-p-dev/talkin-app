@@ -191,7 +191,7 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Pro
       keyExtractor={(p) => String(p.id)}
       ListHeaderComponent={header}
       renderItem={({ item }) => (
-        <PersonCard person={item} online={item.online === true || isOnline(item.id)} onOpenProfile={() => onOpenProfile?.(item.id)} onHi={() => sayHi(item)} />
+        <PersonCard api={api} person={item} online={item.online === true || isOnline(item.id)} onOpenProfile={() => onOpenProfile?.(item.id)} onHi={() => sayHi(item)} />
       )}
       onEndReached={loadMore}
       onEndReachedThreshold={0.5}

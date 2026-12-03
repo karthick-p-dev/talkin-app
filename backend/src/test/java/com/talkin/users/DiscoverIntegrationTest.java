@@ -33,6 +33,7 @@ class DiscoverIntegrationTest {
     @Autowired BlockRepository blocks;
     @Autowired FollowRepository follows;
     @Autowired ObjectMapper json;
+    @Autowired com.talkin.moments.MomentRepository momentRepo;
 
     private String bearer(long id) { return "Bearer " + jwt.generate(id); }
 
@@ -205,5 +206,45 @@ class DiscoverIntegrationTest {
     @Test
     void requiresToken() throws Exception {
         mvc.perform(get("/api/users/discover")).andExpect(status().isUnauthorized());
+    }
+
+    private JsonNode card(long viewer, long person) throws Exception {
+        String body = mvc.perform(get("/api/users/discover").header("Authorization", bearer(viewer)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        for (JsonNode n : json.readTree(body)) if (n.get("id").asLong() == person) return n;
+        throw new AssertionError("person not in discover");
+    }
+
+    private void moment(long author, String media, long minutesAgo) {
+        momentRepo.save(new com.talkin.moments.Moment(author, "t", media, "en", Instant.now().minus(Duration.ofMinutes(minutesAgo))));
+    }
+
+    @Test
+    void coverPhotos_areNewestThree_withTotal_andEmptyWithoutPhotos() throws Exception {
+        long me = user("me", "en", "es");
+        long a = user("aa", "es", "en");
+        long b = user("bb", "es", "en");
+        moment(a, "m1,m2", 30);
+        moment(a, null, 20);
+        moment(a, "m3,m4", 10);
+        JsonNode ca = card(me, a);
+        assertThat(ca.get("coverPhotos")).hasSize(3);
+        assertThat(ca.get("coverPhotos").get(0).asText()).isEqualTo("/api/media/m3");
+        assertThat(ca.get("coverPhotos").get(2).asText()).isEqualTo("/api/media/m1");
+        assertThat(ca.get("coverPhotoTotal").asInt()).isEqualTo(4);
+        JsonNode cb = card(me, b);
+        assertThat(cb.get("coverPhotos")).isEmpty();
+        assertThat(cb.get("coverPhotoTotal").asInt()).isZero();
+    }
+
+    @Test
+    void coverPhotos_skipDeletedMoments() throws Exception {
+        long me = user("me", "en", "es");
+        long a = user("aa", "es", "en");
+        moment(a, "m1", 30);
+        com.talkin.moments.Moment gone = new com.talkin.moments.Moment(a, "t", "m2", "en", Instant.now());
+        gone.setDeletedAt(Instant.now());
+        momentRepo.save(gone);
+        assertThat(card(me, a).get("coverPhotos")).hasSize(1);
     }
 }
