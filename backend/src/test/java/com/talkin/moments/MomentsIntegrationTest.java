@@ -347,6 +347,10 @@ class MomentsIntegrationTest {
         long mf1 = moment(f, "f1"), ms = moment(s, "s"), mf2 = moment(f, "f2");
 
         assertEquals(List.of(mf2, mf1), ids(get("/api/moments?tab=following", me).body().get("items")));
+        // my own moments show in Following too
+        long own = moment(me, "own");
+        assertEquals(List.of(own, mf2, mf1), ids(get("/api/moments?tab=following", me).body().get("items")));
+        call(HttpMethod.DELETE, "/api/moments/" + own, me, null);
         assertEquals(List.of(ms), ids(get("/api/moments?tab=lang", me).body().get("items")));
         assertEquals(400, get("/api/moments?tab=nope", me).status());
         assertEquals(0, get("/api/moments?tab=lang", user()).body().get("items").size());

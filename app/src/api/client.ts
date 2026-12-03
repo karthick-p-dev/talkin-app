@@ -30,6 +30,9 @@ export class ApiClient {
     return data as T;
   }
 
+  url(path: string): string {
+    return /^https?:/.test(path) ? path : this.baseUrl + path;
+  }
   async accessToken(): Promise<string | null> {
     return (await this.store.get())?.accessToken ?? null;
   }
@@ -37,6 +40,31 @@ export class ApiClient {
     if (/^https?:/.test(this.baseUrl)) return this.baseUrl.replace(/^http/, 'ws') + '/ws';
     const loc = (globalThis as { location?: { protocol: string; host: string } }).location;
     return loc ? `${loc.protocol === 'https:' ? 'wss' : 'ws'}://${loc.host}${this.baseUrl}/ws` : this.baseUrl + '/ws';
+  }
+
+  // XMLHttpRequest, not fetch, because only it reports upload progress.
+  async upload<T>(path: string, form: FormData, onProgress?: (fraction: number) => void): Promise<T> {
+    const token = await this.accessToken();
+    return new Promise<T>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', this.baseUrl + path);
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable && e.total > 0) onProgress?.(e.loaded / e.total);
+      };
+      xhr.onerror = () => reject(new ApiError(0, null));
+      xhr.onload = () => {
+        let data: unknown;
+        try {
+          data = xhr.responseText ? JSON.parse(xhr.responseText) : undefined;
+        } catch {
+          data = xhr.responseText;
+        }
+        if (xhr.status >= 200 && xhr.status < 300) resolve(data as T);
+        else reject(new ApiError(xhr.status, data));
+      };
+      xhr.send(form);
+    });
   }
 
   get<T>(path: string) {
