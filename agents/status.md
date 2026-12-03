@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-02 16:37 UTC
+Last updated: 2026-12-03 00:16 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -30,23 +30,28 @@ Health: ✅
 | 20 | ✅ done | Main tabs and chats list |  |
 | 25 | ✅ done | Home screen: stories row and people cards |  |
 | 21 | ✅ done | Chat screen with send and per-message translate |  |
-| 22 | 🔄 running | Search, other profile, follow, block and report | task-22-search-other-profile-follow |
-| 26 | 🔄 running | Me and settings screens | task-26-me-and-settings-screens |
-| 27 | 🔍 review | Start a chat and list who I follow (backend) | task-27-start-a-chat-and |
+| 22 | ✅ done | Search, other profile, follow, block and report |  |
+| 26 | ✅ done | Me and settings screens |  |
+| 27 | ✅ done | Start a chat and list who I follow (backend) |  |
+| 28 | 🔄 running | Full user profile, counts, interests, blocked list (backend) | task-28-full-user-profile-counts |
+| 29 | ⏳ todo | Chat screen redo (screen 5) |  |
+| 30 | ⏳ todo | Home redo (screen 3): open profile, Say Hi opens chat drawer |  |
+| 31 | ⏳ todo | Other user profile redo (screen 6) |  |
+| 32 | ⏳ todo | Restyle Chats, Search, Me, Settings, Sign in and setup to the template |  |
 
 ## Last run
 
-Started task 26 (Me and settings screens) on `task-26-me-and-settings-screens` in /home/bkarpand/talkin-worktrees/task-26.
+Started task 28 (Full user profile, counts, interests, blocked list (backend)) on `task-28-full-user-profile-counts` in /home/bkarpand/talkin-worktrees/task-28.
 
 ## Last 7 runs
 
+  2026-12-02  ✅ success     task-26  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-22  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-27  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-21  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-25  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-20  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-19  tests: 0✅ 0❌
-  2026-12-02  ✅ success     task-18  tests: 0✅ 0❌
 
 ## Health check
 

@@ -28,5 +28,5 @@ export const listMessages = (api: ApiClient, conversationId: number) =>
   api.get<ChatMessage[]>(`/api/conversations/${conversationId}/messages`);
 export const sendMessage = (api: ApiClient, conversationId: number, body: string) =>
   api.post<ChatMessage>(`/api/conversations/${conversationId}/messages`, { body });
-export const getTranslation = (api: ApiClient, messageId: number) =>
-  api.get<MessageTranslation>(`/api/messages/${messageId}/translation`);
+export const getTranslation = (api: ApiClient, messageId: number, lang?: string | null) =>
+  api.get<MessageTranslation>(`/api/messages/${messageId}/translation${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`);
