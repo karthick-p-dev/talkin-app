@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 14:20 UTC
+Last updated: 2026-12-03 14:41 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -56,21 +56,23 @@ Health: ✅
 | 50 | ✅ done | Chat v2 backend: WebSocket (STOMP) push |  |
 | 51 | ✅ done | Chat v2 app: reply, edit, delete, ticks, typing, presence |  |
 | 53 | ✅ done | Backend: bulk presence, hide chats, paged chat list |  |
-| 54 | 🔄 running | App: online dot everywhere, flag on avatar, hide chats, paged Chats list | task-54-app-online-dot-everywhere |
+| 54 | 🔍 review | App: online dot everywhere, flag on avatar, hide chats, paged Chats list | task-54-app-online-dot-everywhere |
+| 55 | 🔄 running | Backend: 5-message limit until the other person replies | task-55-backend-5-message-limit |
+| 56 | ⏳ todo | App: show the stranger limit in the chat |  |
 
 ## Last run
 
-Started task 54 (App: online dot everywhere, flag on avatar, hide chats, paged Chats list) on `task-54-app-online-dot-everywhere` in /home/bkarpand/talkin-worktrees/task-54.
+Started task 55 (Backend: 5-message limit until the other person replies) on `task-55-backend-5-message-limit` in /home/bkarpand/talkin-worktrees/task-55.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-54  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-53  tests: 0✅ 0❌
   2026-12-03  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-03  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-51  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-50  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-49  tests: 0✅ 0❌
-  2026-12-03  ⬜ empty       —  tests: 0✅ 0❌
 
 ## Health check
 
