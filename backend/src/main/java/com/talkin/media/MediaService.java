@@ -87,11 +87,32 @@ public class MediaService {
         };
     }
 
+    /** Larger than this is refused before decoding: a tiny file can claim huge dimensions and exhaust memory. */
+    static final long MAX_PIXELS = 100_000_000L;
+
     private BufferedImage decode(byte[] data) {
-        try {
-            BufferedImage img = ImageIO.read(new ByteArrayInputStream(data));
-            if (img == null || img.getWidth() < 1 || img.getHeight() < 1) throw undecodable();
-            return img;
+        try (javax.imageio.stream.ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+            if (in == null) throw undecodable();
+            java.util.Iterator<javax.imageio.ImageReader> readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) throw undecodable();
+            javax.imageio.ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                int w = reader.getWidth(0), h = reader.getHeight(0);
+                if (w < 1 || h < 1) throw undecodable();
+                if ((long) w * h > MAX_PIXELS) {
+                    throw new MediaException(HttpStatus.BAD_REQUEST, "IMAGE_TOO_BIG", "The image has too many pixels");
+                }
+                // Read big photos at reduced size so a 48 MP phone photo does not need ~200 MB of memory.
+                javax.imageio.ImageReadParam param = reader.getDefaultReadParam();
+                int step = Math.max(1, Math.max(w, h) / (MAX_SIDE * 2));
+                if (step > 1) param.setSourceSubsampling(step, step, 0, 0);
+                BufferedImage img = reader.read(0, param);
+                if (img == null || img.getWidth() < 1 || img.getHeight() < 1) throw undecodable();
+                return img;
+            } finally {
+                reader.dispose();
+            }
         } catch (IOException | RuntimeException e) {
             if (e instanceof MediaException me) throw me;
             throw undecodable();

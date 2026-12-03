@@ -132,6 +132,24 @@ class MediaIntegrationTest {
     }
 
     @Test
+    void tinyPngClaimingHugeSize_isRefusedBeforeDecoding() throws Exception {
+        long u = user("mbomb");
+        byte[] png = image("png", 4, 4);
+        // IHDR width and height sit at bytes 16..23; claim 20000 x 20000 (400 MP)
+        java.nio.ByteBuffer.wrap(png, 16, 8).putInt(20000).putInt(20000);
+        MvcResult r = upload(u, "bomb.png", png, 400);
+        assertTrue(r.getResponse().getContentAsString().contains("IMAGE_TOO_BIG"));
+    }
+
+    @Test
+    void largePhoto_isReadSmall_andComesOutAtMost2048() throws Exception {
+        long u = user("mlarge");
+        MvcResult r = upload(u, "big.jpg", image("jpg", 6000, 4000), 201);
+        String body = r.getResponse().getContentAsString();
+        assertTrue(body.contains("\"width\":2048"), body);
+    }
+
+    @Test
     void tooBig_is413() throws Exception {
         long u = user("mbg");
         byte[] big = new byte[9 * 1024 * 1024];
