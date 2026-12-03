@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { discoverPeople, followUser, listFollowing, openChatWith, Person, unfollowUser } from '../../api/people';
 import { useTheme } from '../../theme';
-import { Avatar, Button, Chip, Flag, GlassCard, Icon } from '../../ui';
+import { Avatar, Button, Chip, Flag, GenderAgeBadge, GlassCard, Icon } from '../../ui';
 
 interface Props {
   api: ApiClient;
@@ -94,7 +94,10 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile }: Props) {
             <Pressable accessibilityRole="button" accessibilityLabel={`Open ${nameOf(p)} profile`} onPress={() => onOpenProfile?.(p.id)} style={styles.head}>
               <Avatar initials={initialsOf(p)} color={p.avatar?.color} />
               <View style={styles.mid}>
-                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{nameOf(p)}{p.age ? `, ${p.age}` : ''}</Text>
+                <View style={styles.nameLine}>
+                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{nameOf(p)}</Text>
+                  <GenderAgeBadge gender={p.gender} age={p.age} />
+                </View>
                 <Flag country={p.country} style={{ color: colors.textMuted, fontSize: 11 }} />
               </View>
             </Pressable>
@@ -122,6 +125,7 @@ const styles = StyleSheet.create({
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 5, borderRadius: 7 },
   story: { alignItems: 'center', gap: 4 },
   head: { flexDirection: 'row', alignItems: 'center' },
+  nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   mid: { flex: 1, marginLeft: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   actions: { flexDirection: 'row', gap: 8 },

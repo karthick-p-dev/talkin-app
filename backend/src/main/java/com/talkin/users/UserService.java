@@ -35,7 +35,8 @@ public class UserService {
         String prefix = q.trim();
         if (prefix.isEmpty()) return java.util.List.of();
         return userRepo.findTop20ByUsernameStartingWithIgnoreCaseAndHibernatedAtIsNullAndDeleteRequestedAtIsNullOrderByUsernameAsc(prefix).stream()
-                .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getDisplayName()))
+                .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getDisplayName(),
+                        u.getGender(), ProfileService.ageOf(u.getBirthYear())))
                 .toList();
     }
 }

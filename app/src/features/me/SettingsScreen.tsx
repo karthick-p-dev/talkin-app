@@ -4,6 +4,7 @@ import { ApiClient } from '../../api/client';
 import { TokenStore } from '../../api/tokenStore';
 import { Appearance, useAppearance, useTheme } from '../../theme';
 import { Avatar, Cell, Group, Icon } from '../../ui';
+import { BasicInfoScreen } from './BasicInfoScreen';
 import { BlockedUser, getBlocked } from './meApi';
 
 interface Props {
@@ -19,6 +20,7 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
   const [blockedFailed, setBlockedFailed] = useState(false);
   const [showBlocked, setShowBlocked] = useState(false);
   const [showAppearance, setShowAppearance] = useState(false);
+  const [showBasic, setShowBasic] = useState(false);
   const { mode, setMode } = useAppearance();
   const [error, setError] = useState<string | null>(null);
 
@@ -47,6 +49,8 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
       <View style={styles.side} />
     </View>
   );
+
+  if (showBasic) return <BasicInfoScreen api={api} onBack={() => setShowBasic(false)} />;
 
   if (showAppearance) {
     const options: { key: Appearance; label: string }[] = [
@@ -106,7 +110,7 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
     <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 100, gap: spacing.lg }}>
       {header('Settings', onBack)}
       <Group>
-        <Cell icon="person-outline" label="Basic information" chevron />
+        <Cell icon="person-outline" label="Basic information" chevron onPress={() => setShowBasic(true)} />
         <Cell icon="key-outline" label="Account" chevron />
         <Cell icon="globe-outline" label="Languages" chevron />
       </Group>

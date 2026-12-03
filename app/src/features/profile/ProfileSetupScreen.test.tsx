@@ -37,7 +37,15 @@ test('two steps, then Finish calls PUT /api/users/me', async () => {
   await signedIn(store);
   await render(<App store={store} api={api} />);
   await fireEvent.changeText(await screen.findByLabelText('Display name'), 'Asha');
-  await fireEvent.changeText(screen.getByLabelText('Country'), 'IN');
+  await fireEvent.press(screen.getByLabelText('Gender'));
+  await fireEvent.press(screen.getByLabelText('Female'));
+  await fireEvent.press(screen.getByLabelText('Birth year'));
+  await fireEvent.press(screen.getByLabelText('1998'));
+  await fireEvent.press(screen.getByLabelText('Country'));
+  await fireEvent.changeText(screen.getByLabelText('Search Country'), 'ind');
+  expect(screen.queryByLabelText('France')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('India'));
+  expect(screen.getByText('🇮🇳 India')).toBeTruthy();
   await fireEvent.press(screen.getByText('Continue'));
   expect(await screen.findByText('Languages')).toBeTruthy();
   expect(screen.getByText('Done').parent).toBeTruthy();
@@ -52,6 +60,8 @@ test('two steps, then Finish calls PUT /api/users/me', async () => {
   expect(JSON.parse(put[1].body)).toEqual({
     displayName: 'Asha',
     country: 'IN',
+    gender: 'female',
+    birthYear: 1998,
     nativeLang: 'ta',
     learningLangs: ['en'],
     interests: ['Music'],
@@ -68,4 +78,27 @@ test('shows an error and stays when saving fails', async () => {
   await fireEvent.press(screen.getAllByLabelText('Tamil')[0]);
   await fireEvent.press(screen.getByText('Done'));
   expect(await screen.findByText(/Could not save/)).toBeTruthy();
+});
+
+test('step 1 shows username read-only and the detected place', async () => {
+  const { store, api } = setup({ nativeLang: null, username: 'asha_k', detectedCountry: 'IN', detectedRegion: 'Tamil Nadu' });
+  await signedIn(store);
+  await render(<App store={store} api={api} />);
+  expect(await screen.findByText('@asha_k')).toBeTruthy();
+  expect(screen.getByText('Detected: Tamil Nadu, India')).toBeTruthy();
+});
+
+test('Prefer not to say sends no gender', async () => {
+  const { fetchFn, store, api } = setup({ nativeLang: null });
+  await signedIn(store);
+  await render(<App store={store} api={api} />);
+  await fireEvent.changeText(await screen.findByLabelText('Display name'), 'Asha');
+  await fireEvent.press(screen.getByLabelText('Gender'));
+  await fireEvent.press(screen.getByLabelText('Prefer not to say'));
+  expect(screen.getByText('Prefer not to say')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Continue'));
+  await fireEvent.press(screen.getAllByLabelText('Tamil')[0]);
+  await fireEvent.press(screen.getByText('Done'));
+  await waitFor(() => expect(fetchFn.mock.calls.some((c) => c[1].method === 'PUT')).toBe(true));
+  expect(JSON.parse(fetchFn.mock.calls.find((c) => c[1].method === 'PUT')[1].body).gender).toBeUndefined();
 });

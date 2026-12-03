@@ -93,6 +93,7 @@ public class LikeVisitService {
     }
 
     private TimedUser row(User u, Instant at) {
-        return new TimedUser(u.getId(), u.getUsername(), u.getDisplayName(), avatars.avatarFor(u), u.getCountry(), at);
+        return new TimedUser(u.getId(), u.getUsername(), u.getDisplayName(), avatars.avatarFor(u), u.getCountry(), at,
+                u.getGender(), ProfileService.ageOf(u.getBirthYear()));
     }
 }

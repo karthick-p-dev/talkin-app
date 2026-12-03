@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 05:30 UTC
+Last updated: 2026-12-03 05:37 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -40,32 +40,32 @@ Health: ✅
 | 32 | ✅ done | Restyle Chats, Search, Me, Settings, Sign in and setup to the template |  |
 | 33 | ✅ done | Reviews and follower lists (backend) |  |
 | 35 | ✅ done | Appearance setting and smarter profile banner (app) |  |
-| 36 | 🔍 review | Web build ready for everyone (app tooling) | task-36-web-build-ready-for |
-| 37 | 🔍 review | Age, gender and chat-list facts (backend) | task-37-age-gender-and-chat |
-| 38 | 🔄 running | Translate intro and daily translation limit (backend) | task-38-translate-intro-and-daily |
-| 39 | ⏳ todo | Report reasons and flags (app) |  |
+| 36 | ✅ done | Web build ready for everyone (app tooling) |  |
+| 37 | ✅ done | Age, gender and chat-list facts (backend) |  |
+| 38 | 🔍 review | Translate intro and daily translation limit (backend) | task-38-translate-intro-and-daily |
+| 39 | 🔄 running | Report reasons and flags (app) | task-39-report-reasons-and-flags |
 | 40 | ⏳ todo | Setup, Basic information, gender and age badge (app) |  |
 | 41 | ⏳ todo | Chats list: unread badge, flags, read on open (app) |  |
 | 42 | ⏳ todo | Chat polish: date lines, new messages arrive, reactions (app + small backend) |  |
 | 43 | ⏳ todo | Settings: Account, Languages, Notifications, Feedback (app) |  |
 | 44 | ⏳ todo | Translate button on About (app) |  |
 | 46 | ✅ done | Likes, visitors, hide review (backend) |  |
-| 47 | 🔍 review | Likes, visitors and review control (app) | task-47-likes-visitors-and-review |
-| 48 | 🔄 running | Edit-once fields, hibernate, delete, language settings (backend) | task-48-edit-once-fields-hibernate |
+| 47 | ✅ done | Likes, visitors and review control (app) |  |
+| 48 | 🔍 review | Edit-once fields, hibernate, delete, language settings (backend) | task-48-edit-once-fields-hibernate |
 
 ## Last run
 
-Started task 38 (Translate intro and daily translation limit (backend)) on `task-38-translate-intro-and-daily` in /home/bkarpand/talkin-worktrees/task-38.
+Nothing to start: task 40 waits for 48 to be merged; task 41 waits for 39 to be merged; task 42 waits for 41 to be merged; task 43 waits for 40, 48 to be merged; task 44 waits for 38, 43 to be merged.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-39  tests: 0✅ 0❌
+  2026-12-03  ✅ success     task-38  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-48  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-47  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-37  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-46  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-36  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-31  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-35  tests: 0✅ 0❌
 
 ## Health check
 
