@@ -63,8 +63,18 @@ public class UserController {
     }
 
     @GetMapping("/discover")
-    public List<DiscoverResponse> discover(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId) {
-        return discover.discover(userId);
+    public List<DiscoverResponse> discover(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
+                                           @RequestParam(required = false) String gender,
+                                           @RequestParam(required = false) String lang,
+                                           @RequestParam(required = false) String country,
+                                           @RequestParam(defaultValue = "false") boolean recentActive,
+                                           @RequestParam(defaultValue = "0") int page,
+                                           @RequestParam(defaultValue = "20") int limit) {
+        try {
+            return discover.discover(userId, new DiscoverService.Filter(gender, lang, country, recentActive, page, limit));
+        } catch (IllegalArgumentException e) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, e.getMessage());
+        }
     }
 
     @GetMapping("/me/following")
