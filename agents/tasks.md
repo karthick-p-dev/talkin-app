@@ -121,7 +121,7 @@ Every app task below: walk each listed flow on the web build with the seeded dem
     Flows: Chats -> tap Maria -> header says Maria García, 5 messages, translation lines -> type "Hola" -> send -> bubble appears at bottom -> back arrow -> Chats list. Home -> Say Hi on Sofía -> header says Sofía Ruiz -> empty state -> send works.
     Depends: 28
 
-30. [in-progress] Home redo (screen 3): open profile, Say Hi opens chat drawer
+30. [done] Home redo (screen 3): open profile, Say Hi opens chat drawer
     Done when: Home matches screen 3: large "Home" title, bell icon, stories row (rings), segmented control (Language swap / Interests / Random, only Language swap active in MVP), glass people cards with country, age if known, speak/learning chips and intro; tapping a card or a story opens that person's profile (task 31 screen); Say Hi opens the chat sheet from task 29 over Home and closing it returns to Home; Follow toggles to Following.
     Flows: Home -> tap Luna card -> Luna profile -> back -> Home. Home -> tap Maria story -> Maria profile. Home -> Say Hi on Kenji -> chat sheet with Kenji -> close -> Home. Home -> Follow on Sofía -> button shows Following.
     Depends: 29
@@ -131,12 +131,12 @@ Every app task below: walk each listed flow on the web build with the seeded dem
     Flows: Search "lu" -> tap Luna -> full profile with flag, languages, interests, intro card, counts, reviews -> Follow -> Followers +1 -> tap Followers -> list shows Karthick -> tap Karthick -> Me. Maria profile -> Write a review -> 5 stars "Great teacher" -> Submit -> review shows at top, average updates. Chats -> tap Kenji avatar -> Kenji profile sheet. Chat with Maria -> tap header name -> Maria profile. Profile -> more -> Report -> reason -> Submit -> "Reported". Profile -> more -> Block -> confirm -> Say Hi hidden.
     Depends: 30, 33
 
-32. [review] Restyle Chats, Search, Me, Settings, Sign in and setup to the template
+32. [done] Restyle Chats, Search, Me, Settings, Sign in and setup to the template
     Done when: Chats (screen 4: large title, search field, rows with avatar, flag, last message, time, unread badge), Search (screen 8: recent chips, rows with inline Follow), Me (screen 7: avatar, profile progress bar, real counts, chips), Settings (screen 9: inset grouped rows with icons, Blocked list from GET /api/users/me/blocked, red Log Out), Sign in (screen 0) and setup (screens 1, 2 with interests saved) all match the template in light and dark; all icons through ui/Icon.
     Flows: Sign in with email -> Home. Me -> real counts -> gear -> Settings -> Blocked -> list -> back -> Log Out -> Sign in screen. New user signup -> setup step 1 -> step 2 with interests -> Done -> Home; Me shows the interests.
     Depends: 28
 
-33. [priority] Reviews and follower lists (backend)
+33. [in-progress] Reviews and follower lists (backend)
     Done when: Review entity (reviewer, reviewee, stars 1-5, text max 300, createdAt, updatedAt; one per reviewer and reviewee); PUT /api/users/{id}/review creates or updates my review (400 for myself, 403 BLOCKED either way, 403 NOT_ALLOWED unless the two users have exchanged at least one message in a conversation); DELETE /api/users/{id}/review removes mine; GET /api/users/{id}/reviews?page=0&size=20 returns newest first with reviewer id, name, avatar; GET /api/users/{id} adds reviewCount, averageStars (one decimal, null when none), canReview, myReview; GET /api/users/{id}/followers and /following return users (id, username, displayName, avatar, country), newest first, paged; /api/users/me/... the same for me; all behind the JWT filter (integration tests).
 
 35. [todo] Appearance setting and smarter profile banner (app)

@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 01:23 UTC
+Last updated: 2026-12-03 01:43 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -35,23 +35,25 @@ Health: ✅
 | 27 | ✅ done | Start a chat and list who I follow (backend) |  |
 | 28 | ✅ done | Full user profile, counts, interests, blocked list (backend) |  |
 | 29 | ✅ done | Chat screen redo (screen 5) |  |
-| 30 | 🔄 running | Home redo (screen 3): open profile, Say Hi opens chat drawer | task-30-home-redo-open-profile |
-| 31 | ⏳ todo | Other user profile redo (screen 6) |  |
-| 32 | 🔍 review | Restyle Chats, Search, Me, Settings, Sign in and setup to the template | task-32-restyle-chats-search-me |
+| 30 | ✅ done | Home redo (screen 3): open profile, Say Hi opens chat drawer |  |
+| 31 | ⏳ todo | Other user profile redo (screen 6), follower lists, reviews, tap-any-user |  |
+| 32 | ✅ done | Restyle Chats, Search, Me, Settings, Sign in and setup to the template |  |
+| 33 | 🔄 running | Reviews and follower lists (backend) | task-33-reviews-and-follower-lists |
+| 35 | ⏳ todo | Appearance setting and smarter profile banner (app) |  |
 
 ## Last run
 
-Started task 30 (Home redo (screen 3): open profile, Say Hi opens chat drawer) on `task-30-home-redo-open-profile` in /home/bkarpand/talkin-worktrees/task-30.
+Started task 33 (Reviews and follower lists (backend)) on `task-33-reviews-and-follower-lists` in /home/bkarpand/talkin-worktrees/task-33.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-30  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-32  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-29  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-28  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-26  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-22  tests: 0✅ 0❌
   2026-12-02  ✅ success     task-27  tests: 0✅ 0❌
-  2026-12-02  ✅ success     task-21  tests: 0✅ 0❌
 
 ## Health check
 
