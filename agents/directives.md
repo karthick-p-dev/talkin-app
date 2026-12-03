@@ -30,6 +30,14 @@
 - Never commit anything from design/ (wireframes, screenshots).
 - Never commit tracker-task-*.md files (mid-run trackers are temp artifacts).
 
+## Frontend tasks: walk every flow before done (Karthick, 2026-12-02)
+
+- An app task is not done when tests pass. It is done when every flow it touches has been walked in a real browser.
+- Each app task's "Done when" lists its flows as taps: start screen -> tap -> expected screen.
+- Walk each flow on the web build (`npx expo export --platform web`), check the browser console for errors, and screenshot every screen, light and dark.
+- Compare each screenshot with `design/apple.html`. Any missing part from the template is a gap: fix it, or report it as a blocker, never as a side note.
+- Kiro walks the same flows again before telling Karthick a task is ready, and shows him the screenshots.
+
 ## When a task finishes
 
 1. Run `mvn -B verify` — must pass. All old tests must still pass.
