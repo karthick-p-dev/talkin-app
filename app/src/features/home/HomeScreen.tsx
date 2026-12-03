@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
-import { discoverPeople, followUser, openChatWith, Person, unfollowUser, UserSummary } from '../../api/people';
+import { discoverPeople, followUser, listFollowing, openChatWith, Person, unfollowUser, UserSummary } from '../../api/people';
 import { useTheme } from '../../theme';
 import { Avatar, Button, Chip, GlassCard, Icon } from '../../ui';
 
@@ -24,6 +24,7 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile }: Props) {
 
   useEffect(() => {
     discoverPeople(api).then((l) => setPeople(Array.isArray(l) ? l.filter((x) => x && x.username) : []), () => setFailed(true));
+    listFollowing(api).then(setFollowed, () => {});
   }, [api]);
 
   const isFollowed = (id: number) => followed.some((p) => p.id === id);
@@ -62,9 +63,9 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile }: Props) {
         </Pressable>
       </View>
 
-      {people && people.length > 0 ? (
+      {followed.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="stories-row" contentContainerStyle={{ paddingHorizontal: spacing.md, gap: spacing.md }}>
-          {people.map((p) => (
+          {followed.map((p) => (
             <Pressable key={p.id} style={styles.story} testID="story" accessibilityRole="button" accessibilityLabel={`${nameOf(p)} story`} onPress={() => onOpenProfile?.(p)}>
               <Avatar initials={initialsOf(p)} color={p.avatar?.color} size={52} storyRing />
               <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 11, maxWidth: 64 }}>{nameOf(p)}</Text>

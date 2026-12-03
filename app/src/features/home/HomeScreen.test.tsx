@@ -5,12 +5,13 @@ import { MemoryTokenStore } from '../../api/tokenStore';
 
 const ana = { id: 2, displayName: 'Ana Lima', username: 'ana', avatar: { initials: 'AL', color: '#123456' }, country: 'BR', age: 29, nativeLang: 'pt', learningLangs: ['en'], intro: 'Hello there' };
 
-async function openHome(opts: { discover?: unknown; discoverStatus?: number; postStatus?: number } = {}) {
+async function openHome(opts: { discover?: unknown; discoverStatus?: number; postStatus?: number; following?: unknown } = {}) {
   const store = new MemoryTokenStore();
   await store.set({ accessToken: 'a', refreshToken: 'r' });
   const profile = { id: 1, username: 'me', nativeLang: 'ta' };
   const fetchFn = jest.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith('/api/users/me')) return new Response(JSON.stringify(profile));
+    if (url.endsWith('/api/users/me/following')) return new Response(JSON.stringify(opts.following ?? [ana]));
     if (url.endsWith('/api/users/discover')) return new Response(JSON.stringify(opts.discover ?? [ana]), { status: opts.discoverStatus ?? 200 });
     if (init?.method === 'POST' && url.endsWith('/api/conversations')) return new Response(JSON.stringify({ id: 7 }), { status: opts.postStatus ?? 201 });
     if (url.endsWith('/follow')) return new Response(JSON.stringify({ userId: 2, following: init?.method === 'POST' }));
@@ -36,10 +37,27 @@ test('shows people cards from discover', async () => {
 });
 
 test('follow button toggles to Following', async () => {
-  const fetchFn = await openHome();
+  const fetchFn = await openHome({ following: [] });
   await fireEvent.press(await screen.findByText('Follow'));
   expect(screen.getByText('Following')).toBeTruthy();
   expect(fetchFn.mock.calls.some((c) => c[0] === 'http://x/api/users/2/follow' && c[1].method === 'POST')).toBe(true);
+  expect(screen.getAllByTestId('story')).toHaveLength(1);
+});
+
+test('stories row shows only people I follow, and their Follow button starts as Following', async () => {
+  const bo = { ...ana, id: 3, displayName: 'Bo Kim', username: 'bo' };
+  await openHome({ discover: [ana, bo], following: [ana] });
+  expect(await screen.findByText(/Bo Kim/)).toBeTruthy();
+  expect(screen.getAllByTestId('story')).toHaveLength(1);
+  expect(screen.getByLabelText('Ana Lima story')).toBeTruthy();
+  expect(screen.getAllByText('Following')).toHaveLength(1);
+  expect(screen.getAllByText('Follow')).toHaveLength(1);
+});
+
+test('no stories row when I follow nobody', async () => {
+  await openHome({ following: [] });
+  expect(await screen.findByText(/Ana Lima/)).toBeTruthy();
+  expect(screen.queryByTestId('stories-row')).toBeNull();
 });
 
 test('Say Hi creates the chat and opens it', async () => {
