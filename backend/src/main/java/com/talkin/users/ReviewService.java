@@ -36,18 +36,23 @@ public class ReviewService {
         if (!messages.existsBetween(me, id)) {
             throw new NotAllowedException("Exchange a message before reviewing");
         }
-        if (req == null || req.stars() == null || req.stars() < 1 || req.stars() > 5) {
+        // Reviews are text only (Karthick, 2026-12-03). Stars are still accepted from old clients but optional.
+        String text = req == null || req.text() == null ? "" : req.text().trim();
+        if (text.isEmpty()) {
+            throw new InvalidReviewException("text is required", "INVALID_REVIEW");
+        }
+        Integer stars = req.stars();
+        if (stars != null && (stars < 1 || stars > 5)) {
             throw new InvalidReviewException("stars must be 1 to 5", "INVALID_REVIEW");
         }
-        String text = req.text() == null || req.text().isBlank() ? null : req.text().trim();
-        if (text != null && text.length() > 300) {
+        if (text.length() > 300) {
             throw new InvalidReviewException("text too long", "INVALID_REVIEW");
         }
         Review r = reviews.findByReviewerIdAndRevieweeId(me, id).orElse(null);
         if (r == null) {
-            r = reviews.save(new Review(me, id, req.stars(), text));
+            r = reviews.save(new Review(me, id, stars, text));
         } else {
-            r.update(req.stars(), text);
+            r.update(stars, text);
         }
         return toResponse(r);
     }

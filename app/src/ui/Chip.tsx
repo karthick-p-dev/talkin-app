@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
 
-export type ChipKind = 'speak' | 'learning' | 'plain' | 'on';
+export type ChipKind = 'speak' | 'learning' | 'plain' | 'on' | 'tag';
 
 interface Props {
   label: string;
@@ -15,6 +15,8 @@ export function Chip({ label, kind = 'plain' }: Props) {
     learning: { bg: colors.learningBg, fg: colors.learningText, border: colors.learningBorder },
     on: { bg: colors.accent, fg: colors.onAccent, border: 'transparent' },
     plain: { bg: colors.chipBg, fg: colors.text, border: 'transparent' },
+    // Interest tag: sits on a grey card, so it uses the screen colour to stand out.
+    tag: { bg: colors.surface, fg: colors.text, border: colors.glassBorder },
   }[kind];
   return (
     <View

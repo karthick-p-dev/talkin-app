@@ -30,7 +30,12 @@ test('Me shows profile, counts, chips and progress', async () => {
   expect(screen.getByText('9')).toBeTruthy();
   expect(screen.getByText('Tamil')).toBeTruthy();
   expect(screen.getByText('Music')).toBeTruthy();
-  expect(screen.getByText('@me · 🇮🇳 IN')).toBeTruthy();
+  expect(screen.getByText('@me')).toBeTruthy();
+  expect(screen.getByTestId('profile-facts').props.children).toBe('🇮🇳 IN');
+  expect(screen.getByTestId('languages-card')).toBeTruthy();
+  expect(screen.getByTestId('interests-card')).toBeTruthy();
+  expect(screen.getByText('Speaks')).toBeTruthy();
+  expect(screen.getByText('Learning')).toBeTruthy();
   expect(screen.getByText('Followers')).toBeTruthy();
   expect(screen.getByTestId('chip-speak')).toBeTruthy();
   expect(screen.getAllByTestId('chip-learning')).toHaveLength(2);
