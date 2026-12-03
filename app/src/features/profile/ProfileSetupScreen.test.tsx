@@ -28,7 +28,7 @@ test('skips setup when the profile has a native language', async () => {
   const { store, api } = setup({ nativeLang: 'ta' });
   await signedIn(store);
   await render(<App store={store} api={api} />);
-  expect((await screen.findAllByText('Talkin')).length).toBeGreaterThan(0);
+  expect((await screen.findAllByText('Home')).length).toBeGreaterThan(0);
   expect(screen.queryByText('Create profile')).toBeNull();
 });
 
