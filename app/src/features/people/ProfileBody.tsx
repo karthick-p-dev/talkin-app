@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme';
 import { Avatar, Chip, GenderAgeBadge, Icon } from '../../ui';
-import { flagOf } from '../profile/flag';
+import { flagLabel } from '../../ui/Flag';
 import { LANGUAGES } from '../profile/languages';
 
 // One layout for every profile (mine and other people's), matching design/apple.html screen 6.
@@ -40,7 +40,7 @@ const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name 
 export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes, onVisitors, aboutFooter, emptyAbout }: Props) {
   const { colors, spacing, scheme } = useTheme();
   const name = p.displayName || p.username;
-  const place = [flagOf(p.country), p.country].filter(Boolean).join(' ');
+  const place = flagLabel(p.country);
   const facts = [place].filter(Boolean);
   const learning = p.learningLangs ?? [];
   const interests = p.interests ?? [];

@@ -110,17 +110,19 @@ test('menu: report sends the reason', async () => {
   const f = await openAna(await openSearch());
   await fireEvent.press(await screen.findByLabelText('More'));
   await fireEvent.press(screen.getByText('Report'));
-  await fireEvent.changeText(screen.getByLabelText('What happened?'), 'spam');
-  await fireEvent.press(screen.getByText('Submit'));
+  await fireEvent.press(screen.getByLabelText('Spam or scam'));
+  await fireEvent.changeText(screen.getByLabelText('Add details (optional)'), 'spam');
+  await fireEvent.press(screen.getByText('Submit Report'));
   expect(await screen.findByText('Reported')).toBeTruthy();
-  expect(JSON.parse(hit(f, '/api/users/2/report')[1].body)).toEqual({ reason: 'spam' });
+  expect(JSON.parse(hit(f, '/api/users/2/report')[1].body)).toEqual({ reason: 'Spam or scam: spam' });
 });
 
 test('menu: report failure shows an error', async () => {
   await openAna(await openSearch({ report: 500 }));
   await fireEvent.press(await screen.findByLabelText('More'));
   await fireEvent.press(screen.getByText('Report'));
-  await fireEvent.press(screen.getByText('Submit'));
+  await fireEvent.press(screen.getByLabelText('Underage user'));
+  await fireEvent.press(screen.getByText('Submit Report'));
   expect(await screen.findByText('Could not send the report. Try again.')).toBeTruthy();
 });
 

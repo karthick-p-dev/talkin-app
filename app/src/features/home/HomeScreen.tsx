@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { discoverPeople, followUser, listFollowing, openChatWith, Person, unfollowUser } from '../../api/people';
 import { useTheme } from '../../theme';
-import { Avatar, Button, Chip, GenderAgeBadge, GlassCard, Icon } from '../../ui';
+import { Avatar, Button, Chip, Flag, GenderAgeBadge, GlassCard, Icon } from '../../ui';
 
 interface Props {
   api: ApiClient;
@@ -98,7 +98,7 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile }: Props) {
                   <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{nameOf(p)}</Text>
                   <GenderAgeBadge gender={p.gender} age={p.age} />
                 </View>
-                {p.country ? <Text style={{ color: colors.textMuted, fontSize: 11 }}>{p.country}</Text> : null}
+                <Flag country={p.country} style={{ color: colors.textMuted, fontSize: 11 }} />
               </View>
             </Pressable>
             {p.intro ? <Text style={{ color: colors.text, fontSize: 14, marginVertical: spacing.sm }}>{p.intro}</Text> : null}

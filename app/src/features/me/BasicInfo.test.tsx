@@ -47,14 +47,14 @@ test('Home cards show a badge only when gender or age is known', async () => {
   expect(await screen.findByText('Luna')).toBeTruthy();
   expect(screen.getAllByTestId('gender-age-badge')).toHaveLength(1);
   expect(screen.getByText('27')).toBeTruthy();
-  expect(screen.getByTestId('icon-female-outline')).toBeTruthy();
+  expect(screen.getByTestId('icon-female')).toBeTruthy();
 });
 
 test('Me shows the badge with the age and the flag', async () => {
   await open();
   await fireEvent.press(await screen.findByLabelText('Me'));
   expect(await screen.findByText(String(year - 1998))).toBeTruthy();
-  expect(screen.getByTestId('icon-female-outline')).toBeTruthy();
+  expect(screen.getByTestId('icon-female')).toBeTruthy();
   expect(screen.getByTestId('profile-facts').props.children).toBe('🇮🇳 IN');
 });
 
@@ -97,18 +97,21 @@ test('shows an error when saving fails', async () => {
 
 describe('GenderAgeBadge', () => {
   test.each([
-    ['female', 'female-outline'],
-    ['male', 'male-outline'],
-  ])('%s shows %s', async (g, icon) => {
+    ['female', 'female', '#F43F5E'],
+    ['male', 'male', '#0A84FF'],
+  ])('%s shows the %s symbol and age on a solid pill', async (g, icon, bg) => {
     await badge(g, 28);
     expect(screen.getByTestId(`icon-${icon}`)).toBeTruthy();
     expect(screen.getByText('28')).toBeTruthy();
+    expect(screen.getByTestId('gender-age-badge').props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ backgroundColor: bg })]),
+    );
   });
   test('other shows the age without an icon', async () => {
     await badge('other', 30);
     expect(screen.getByText('30')).toBeTruthy();
-    expect(screen.queryByTestId('icon-female-outline')).toBeNull();
-    expect(screen.queryByTestId('icon-male-outline')).toBeNull();
+    expect(screen.queryByTestId('icon-female')).toBeNull();
+    expect(screen.queryByTestId('icon-male')).toBeNull();
   });
   test('is hidden when both are unknown', async () => {
     await badge();

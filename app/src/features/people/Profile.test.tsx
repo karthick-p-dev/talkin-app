@@ -95,7 +95,7 @@ test('Luna profile shows flag, age, languages, interests, About card, counts and
   await start('Search');
   await searchAndOpen('lu', 'luna');
   expect(await screen.findByText('@luna')).toBeTruthy();
-  expect(screen.getByTestId('profile-facts').props.children).toMatch(/🇪🇸 Spain/);
+  expect(screen.getByTestId('profile-facts').props.children).toMatch(/🇪🇸 ES/);
   expect(screen.getByTestId('languages-card')).toBeTruthy();
   expect(screen.getByTestId('interests-card')).toBeTruthy();
   expect(screen.getByTestId('about-card')).toBeTruthy();
@@ -190,10 +190,32 @@ test('more -> Report -> reason -> Submit shows Reported', async () => {
   await searchAndOpen('lu', 'luna');
   await fireEvent.press(await screen.findByLabelText('More'));
   await fireEvent.press(screen.getByLabelText('Report'));
-  await fireEvent.changeText(screen.getByLabelText('What happened?'), 'spam');
-  await fireEvent.press(screen.getByRole('button', { name: 'Submit' }));
+  await fireEvent.press(screen.getByLabelText('Harassment or abuse'));
+  await fireEvent.changeText(screen.getByLabelText('Add details (optional)'), 'test');
+  await fireEvent.press(screen.getByRole('button', { name: 'Submit Report' }));
   expect(await screen.findByText('Reported')).toBeTruthy();
-  expect(s.calls.find((c) => c.url.endsWith('/report'))?.body).toEqual({ reason: 'spam' });
+  expect(s.calls.find((c) => c.url.endsWith('/report'))?.body).toEqual({ reason: 'Harassment or abuse: test' });
+});
+
+test('Report without a reason asks for one and sends nothing', async () => {
+  const s = await start('Search');
+  await searchAndOpen('lu', 'luna');
+  await fireEvent.press(await screen.findByLabelText('More'));
+  await fireEvent.press(screen.getByLabelText('Report'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Submit Report' }));
+  expect(await screen.findByText('Pick a reason first.')).toBeTruthy();
+  expect(s.calls.some((c) => c.url.endsWith('/report'))).toBe(false);
+});
+
+test('Report sheet: Block Luna asks to confirm, then hides Say Hi', async () => {
+  const s = await start('Search');
+  await searchAndOpen('lu', 'luna');
+  await fireEvent.press(await screen.findByLabelText('More'));
+  await fireEvent.press(screen.getByLabelText('Report'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Block Luna' }));
+  await fireEvent.press(await screen.findByText('Confirm block'));
+  await waitFor(() => expect(screen.queryByText('Say Hi')).toBeNull());
+  expect(s.calls.some((c) => c.url.endsWith('/block') && c.method === 'POST')).toBe(true);
 });
 
 test('more -> Block -> confirm hides Say Hi', async () => {
