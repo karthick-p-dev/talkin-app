@@ -19,6 +19,7 @@ export interface Colors {
   fill: string;
   chipBg: string;
   onlineDot: string;
+  tickRead: string;
   danger: string;
   bubbleTheirs: string;
 }
@@ -42,6 +43,7 @@ export const lightColors: Colors = {
   learningText: '#1D1D1F',
   chipBg: '#F2F2F7',
   onlineDot: '#34C759',
+  tickRead: '#0A84FF',
   danger: '#FF3B30',
   bubbleTheirs: '#E9E9EB',
 };
@@ -65,6 +67,7 @@ export const darkColors: Colors = {
   learningText: '#F5F5F7',
   chipBg: 'rgba(118,118,128,0.24)',
   onlineDot: '#30D158',
+  tickRead: '#0A84FF',
   danger: '#FF453A',
   bubbleTheirs: 'rgba(118,118,128,0.24)',
 };

@@ -42,7 +42,7 @@ test('groups messages under Today, Yesterday and a date line', async () => {
     { id: 3, body: 'now', senderId: 1, sentAt: new Date().toISOString() },
   ]);
   await screen.findByLabelText('Message: old one');
-  const labels = screen.getAllByTestId('date-line').map((n) => n.props.children);
+  const labels = screen.getAllByTestId('date-line').map((n) => n.props.children).reverse();
   expect(labels).toEqual(['5 Mar 2020', 'Yesterday', 'Today']);
 });
 
@@ -55,7 +55,7 @@ test('polls ?after=<lastId> every 3 s and shows the new message under Today', as
   });
   expect(await screen.findByLabelText('Message: hola')).toBeTruthy();
   expect(fetchFn.mock.calls.map((c) => c[0])).toContain('http://x/api/conversations/7/messages?after=5');
-  expect(screen.getAllByTestId('date-line').map((n) => n.props.children)).toEqual(['Yesterday', 'Today']);
+  expect(screen.getAllByTestId('date-line').map((n) => n.props.children).reverse()).toEqual(['Yesterday', 'Today']);
 });
 
 test('long-press opens the reaction bar; heart is saved and shown as a pill; tapping it again removes it', async () => {

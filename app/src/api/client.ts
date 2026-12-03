@@ -30,6 +30,15 @@ export class ApiClient {
     return data as T;
   }
 
+  async accessToken(): Promise<string | null> {
+    return (await this.store.get())?.accessToken ?? null;
+  }
+  socketUrl(): string {
+    if (/^https?:/.test(this.baseUrl)) return this.baseUrl.replace(/^http/, 'ws') + '/ws';
+    const loc = (globalThis as { location?: { protocol: string; host: string } }).location;
+    return loc ? `${loc.protocol === 'https:' ? 'wss' : 'ws'}://${loc.host}${this.baseUrl}/ws` : this.baseUrl + '/ws';
+  }
+
   get<T>(path: string) {
     return this.request<T>('GET', path);
   }

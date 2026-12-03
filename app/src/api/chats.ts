@@ -12,12 +12,30 @@ export function listConversations(api: ApiClient) {
   return api.get<ConversationItem[]>('/api/conversations');
 }
 
+export interface ReplyView {
+  id: number;
+  senderId: number;
+  senderName: string;
+  body: string | null;
+  deleted: boolean;
+}
+
+export type MessageStatus = 'sent' | 'delivered' | 'read';
+
 export interface ChatMessage {
   id: number;
-  body: string;
+  body: string | null;
   senderId: number;
   sentAt: string;
   reactions?: { userId: number; kind: ReactionKind }[];
+  clientId?: string | null;
+  replyTo?: ReplyView | null;
+  editedAt?: string | null;
+  deleted?: boolean;
+  status?: MessageStatus | null;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  senderName?: string;
 }
 
 export type ReactionKind = 'heart' | 'laugh' | 'wow' | 'sad' | 'thumbs_up';
@@ -27,15 +45,36 @@ export interface MessageTranslation {
   isTranslated: boolean;
 }
 
-export const listMessages = (api: ApiClient, conversationId: number, after?: number) =>
-  api.get<ChatMessage[]>(`/api/conversations/${conversationId}/messages${after != null ? `?after=${after}` : ''}`);
+export interface ListOptions {
+  after?: number;
+  before?: number;
+  limit?: number;
+}
+
+export const listMessages = (api: ApiClient, conversationId: number, opts: ListOptions | number = {}) => {
+  const o = typeof opts === 'number' ? { after: opts } : opts;
+  const q = (['after', 'before', 'limit'] as const).filter((k) => o[k] != null).map((k) => `${k}=${o[k]}`);
+  return api.get<ChatMessage[]>(`/api/conversations/${conversationId}/messages${q.length ? `?${q.join('&')}` : ''}`);
+};
 export const reactToMessage = (api: ApiClient, messageId: number, kind: ReactionKind) =>
   api.put<unknown>(`/api/messages/${messageId}/reaction`, { kind });
 export const removeReaction = (api: ApiClient, messageId: number) =>
   api.delete<unknown>(`/api/messages/${messageId}/reaction`);
-export const sendMessage = (api: ApiClient, conversationId: number, body: string) =>
-  api.post<ChatMessage>(`/api/conversations/${conversationId}/messages`, { body });
+export const sendMessage = (api: ApiClient, conversationId: number, body: string, clientId?: string, replyToId?: number) =>
+  api.post<ChatMessage>(`/api/conversations/${conversationId}/messages`, { body, ...(replyToId != null ? { replyToId } : {}), ...(clientId ? { clientId } : {}) });
+export const editMessage = (api: ApiClient, messageId: number, body: string) => api.request<ChatMessage>('PATCH', `/api/messages/${messageId}`, { body });
+export const deleteMessage = (api: ApiClient, messageId: number, scope: 'everyone' | 'me') =>
+  api.delete<unknown>(`/api/messages/${messageId}?for=${scope}`);
+export const markDelivered = (api: ApiClient, conversationId: number, upToId: number) =>
+  api.post<unknown>(`/api/conversations/${conversationId}/delivered`, { upToId });
+export const sendTyping = (api: ApiClient, conversationId: number, typing: boolean) =>
+  api.post<unknown>(`/api/conversations/${conversationId}/typing`, { typing });
+export interface Presence {
+  online: boolean;
+  lastSeenAt: string | null;
+}
+export const getPresence = (api: ApiClient, userId: number) => api.get<Presence>(`/api/users/${userId}/presence`);
 export const getTranslation = (api: ApiClient, messageId: number, lang?: string | null) =>
   api.get<MessageTranslation>(`/api/messages/${messageId}/translation${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`);
-export const markRead = (api: ApiClient, conversationId: number) =>
-  api.post<unknown>(`/api/conversations/${conversationId}/read`);
+export const markRead = (api: ApiClient, conversationId: number, upToId?: number) =>
+  api.post<unknown>(`/api/conversations/${conversationId}/read`, upToId != null ? { upToId } : undefined);
