@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { blockUser, deleteReview, followUser, getUser, likeUser, unlikeUser, openChatWith, OtherProfile, reportUser, unfollowUser } from '../../api/people';
 import { useTheme } from '../../theme';
-import { Button, Icon, TextField } from '../../ui';
+import { Button, Group, Icon, TextField } from '../../ui';
 import { ProfileSheets, SheetFrame, SheetState } from '../people/ProfileSheets';
 import { ReviewsSection } from '../people/ReviewsSection';
 import { ProfileBody } from '../people/ProfileBody';
@@ -16,6 +16,8 @@ interface Props {
   onOpenProfile?: (id: number) => void;
 }
 
+const REASONS = ['Spam or scam', 'Harassment or abuse', 'Inappropriate content', 'Underage user', 'Something else'];
+
 type Mode = 'profile' | 'menu' | 'report' | 'confirmBlock';
 
 export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProfile }: Props) {
@@ -25,7 +27,8 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
   const [mode, setMode] = useState<Mode>('profile');
   const [sheet, setSheet] = useState<SheetState>(null);
   const [version, setVersion] = useState(0);
-  const [reason, setReason] = useState('');
+  const [details, setDetails] = useState('');
+  const [picked, setPicked] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [translateNote, setTranslateNote] = useState(false);
@@ -91,11 +94,13 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
 
   const sendReport = () =>
     run(async () => {
-      await reportUser(api, userId, reason.trim());
+      if (!picked) throw new Error('no reason');
+      await reportUser(api, userId, details.trim() ? `${picked}: ${details.trim()}` : picked);
       setMode('profile');
-      setReason('');
+      setPicked(null);
+      setDetails('');
       setNotice('Reported');
-    }, 'Could not send the report. Try again.');
+    }, picked ? 'Could not send the report. Try again.' : 'Pick a reason first.');
 
   const hidden = mode === 'report' || sheet !== null;
 
@@ -199,11 +204,21 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
 
       {mode === 'report' ? (
         <SheetFrame testID="report-sheet" title={`Report ${name}`} onClose={() => setMode('profile')}>
-          <View style={{ padding: spacing.lg, gap: spacing.md }}>
-            <TextField label="What happened?" value={reason} onChangeText={setReason} multiline />
+          <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
+            <Text style={{ color: colors.textMuted, fontSize: 12 }}>WHY ARE YOU REPORTING {name.toUpperCase()}?</Text>
+            <Group testID="reasons">
+              {REASONS.map((r) => (
+                <Pressable key={r} accessibilityRole="radio" accessibilityLabel={r} accessibilityState={{ selected: picked === r }} onPress={() => setPicked(r)} style={styles.reason}>
+                  <Text style={{ color: colors.text, fontSize: 17, flex: 1 }}>{r}</Text>
+                  {picked === r ? <Icon name="checkmark" size={18} /> : null}
+                </Pressable>
+              ))}
+            </Group>
+            <TextField label="Add details (optional)" value={details} onChangeText={setDetails} multiline />
             {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-            <Button variant="danger" title="Submit" onPress={sendReport} />
-          </View>
+            <Button variant="danger" title="Submit Report" onPress={sendReport} />
+            <Button variant="danger" title={`Block ${name}`} onPress={() => setMode('confirmBlock')} />
+          </ScrollView>
         </SheetFrame>
       ) : null}
 
@@ -229,6 +244,7 @@ const styles = StyleSheet.create({
   hero: { height: 150, paddingTop: 52, paddingHorizontal: 14, flexDirection: 'row', justifyContent: 'space-between' },
   glassBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
   menu: { position: 'absolute', right: 14, top: 92, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, zIndex: 5, minWidth: 140, overflow: 'hidden' },
+  reason: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16 },
   menuItem: { paddingVertical: 12, paddingHorizontal: 16 },
   center: { alignItems: 'center', gap: 4, marginTop: -60 },
   avRing: { borderWidth: 4, borderRadius: 60 },
