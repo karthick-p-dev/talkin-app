@@ -44,3 +44,12 @@ test('empty list shows the empty state', async () => {
   await openChats([]);
   expect(await screen.findByText(/No chats yet/)).toBeTruthy();
 });
+
+test('chat rows show the flag and the search field filters by name', async () => {
+  const withFlag = [{ ...list[0], otherUser: { ...list[0].otherUser, country: 'ES' } }, list[1]];
+  await openChats(withFlag);
+  expect(await screen.findByText('Ana Lima 🇪🇸')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Search chats'), 'bo');
+  expect(screen.getAllByTestId('chat-row')).toHaveLength(1);
+  expect(screen.queryByText('Ana Lima 🇪🇸')).toBeNull();
+});

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { useTheme } from '../../theme';
-import { Button, Chip, TextField } from '../../ui';
+import { Avatar, Button, Chip, Icon, TextField } from '../../ui';
 import { INTERESTS, LANGUAGES } from './languages';
 import { saveMyProfile } from './profileApi';
 
@@ -41,12 +41,21 @@ export function ProfileSetupScreen({ api, onDone }: Props) {
   }
 
   const heading = (text: string) => (
-    <Text style={{ color: colors.text, fontSize: 30, fontWeight: '700', marginBottom: spacing.sm }}>{text}</Text>
+    <Text style={{ color: colors.text, fontSize: 30, fontWeight: '700' }}>{text}</Text>
   );
   const label = (text: string) => (
-    <Text style={{ color: colors.textMuted, fontSize: typography.small.fontSize }}>{text}</Text>
+    <Text style={{ color: colors.textMuted, fontSize: typography.small.fontSize, marginBottom: spacing.sm }}>{text}</Text>
   );
-  const picker = (items: { key: string; name: string }[], selected: string[], onPick: (k: string) => void, kind: 'speak' | 'learning' | 'plain') => (
+  const bar = (stepLabel: string, back?: () => void) => (
+    <View style={styles.bar}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" disabled={!back || busy} onPress={back} style={styles.side}>
+        {back ? <Icon name="chevron-back" size={20} /> : null}
+      </Pressable>
+      <Text style={{ color: colors.textMuted, fontSize: 13 }}>{stepLabel}</Text>
+      <View style={styles.side} />
+    </View>
+  );
+  const picker = (items: { key: string; name: string }[], selected: string[], onPick: (k: string) => void, kind: 'speak' | 'learning' | 'on') => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
       {items.map((i) => (
         <Pressable
@@ -62,37 +71,66 @@ export function ProfileSetupScreen({ api, onDone }: Props) {
     </View>
   );
   const langItems = LANGUAGES.map((l) => ({ key: l.code, name: l.name }));
+  const initials = displayName.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.xl, gap: spacing.lg }}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.xl, paddingTop: spacing.xl + spacing.lg, gap: spacing.lg }}>
       {step === 1 ? (
         <>
-          {heading('About you')}
-          {label('Step 1 of 2')}
-          <TextField label="Display name" value={displayName} onChangeText={setDisplayName} />
-          <TextField label="Country" value={country} onChangeText={setCountry} />
-          <Button title="Next" disabled={!displayName.trim()} onPress={() => setStep(2)} />
+          {bar('Step 1 of 2')}
+          {heading('Create profile')}
+          <View style={{ alignItems: 'center' }}>
+            <Avatar size={84} initials={initials || '?'} />
+            <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: spacing.sm }}>Picture made from your initials</Text>
+          </View>
+          <View style={{ gap: spacing.md }}>
+            <TextField label="Display name" value={displayName} onChangeText={setDisplayName} />
+            <TextField label="Country" value={country} onChangeText={setCountry} />
+          </View>
+          <Button title="Continue" disabled={!displayName.trim()} onPress={() => setStep(2)} />
         </>
       ) : (
         <>
-          {heading('Languages and interests')}
-          {label('Step 2 of 2')}
-          {label('I speak')}
-          {picker(langItems, nativeLang ? [nativeLang] : [], setNativeLang, 'speak')}
-          {label('I am learning')}
-          {picker(langItems.filter((l) => l.key !== nativeLang), learningLangs, (k) => setLearningLangs(toggle(learningLangs, k)), 'learning')}
-          {label('Interests')}
-          {picker(INTERESTS.map((i) => ({ key: i, name: i })), interests, (k) => setInterests(toggle(interests, k)), 'plain')}
-          <TextField label="Intro" value={intro} onChangeText={setIntro} multiline maxLength={300} />
+          {bar('Step 2 of 2', () => setStep(1))}
+          {heading('Languages')}
+          <View>
+            {label('I SPEAK')}
+            {picker(langItems, nativeLang ? [nativeLang] : [], setNativeLang, 'speak')}
+          </View>
+          <View>
+            {label('I WANT TO LEARN')}
+            {picker(langItems.filter((l) => l.key !== nativeLang), learningLangs, (k) => setLearningLangs(toggle(learningLangs, k)), 'learning')}
+          </View>
+          <View>
+            {label('INTERESTS')}
+            {picker(INTERESTS.map((i) => ({ key: i, name: i })), interests, (k) => setInterests(toggle(interests, k)), 'on')}
+          </View>
+          <View>
+            {label('ABOUT ME')}
+            <TextInput
+              accessibilityLabel="Intro"
+              placeholder="Say something about you…"
+              placeholderTextColor={colors.textMuted}
+              value={intro}
+              onChangeText={setIntro}
+              multiline
+              maxLength={300}
+              style={{ color: colors.text, backgroundColor: colors.fill, borderRadius: 12, padding: spacing.md, minHeight: 70, fontSize: 15, textAlignVertical: 'top' }}
+            />
+          </View>
           {error ? (
             <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: typography.small.fontSize }}>
               {error}
             </Text>
           ) : null}
-          <Button title="Finish" disabled={busy || !nativeLang} onPress={finish} />
-          <Button title="Back" variant="glass" disabled={busy} onPress={() => setStep(1)} />
+          <Button title="Done" disabled={busy || !nativeLang} onPress={finish} />
         </>
       )}
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  side: { width: 32, height: 32, justifyContent: 'center' },
+});

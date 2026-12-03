@@ -4,7 +4,7 @@ import { ApiClient, ApiError } from '../../api/client';
 import { TokenStore } from '../../api/tokenStore';
 import { AuthProvider, ProviderName } from '../../auth/AuthProvider';
 import { signIn } from '../../auth/signIn';
-import { Avatar, Button, TextField } from '../../ui';
+import { Avatar, Button, Icon, TextField } from '../../ui';
 import { useTheme } from '../../theme';
 
 interface Props {
@@ -40,15 +40,24 @@ export function SignInScreen({ api, store, providers, onSignedIn }: Props) {
   return (
     <View style={{ flex: 1, justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.surface }}>
       <View style={{ alignItems: 'center', marginBottom: spacing.xl }}>
-        <Avatar initials="TK" size={72} />
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ marginRight: -10 }}><Avatar initials="MA" size={52} /></View>
+          <View
+            testID="logo-bubble"
+            style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.surface, zIndex: 2 }}
+          >
+            <Icon name="chatbubble-outline" size={32} color={colors.onAccent} />
+          </View>
+          <View style={{ marginLeft: -10 }}><Avatar initials="KE" size={52} /></View>
+        </View>
         <Text style={{ color: colors.text, fontSize: 34, fontWeight: '700', marginTop: spacing.lg }}>Talkin</Text>
         <Text style={{ color: colors.textMuted, fontSize: typography.body.fontSize, textAlign: 'center', marginTop: spacing.sm }}>
-          Talk to the world. Every message understood.
+          {'Talk to the world.\nEvery message understood.'}
         </Text>
       </View>
       <View style={{ gap: spacing.md }}>
-        <Button title="Continue with Google" disabled={busy} onPress={() => run('google')} />
-        <Button title="Continue with Meta" variant="glass" disabled={busy} onPress={() => run('meta')} />
+        <Button icon="logo-google" title="Continue with Google" disabled={busy} onPress={() => run('google')} />
+        <Button icon="infinite-outline" title="Continue with Meta" variant="glass" disabled={busy} onPress={() => run('meta')} />
         {emailOpen ? (
           <>
             <TextField label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
@@ -56,7 +65,7 @@ export function SignInScreen({ api, store, providers, onSignedIn }: Props) {
             <Button title="Sign in" disabled={busy || !email || !password} onPress={() => run('email')} />
           </>
         ) : (
-          <Button title="Continue with email" variant="glass" disabled={busy} onPress={() => setEmailOpen(true)} />
+          <Button icon="mail-outline" title="Continue with email" variant="glass" disabled={busy} onPress={() => setEmailOpen(true)} />
         )}
         {error ? (
           <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: typography.small.fontSize, textAlign: 'center' }}>

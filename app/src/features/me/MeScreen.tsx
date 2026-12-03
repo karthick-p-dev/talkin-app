@@ -2,13 +2,17 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { useTheme } from '../../theme';
-import { Avatar, Chip, GlassCard, Icon } from '../../ui';
+import { Avatar, Chip, Group, Icon } from '../../ui';
+import { flagOf } from '../profile/flag';
+import { LANGUAGES } from '../profile/languages';
 import { getMe, MyProfile, profileProgress } from './meApi';
 
 interface Props {
   api: ApiClient;
   onOpenSettings: () => void;
 }
+
+const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
 
 export function MeScreen({ api, onOpenSettings }: Props) {
   const { colors, spacing } = useTheme();
@@ -21,43 +25,63 @@ export function MeScreen({ api, onOpenSettings }: Props) {
 
   const progress = me ? profileProgress(me) : 0;
   const name = me?.displayName || me?.username || '';
+  const where = [flagOf(me?.country), me?.country].filter(Boolean).join(' ');
 
   return (
-    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: 100 }}>
-      <View style={[styles.row, { margin: spacing.md }]}>
+    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 100, gap: spacing.lg }}>
+      <View style={styles.row}>
         <Text style={[styles.title, { color: colors.text }]}>Me</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={onOpenSettings}>
-          <Icon name="settings-outline" />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Settings"
+          onPress={onOpenSettings}
+          style={[styles.gear, { backgroundColor: colors.fill }]}
+        >
+          <Icon name="settings-outline" size={18} />
         </Pressable>
       </View>
-      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load your profile.</Text> : null}
+      {failed ? <Text style={{ color: colors.danger }}>Could not load your profile.</Text> : null}
       {me ? (
-        <GlassCard style={{ margin: spacing.md }}>
-          <View style={styles.row}>
-            <Avatar initials={me.avatar?.initials ?? name.slice(0, 2).toUpperCase()} color={me.avatar?.color} />
-            <View style={{ marginLeft: 12, flex: 1 }}>
-              <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{name}</Text>
-              {me.country ? <Text style={{ color: colors.textMuted, fontSize: 11 }}>{me.country}</Text> : null}
+        <>
+          <View style={[styles.row, { justifyContent: 'flex-start', gap: 14 }]}>
+            <Avatar size={64} initials={me.avatar?.initials ?? name.slice(0, 2).toUpperCase()} color={me.avatar?.color} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.text, fontWeight: '700', fontSize: 18 }}>{name}</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 13 }}>
+                {[me.username ? `@${me.username}` : '', where].filter(Boolean).join(' · ')}
+              </Text>
             </View>
           </View>
-          {me.intro ? <Text style={{ color: colors.text, marginVertical: spacing.sm }}>{me.intro}</Text> : null}
-          <View style={[styles.counts, { marginVertical: spacing.sm }]}>
-            <Count label="Followers" value={me.followersCount ?? 0} />
+          {me.intro ? <Text style={{ color: colors.text }}>{me.intro}</Text> : null}
+          <Group>
+            <View style={{ padding: spacing.lg }}>
+              <View style={[styles.row, { marginBottom: spacing.sm }]}>
+                <Text style={{ color: colors.text, fontSize: 13 }}>Profile {progress}% complete</Text>
+              </View>
+              <View style={[styles.track, { backgroundColor: colors.glassBorder }]}>
+                <View
+                  testID="progress-fill"
+                  accessibilityValue={{ min: 0, max: 100, now: progress }}
+                  style={{ width: `${progress}%`, height: 6, borderRadius: 3, backgroundColor: colors.accent }}
+                />
+              </View>
+            </View>
+          </Group>
+          <View style={styles.counts}>
             <Count label="Following" value={me.followingCount ?? 0} />
+            <Count label="Followers" value={me.followersCount ?? 0} />
           </View>
           <View style={styles.chips}>
-            {me.nativeLang ? <Chip kind="speak" label={me.nativeLang} /> : null}
-            {me.learningLangs?.map((l) => <Chip key={l} kind="learning" label={l} />)}
+            {me.nativeLang ? <Chip kind="speak" label={langName(me.nativeLang)} /> : null}
+            {me.learningLangs?.map((l) => <Chip key={l} kind="learning" label={langName(l)} />)}
+            {me.interests?.map((i) => <Chip key={i} kind="plain" label={i} />)}
           </View>
-          <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: spacing.md }}>Profile {progress}% complete</Text>
-          <View style={[styles.track, { backgroundColor: colors.fill }]}>
-            <View
-              testID="progress-fill"
-              accessibilityValue={{ min: 0, max: 100, now: progress }}
-              style={{ width: `${progress}%`, height: 6, borderRadius: 3, backgroundColor: colors.accent }}
-            />
-          </View>
-        </GlassCard>
+          <Group>
+            <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center', paddingVertical: 28 }}>
+              Moments come in the next version
+            </Text>
+          </Group>
+        </>
       ) : null}
     </ScrollView>
   );
@@ -67,7 +91,7 @@ function Count({ label, value }: { label: string; value: number }) {
   const { colors } = useTheme();
   return (
     <View style={{ alignItems: 'center' }}>
-      <Text style={{ color: colors.text, fontWeight: '700', fontSize: 17 }}>{value}</Text>
+      <Text style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{value}</Text>
       <Text style={{ color: colors.textMuted, fontSize: 11 }}>{label}</Text>
     </View>
   );
@@ -76,7 +100,8 @@ function Count({ label, value }: { label: string; value: number }) {
 const styles = StyleSheet.create({
   title: { fontSize: 30, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  counts: { flexDirection: 'row', gap: 32 },
+  gear: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  counts: { flexDirection: 'row', justifyContent: 'space-around' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  track: { height: 6, borderRadius: 3, marginTop: 4, overflow: 'hidden' },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
 });
