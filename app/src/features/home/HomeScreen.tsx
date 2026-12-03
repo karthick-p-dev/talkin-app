@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
-import { discoverPeople, followUser, listFollowing, openChatWith, Person, unfollowUser, UserSummary } from '../../api/people';
+import { discoverPeople, followUser, listFollowing, openChatWith, Person, unfollowUser } from '../../api/people';
 import { useTheme } from '../../theme';
 import { Avatar, Button, Chip, GlassCard, Icon } from '../../ui';
 
 interface Props {
   api: ApiClient;
   onOpenChat?: (conversationId: number, name: string, userId: number) => void;
-  onOpenProfile?: (user: UserSummary) => void;
+  onOpenProfile?: (id: number) => void;
 }
 
 const initialsOf = (p: Person) => p.avatar?.initials ?? nameOf(p).slice(0, 2).toUpperCase();
@@ -66,7 +66,7 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile }: Props) {
       {followed.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="stories-row" contentContainerStyle={{ paddingHorizontal: spacing.md, gap: spacing.md }}>
           {followed.map((p) => (
-            <Pressable key={p.id} style={styles.story} testID="story" accessibilityRole="button" accessibilityLabel={`${nameOf(p)} story`} onPress={() => onOpenProfile?.(p)}>
+            <Pressable key={p.id} style={styles.story} testID="story" accessibilityRole="button" accessibilityLabel={`${nameOf(p)} story`} onPress={() => onOpenProfile?.(p.id)}>
               <Avatar initials={initialsOf(p)} color={p.avatar?.color} size={52} storyRing />
               <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 11, maxWidth: 64 }}>{nameOf(p)}</Text>
             </Pressable>
@@ -91,7 +91,7 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile }: Props) {
       {(people ?? []).map((p) => (
         <GlassCard key={p.id} style={{ margin: spacing.md, padding: spacing.md }}>
           <View testID="person-card">
-            <Pressable accessibilityRole="button" accessibilityLabel={`Open ${nameOf(p)} profile`} onPress={() => onOpenProfile?.(p)} style={styles.head}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Open ${nameOf(p)} profile`} onPress={() => onOpenProfile?.(p.id)} style={styles.head}>
               <Avatar initials={initialsOf(p)} color={p.avatar?.color} />
               <View style={styles.mid}>
                 <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{nameOf(p)}{p.age ? `, ${p.age}` : ''}</Text>

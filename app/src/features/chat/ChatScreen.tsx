@@ -15,12 +15,13 @@ interface Props {
   title?: string;
   userId?: number;
   onBack?: () => void;
+  onOpenProfile?: (id: number) => void;
 }
 
 const langName = (code?: string | null) => LANGUAGES.find((l) => l.code === code)?.name ?? code ?? '';
 const initialsOf = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
 
-export function ChatScreen({ api, conversationId, title, userId, onBack }: Props) {
+export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenProfile }: Props) {
   const { colors, spacing, radius, blur, scheme } = useTheme();
   const [myId, setMyId] = useState<number | null>(null);
   const [myLang, setMyLang] = useState<string | null>(null);
@@ -86,11 +87,19 @@ export function ChatScreen({ api, conversationId, title, userId, onBack }: Props
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={styles.iconBtn}>
           <Icon name="chevron-back" size={24} />
         </Pressable>
-        <Avatar initials={initialsOf(name)} color={other?.avatar?.color} size={36} />
-        <View style={styles.mid}>
-          <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{name}</Text>
-          {langLine ? <Text style={{ color: colors.textMuted, fontSize: 11 }}>{langLine}</Text> : null}
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${name} profile`}
+          disabled={userId == null}
+          onPress={() => userId != null && onOpenProfile?.(userId)}
+          style={styles.who}
+        >
+          <Avatar initials={initialsOf(name)} color={other?.avatar?.color} size={36} />
+          <View style={styles.mid}>
+            <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{name}</Text>
+            {langLine ? <Text style={{ color: colors.textMuted, fontSize: 11 }}>{langLine}</Text> : null}
+          </View>
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Call" style={styles.iconBtn}>
           <Icon name="call-outline" size={20} />
         </Pressable>
@@ -146,6 +155,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, gap: 8 },
   iconBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   mid: { flex: 1 },
   list: { flex: 1 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },

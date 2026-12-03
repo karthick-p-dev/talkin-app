@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ApiClient } from '../api/client';
-import { UserSummary } from '../api/people';
 import { TokenStore } from '../api/tokenStore';
 import { ChatScreen } from '../features/chat/ChatScreen';
 import { ChatsScreen } from '../features/chats/ChatsScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { MeScreen } from '../features/me/MeScreen';
 import { finishStep, MyProfile } from '../features/me/meApi';
+import { getMyProfile } from '../features/profile/profileApi';
 import { ProfileSetupScreen } from '../features/profile/ProfileSetupScreen';
 import { SettingsScreen } from '../features/me/SettingsScreen';
 import { OtherProfileScreen } from '../features/search/OtherProfileScreen';
@@ -21,13 +21,34 @@ export const TABS: TabItem[] = [
   { key: 'me', label: 'Me', icon: 'person-outline' },
 ];
 
+type Layer = { kind: 'profile'; id: number } | { kind: 'chat'; id: number; name: string; userId?: number };
+
 export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: TokenStore; onLoggedOut: () => void }) {
   const [active, setActive] = useState('home');
   const [settings, setSettings] = useState(false);
   const [finishing, setFinishing] = useState<MyProfile | null>(null);
   const [open, setOpen] = useState<{ id: number; name: string; userId?: number } | null>(null);
-  const [homeProfile, setHomeProfile] = useState<UserSummary | null>(null);
-  const [sheet, setSheet] = useState<{ id: number; name: string; userId?: number } | null>(null);
+  const [layers, setLayers] = useState<Layer[]>([]);
+  const [myId, setMyId] = useState<number | null>(null);
+
+  useEffect(() => {
+    getMyProfile(api).then((m) => setMyId(m.id ?? null), () => {});
+  }, [api]);
+
+  const top = layers[layers.length - 1];
+  const pop = () => setLayers((l) => l.slice(0, -1));
+  const openChatSheet = (id: number, name: string, userId?: number) => setLayers((l) => [...l, { kind: 'chat', id, name, userId }]);
+  const openProfile = (id: number) => {
+    if (myId != null && id === myId) {
+      setLayers([]);
+      setOpen(null);
+      setSettings(false);
+      setActive('me');
+      return;
+    }
+    setLayers((l) => (l[l.length - 1]?.kind === 'profile' && (l[l.length - 1] as { id: number }).id === id ? l : [...l, { kind: 'profile', id }]));
+  };
+
   if (finishing) {
     return (
       <ProfileSetupScreen
@@ -40,46 +61,33 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
   }
   return (
     <View style={styles.root}>
-      <View style={styles.body}>
-        {active === 'home' && homeProfile ? (
-          <OtherProfileScreen
-            api={api}
-            user={homeProfile}
-            onBack={() => setHomeProfile(null)}
-            onOpenChat={(id, name, userId) => setSheet({ id, name, userId })}
-          />
+      <View style={[styles.body, top ? styles.hidden : null]}>
+        {active === 'home' ? <HomeScreen api={api} onOpenProfile={openProfile} onOpenChat={openChatSheet} /> : null}
+        {active === 'search' ? <SearchScreen api={api} onOpenProfile={openProfile} /> : null}
+        {active === 'chats' && !open ? (
+          <ChatsScreen api={api} onOpenProfile={openProfile} onOpen={(c, name) => setOpen({ id: c.id, name, userId: c.otherUser?.id })} />
         ) : null}
-        {active === 'home' && !homeProfile ? (
-          <HomeScreen
-            api={api}
-            onOpenProfile={setHomeProfile}
-            onOpenChat={(id, name, userId) => setSheet({ id, name, userId })}
-          />
+        {active === 'chats' && open ? (
+          <ChatScreen api={api} conversationId={open.id} title={open.name} userId={open.userId} onOpenProfile={openProfile} onBack={() => setOpen(null)} />
         ) : null}
-        {active === 'home' && sheet ? (
-          <View style={StyleSheet.absoluteFill} testID="chat-sheet">
-            <ChatScreen api={api} conversationId={sheet.id} title={sheet.name} userId={sheet.userId} onBack={() => setSheet(null)} />
-          </View>
-        ) : null}
-        {active === 'search' ? (
-          <SearchScreen
-            api={api}
-            onOpenChat={(id, name, userId) => {
-              setOpen({ id, name, userId });
-              setActive('chats');
-            }}
-          />
-        ) : null}
-        {active === 'chats' && !open ? <ChatsScreen api={api} onOpen={(c, name) => setOpen({ id: c.id, name, userId: c.otherUser?.id })} /> : null}
-        {active === 'chats' && open ? <ChatScreen api={api} conversationId={open.id} title={open.name} userId={open.userId} onBack={() => setOpen(null)} /> : null}
-        {active === 'me' && !settings ? <MeScreen api={api} onOpenSettings={() => setSettings(true)} onFinishProfile={setFinishing} /> : null}
+        {active === 'me' && !settings ? <MeScreen api={api} onOpenSettings={() => setSettings(true)} onOpenProfile={openProfile} onFinishProfile={setFinishing} /> : null}
         {active === 'me' && settings ? (
           <SettingsScreen api={api} store={store} onBack={() => setSettings(false)} onLoggedOut={onLoggedOut} />
         ) : null}
       </View>
-      {open || sheet || homeProfile ? null : (
+      {top?.kind === 'profile' ? (
+        <View style={StyleSheet.absoluteFill} testID="profile-sheet">
+          <OtherProfileScreen key={`p${top.id}-${layers.length}`} api={api} userId={top.id} onBack={pop} onOpenChat={openChatSheet} onOpenProfile={openProfile} />
+        </View>
+      ) : null}
+      {top?.kind === 'chat' ? (
+        <View style={StyleSheet.absoluteFill} testID="chat-sheet">
+          <ChatScreen api={api} conversationId={top.id} title={top.name} userId={top.userId} onOpenProfile={openProfile} onBack={pop} />
+        </View>
+      ) : null}
+      {open || top ? null : (
         <View style={styles.bar}>
-          <TabBar tabs={TABS} activeKey={active} onChange={(k) => { setSheet(null); setHomeProfile(null); setActive(k); }} />
+          <TabBar tabs={TABS} activeKey={active} onChange={(k) => { setLayers([]); setActive(k); }} />
         </View>
       )}
     </View>
@@ -89,5 +97,6 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
 const styles = StyleSheet.create({
   root: { flex: 1 },
   body: { flex: 1 },
+  hidden: { display: 'none' },
   bar: { position: 'absolute', left: 0, right: 0, bottom: 14 },
 });
