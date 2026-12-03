@@ -30,3 +30,5 @@ export const sendMessage = (api: ApiClient, conversationId: number, body: string
   api.post<ChatMessage>(`/api/conversations/${conversationId}/messages`, { body });
 export const getTranslation = (api: ApiClient, messageId: number, lang?: string | null) =>
   api.get<MessageTranslation>(`/api/messages/${messageId}/translation${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`);
+export const markRead = (api: ApiClient, conversationId: number) =>
+  api.post<unknown>(`/api/conversations/${conversationId}/read`);
