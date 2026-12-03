@@ -43,7 +43,10 @@ public class PresenceService {
 
     @Transactional
     public void touch(Long userId) {
-        users.findById(userId).ifPresent(u -> u.setLastSeenAt(clock.instant()));
+        users.findById(userId).ifPresent(u -> {
+            u.setLastSeenAt(clock.instant());
+            users.save(u);
+        });
     }
 
     public void connected(Long userId) {
