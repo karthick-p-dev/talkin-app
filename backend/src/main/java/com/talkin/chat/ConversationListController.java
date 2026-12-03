@@ -26,10 +26,30 @@ public class ConversationListController {
         return service.list(userId);
     }
 
+    public record UpToRequest(Long upToId) {}
+    public record TypingRequest(boolean typing) {}
+
     @PostMapping("/{conversationId}/read")
     public ResponseEntity<Void> read(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
-                                     @PathVariable Long conversationId) {
-        chat.markRead(userId, conversationId);
+                                     @PathVariable Long conversationId,
+                                     @RequestBody(required = false) UpToRequest body) {
+        chat.markRead(userId, conversationId, body == null ? null : body.upToId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{conversationId}/delivered")
+    public ResponseEntity<Void> delivered(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
+                                          @PathVariable Long conversationId,
+                                          @RequestBody UpToRequest body) {
+        chat.markDelivered(userId, conversationId, body.upToId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{conversationId}/typing")
+    public ResponseEntity<Void> typing(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
+                                       @PathVariable Long conversationId,
+                                       @RequestBody TypingRequest body) {
+        chat.typing(userId, conversationId, body.typing());
         return ResponseEntity.noContent().build();
     }
 

@@ -21,6 +21,12 @@ public class ConversationParticipant {
     @Column(name = "last_read_at")
     private java.time.Instant lastReadAt;
 
+    @Column(name = "delivered_up_to")
+    private Long deliveredUpTo;
+
+    @Column(name = "read_up_to")
+    private Long readUpTo;
+
     protected ConversationParticipant() {}
 
     public ConversationParticipant(Long conversationId, Long userId) {
@@ -32,6 +38,11 @@ public class ConversationParticipant {
     public Long getUserId()         { return userId; }
     public java.time.Instant getLastReadAt() { return lastReadAt; }
     public void setLastReadAt(java.time.Instant v) { this.lastReadAt = v; }
+
+    public Long getDeliveredUpTo() { return deliveredUpTo; }
+    public Long getReadUpTo()      { return readUpTo; }
+    public void setDeliveredUpTo(Long v) { this.deliveredUpTo = v; }
+    public void setReadUpTo(Long v)      { this.readUpTo = v; }
 
     public record Key(Long conversationId, Long userId) implements Serializable {}
 }

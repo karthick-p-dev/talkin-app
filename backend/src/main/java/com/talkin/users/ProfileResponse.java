@@ -10,4 +10,5 @@ public record ProfileResponse(Long id, String username, String displayName, Stri
                               String gender, Integer birthYear,
                               boolean canChangeGender, boolean canChangeBirthYear, boolean canChangeCountry,
                               String appLanguage, String translateTo, boolean autoTranslate, Integer age,
-                              String email, List<String> signInMethods) {}
+                              String email, List<String> signInMethods,
+                              boolean showReadReceipts, String lastSeenVisibility) {}
