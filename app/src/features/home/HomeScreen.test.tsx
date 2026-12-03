@@ -42,7 +42,10 @@ test('Home shows cover cards with Hi, no stories, no Follow, no old tabs', async
   expect(screen.getByText('29')).toBeTruthy();
   expect(screen.getByTestId('gender-age-badge')).toBeTruthy();
   expect(screen.getByTestId('langs-tag')).toHaveTextContent(/^ES\s*EN\s*TA$/);
-  expect(screen.getByTestId('recent-tag')).toBeTruthy();
+  // Ana is online now, so the tag says Online (Recent active is for seen in the last 24 h)
+  expect(screen.getByTestId('online-tag')).toBeTruthy();
+  expect(screen.getByText('Online')).toBeTruthy();
+  expect(screen.queryByTestId('recent-tag')).toBeNull();
   expect(screen.getByTestId('avatar-online')).toBeTruthy();
   expect(screen.getByTestId('avatar-flag')).toBeTruthy();
   expect(screen.getByLabelText('Filters')).toBeTruthy();

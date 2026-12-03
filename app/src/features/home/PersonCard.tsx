@@ -48,9 +48,10 @@ export function PersonCard({ person: p, online, onOpenProfile, onHi }: Props) {
                   ))}
                 </View>
               ) : null}
-              {p.recentActive ? (
-                <View testID="recent-tag" style={[styles.recent, { backgroundColor: colors.speakBg }]}>
-                  <Text style={{ color: colors.speakText, fontSize: 11, fontWeight: '700' }}>Recent active</Text>
+              {online || p.recentActive ? (
+                <View testID={online ? 'online-tag' : 'recent-tag'} style={[styles.recent, { backgroundColor: colors.speakBg }]}>
+                  {online ? <View style={[styles.liveDot, { backgroundColor: colors.onlineDot }]} /> : null}
+                  <Text style={{ color: colors.speakText, fontSize: 11, fontWeight: '700' }}>{online ? 'Online' : 'Recent active'}</Text>
                 </View>
               ) : null}
             </View>
@@ -84,6 +85,7 @@ const styles = StyleSheet.create({
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 6 },
   langs: { flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  recent: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  recent: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  liveDot: { width: 7, height: 7, borderRadius: 4 },
   hi: { flexDirection: 'row', gap: 6, paddingHorizontal: 16, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
 });
