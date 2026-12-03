@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 18:23 UTC
+Last updated: 2026-12-03 18:47 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -68,24 +68,24 @@ Health: ✅
 | 63 | ✅ done | App: Discover seed and pull to refresh (built by Kiro on top of task 61) |  |
 | 64 | ✅ done | Backend: photo upload and storage |  |
 | 65 | ✅ done | Backend: moments, comments, likes, reports |  |
-| 66 | 🔄 running | App: Moments tab, feed and new moment | task-66-app-moments-tab-feed |
-| 67 | ⏳ todo | App: Moment comments, comment menu, report and block |  |
+| 66 | ✅ done | App: Moments tab, feed and new moment |  |
+| 67 | 🔄 running | App: Moment comments, comment menu, report and block | task-67-app-moment-comments-comment |
 | 68 | ⏳ todo | Home cards show moment photos |  |
 | 69 | 🔴 hold | Backend: store photos in Cloudflare R2 (Karthick chose R2, 2026-12-03) |  |
 
 ## Last run
 
-Started task 66 (App: Moments tab, feed and new moment) on `task-66-app-moments-tab-feed` in /home/bkarpand/talkin-worktrees/task-66.
+Started task 67 (App: Moment comments, comment menu, report and block) on `task-67-app-moment-comments-comment` in /home/bkarpand/talkin-worktrees/task-67.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-66  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-65  tests: 0✅ 0❌
   2026-12-03  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-64  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-61  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-59  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-58  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-56  tests: 0✅ 0❌
 
 ## Health check
 
