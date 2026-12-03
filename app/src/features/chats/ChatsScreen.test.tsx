@@ -51,7 +51,9 @@ test('chat rows show the flag and the search field filters by name', async () =>
   expect(await screen.findByText('Ana Lima')).toBeTruthy();
   expect(screen.getByTestId('avatar-flag')).toBeTruthy();
   expect(screen.getByText('🇪🇸')).toBeTruthy();
-  await fireEvent.changeText(screen.getByLabelText('Search chats'), 'bo');
+  expect(screen.getAllByLabelText('Search chats')).toHaveLength(1);
+  await fireEvent.press(screen.getByLabelText('Search chats'));
+  await fireEvent.changeText(screen.getByLabelText('Chat search field'), 'bo');
   expect(screen.getAllByTestId('chat-row')).toHaveLength(1);
   expect(screen.queryByText('Ana Lima')).toBeNull();
 });

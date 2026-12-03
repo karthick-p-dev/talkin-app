@@ -5,6 +5,7 @@ import { ConversationItem, ConversationPage, hideConversation, listConversationP
 import { listPins, onPinsChanged, PIN_LIMIT_NOTE, PinnedPerson, pinUser, publishPinsChanged, unpinUser } from '../../api/pins';
 import { openChatWith } from '../../api/people';
 import { PinnedRow } from './PinnedRow';
+import { NewChatSheet } from './NewChatSheet';
 import { onNewMessage, usePresence } from '../../realtime/presence';
 import { useTheme } from '../../theme';
 import { Avatar, Icon, SearchField } from '../../ui';
@@ -39,6 +40,8 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
   const [menuFor, setMenuFor] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [newChat, setNewChat] = useState(false);
   const [pins, setPins] = useState<PinnedPerson[]>([]);
   const [pinMenu, setPinMenu] = useState<number | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -62,6 +65,33 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
       offMsg();
     };
   }, [reload, api]);
+
+  useEffect(() => {
+    if (!searching || !cursor) return;
+    let live = true;
+    (async () => {
+      let next: ConversationPage['nextCursor'] = cursor;
+      const more: ConversationItem[] = [];
+      try {
+        while (next && live) {
+          const p = await listConversationPage(api, next);
+          more.push(...p.items);
+          next = p.nextCursor;
+        }
+      } catch {
+        return;
+      }
+      if (!live) return;
+      setItems((cur) => {
+        const have = new Set((cur ?? []).map((c) => c.id));
+        return [...(cur ?? []), ...more.filter((c) => !have.has(c.id))];
+      });
+      setCursor(null);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [searching, cursor, api]);
 
   const pinnedIds = new Set(pins.map((p) => p.id));
 
@@ -131,7 +161,12 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
   }
 
   const shown = showHidden ? hidden : items ?? [];
-  const visible = shown.filter((c) => nameOf(c).toLowerCase().includes(filter.trim().toLowerCase()));
+  const term = searching ? filter.trim().toLowerCase() : '';
+  const visible = shown.filter((c) => !term || nameOf(c).toLowerCase().includes(term) || (c.otherUser?.username ?? '').toLowerCase().includes(term));
+  const stopSearch = () => {
+    setSearching(false);
+    setFilter('');
+  };
   const isOnline = usePresence(api, [...visible.map((c) => c.otherUser?.id), ...pins.map((p) => p.id)]);
 
   return (
@@ -142,12 +177,29 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
             <Icon name="chevron-back" size={24} />
           </Pressable>
         ) : null}
-        <Text style={[styles.title, { color: colors.text }]}>{showHidden ? 'Hidden chats' : 'Chats'}</Text>
+        <Text style={[styles.title, { color: colors.text, flex: 1 }]}>{showHidden ? 'Hidden chats' : 'Chats'}</Text>
+        {!showHidden ? (
+          <>
+            <Pressable accessibilityRole="button" accessibilityLabel="Search chats" onPress={() => setSearching(true)} style={[styles.round, { backgroundColor: colors.chipBg }]}>
+              <Icon name="search-outline" size={18} />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="New chat" onPress={() => setNewChat(true)} style={[styles.round, { backgroundColor: colors.chipBg }]}>
+              <Icon name="person-add-outline" size={18} />
+            </Pressable>
+          </>
+        ) : null}
       </View>
-      <View style={{ marginHorizontal: spacing.lg, marginBottom: spacing.sm }}>
-        <SearchField label="Search chats" placeholder="Search" value={filter} onChangeText={setFilter} autoCapitalize="none" />
-      </View>
-      {!showHidden ? (
+      {searching && !showHidden ? (
+        <View style={[styles.searchBar, { marginHorizontal: spacing.lg, marginBottom: spacing.sm }]}>
+          <View style={{ flex: 1 }}>
+            <SearchField label="Chat search field" placeholder="Search" value={filter} onChangeText={setFilter} autoCapitalize="none" autoFocus />
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={stopSearch}>
+            <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>Cancel</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {!showHidden && !searching ? (
         <PinnedRow pins={pins} isOnline={isOnline} onOpen={openPinned} onLongPress={(p) => setPinMenu(pinMenu === p.id ? null : p.id)} />
       ) : null}
       {pinMenu != null ? (
@@ -158,9 +210,10 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
       ) : null}
       {note ? <Text accessibilityRole="alert" style={{ color: colors.textMuted, marginHorizontal: spacing.lg, marginBottom: spacing.sm, fontSize: 13 }}>{note}</Text> : null}
       {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load chats.</Text> : null}
-      {!showHidden && items && items.length === 0 && hidden.length === 0 ? (
+      {!showHidden && !searching && items && items.length === 0 && hidden.length === 0 ? (
         <Text style={{ color: colors.textMuted, margin: spacing.md }}>No chats yet. Find someone in Search.</Text>
       ) : null}
+      {searching && term && items && visible.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.md }}>No chats found</Text> : null}
       {showHidden && hidden.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.md }}>No hidden chats.</Text> : null}
       <FlatList
         contentContainerStyle={{ paddingBottom: 100 }}
@@ -171,7 +224,7 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
         onEndReached={showHidden ? undefined : loadMore}
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
-          !showHidden && hidden.length > 0 ? (
+          !showHidden && !searching && hidden.length > 0 ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Hidden chats (${hidden.length})`}
@@ -252,6 +305,16 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
           );
         }}
       />
+      {newChat ? (
+        <NewChatSheet
+          api={api}
+          onClose={() => setNewChat(false)}
+          onOpenChat={(id, u) => {
+            setNewChat(false);
+            onOpen?.({ id, otherUser: { id: u.id, username: u.username, displayName: u.displayName, country: u.country, avatar: u.avatar }, lastMessage: null, updatedAt: '' }, u.displayName || u.username);
+          }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -260,6 +323,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontSize: 30, fontWeight: '700' },
+  round: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  searchBar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   hideBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 10, marginBottom: 6 },
   row: { flexDirection: 'row', alignItems: 'center' },
   mid: { flex: 1, marginHorizontal: 12 },
