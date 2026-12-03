@@ -289,7 +289,7 @@ Same rule as the polish round: every app task walks its flows on the web build, 
     Flows: Maria comments on Karthick's moment -> Karthick sees it, likes it -> heart red 1; Karthick replies -> "Replying to Maria"; Alex comments spam -> Maria long-presses -> Report -> Spam -> gone for Maria only; Maria blocks Alex -> Alex's comments and moments gone for Maria; Karthick deletes Alex's comment on his own moment -> confirm sheet -> Cancel keeps it -> Delete removes it; Karthick taps Delete on his moment -> confirm sheet -> Delete -> gone for both; Karthick turns comments off -> input replaced by the note.
     Depends: 66
 
-68. [in-progress] Home cards show moment photos
+68. [done] Home cards show moment photos
     Done when: GET /api/users/discover items gain `coverPhotos` (up to 3 urls from the person's newest moments with photos, hidden when blocked). The Home card cover uses them as in design/home-cards-d.html (1 big + 2 small, "+N" when more), falling back to the colour cover with initials. Tests on both sides; light and dark.
     Depends: 65, 66
 
