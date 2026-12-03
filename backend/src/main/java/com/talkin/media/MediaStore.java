@@ -12,4 +12,7 @@ public interface MediaStore {
     void save(String id, byte[] jpeg) throws IOException;
 
     Optional<byte[]> load(String id) throws IOException;
+
+    /** Removes the file; no error when it is already gone. */
+    void delete(String id) throws IOException;
 }
