@@ -16,7 +16,9 @@ import java.util.Map;
 public class ChatController {
 
     public record SendRequest(String body) {}
-    public record MessageResponse(Long id, String body, Long senderId, Instant sentAt, String senderName) {}
+    public record ReactionView(Long userId, String kind) {}
+    public record MessageResponse(Long id, String body, Long senderId, Instant sentAt, String senderName,
+                                  List<ReactionView> reactions) {}
 
     private final ChatService service;
     private final UserRepository users;
@@ -26,11 +28,12 @@ public class ChatController {
         this.users = users;
     }
 
-    private MessageResponse of(Message m) {
+    private MessageResponse of(Message m, List<MessageReaction> rs) {
         String name = users.findById(m.getSenderId())
                 .map(u -> u.getDisplayName() == null || u.getDisplayName().isBlank() ? u.getUsername() : u.getDisplayName())
                 .orElse("Deleted user");
-        return new MessageResponse(m.getId(), m.getBody(), m.getSenderId(), m.getSentAt(), name);
+        return new MessageResponse(m.getId(), m.getBody(), m.getSenderId(), m.getSentAt(), name,
+                rs.stream().map(r -> new ReactionView(r.getUserId(), r.getKind())).toList());
     }
 
     @PostMapping
@@ -38,13 +41,16 @@ public class ChatController {
                                                 @PathVariable Long conversationId,
                                                 @RequestBody SendRequest request) {
         Message m = service.send(userId, conversationId, request.body());
-        return ResponseEntity.status(HttpStatus.CREATED).body(of(m));
+        return ResponseEntity.status(HttpStatus.CREATED).body(of(m, List.of()));
     }
 
     @GetMapping
     public List<MessageResponse> list(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
-                                      @PathVariable Long conversationId) {
-        return service.list(userId, conversationId).stream().map(this::of).toList();
+                                      @PathVariable Long conversationId,
+                                      @RequestParam(required = false) Long after) {
+        List<Message> msgs = service.list(userId, conversationId, after);
+        var rs = service.reactionsFor(msgs);
+        return msgs.stream().map(m -> of(m, rs.getOrDefault(m.getId(), List.of()))).toList();
     }
 
     @ExceptionHandler(ChatService.NotParticipantException.class)
