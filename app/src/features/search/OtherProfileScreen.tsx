@@ -3,11 +3,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { blockUser, followUser, getUser, openChatWith, OtherProfile, reportUser, unfollowUser } from '../../api/people';
 import { useTheme } from '../../theme';
-import { Avatar, Button, Chip, Icon, TextField } from '../../ui';
+import { Button, Icon, TextField } from '../../ui';
 import { ProfileSheets, SheetFrame, SheetState } from '../people/ProfileSheets';
 import { ReviewsSection } from '../people/ReviewsSection';
-import { flagOf } from '../profile/flag';
-import { LANGUAGES } from '../profile/languages';
+import { ProfileBody } from '../people/ProfileBody';
 
 interface Props {
   api: ApiClient;
@@ -18,8 +17,6 @@ interface Props {
 }
 
 type Mode = 'profile' | 'menu' | 'report' | 'confirmBlock';
-
-const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
 
 export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProfile }: Props) {
   const { colors, spacing, scheme } = useTheme();
@@ -88,27 +85,47 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
     }, 'Could not send the report. Try again.');
 
   const hidden = mode === 'report' || sheet !== null;
-  const where = p ? [flagOf(p.country), p.country].filter(Boolean).join(' ') : '';
-  const sub = p ? [`@${p.username}`, where, p.age ? String(p.age) : ''].filter(Boolean).join(' · ') : '';
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.surface }]} testID="other-profile">
       <ScrollView style={hidden ? styles.none : undefined} contentContainerStyle={{ paddingBottom: spacing.xl * 2 }}>
-        <View style={[styles.hero, { backgroundColor: scheme === 'dark' ? '#2C2C2E' : '#E8E8ED' }]} testID="profile-hero">
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}>
-            <Icon name="chevron-back" size={20} />
-          </Pressable>
-          {p ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="More"
-              onPress={() => setMode(mode === 'menu' ? 'profile' : 'menu')}
-              style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}
-            >
-              <Icon name="ellipsis-horizontal" size={20} />
+
+        {p ? (
+          <ProfileBody
+            p={p}
+            left={
+              <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}>
+                <Icon name="chevron-back" size={20} />
+              </Pressable>
+            }
+            right={
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="More"
+                onPress={() => setMode(mode === 'menu' ? 'profile' : 'menu')}
+                style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}
+              >
+                <Icon name="ellipsis-horizontal" size={20} />
+              </Pressable>
+            }
+            onFollowing={() => setSheet({ kind: 'list', tab: 'Following' })}
+            onFollowers={() => setSheet({ kind: 'list', tab: 'Followers' })}
+            aboutFooter={
+              <>
+                <Pressable accessibilityRole="button" accessibilityLabel="Translate" onPress={() => setTranslateNote(true)}>
+                  <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>Translate</Text>
+                </Pressable>
+                {translateNote ? <Text style={{ color: colors.textMuted, fontSize: 11 }}>Translation is not available yet.</Text> : null}
+              </>
+            }
+          />
+        ) : (
+          <View style={[styles.hero, { backgroundColor: scheme === 'dark' ? '#2C2C2E' : '#E8E8ED' }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}>
+              <Icon name="chevron-back" size={20} />
             </Pressable>
-          ) : null}
-        </View>
+          </View>
+        )}
 
         {mode === 'menu' ? (
           <View style={[styles.menu, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
@@ -124,43 +141,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
         {loadFailed && !p ? <Text style={{ color: colors.danger, margin: spacing.lg }}>Could not load this profile.</Text> : null}
 
         {p ? (
-          <View style={{ paddingHorizontal: spacing.lg, gap: spacing.lg }}>
-            <View style={styles.center}>
-              <View style={[styles.avRing, { borderColor: colors.surface }]}>
-                <Avatar size={96} initials={p.avatar?.initials ?? name.slice(0, 2).toUpperCase()} color={p.avatar?.color} />
-              </View>
-              <Text style={{ color: colors.text, fontSize: 22, fontWeight: '700' }}>{name}</Text>
-              <Text style={{ color: colors.textMuted, fontSize: 13 }}>{sub}</Text>
-            </View>
-
-            <View style={styles.counts}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Following list" onPress={() => setSheet({ kind: 'list', tab: 'Following' })} style={styles.count}>
-                <Text style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.followingCount ?? 0}</Text>
-                <Text style={{ color: colors.textMuted, fontSize: 11 }}>Following</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Followers list" onPress={() => setSheet({ kind: 'list', tab: 'Followers' })} style={styles.count}>
-                <Text testID="followers-count" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.followersCount ?? 0}</Text>
-                <Text style={{ color: colors.textMuted, fontSize: 11 }}>Followers</Text>
-              </Pressable>
-            </View>
-
-            {p.intro ? (
-              <View testID="about-card" style={[styles.about, { backgroundColor: colors.fill }]}>
-                <Text style={{ color: colors.text, fontWeight: '700' }}>About</Text>
-                <Text style={{ color: colors.textMuted, fontSize: 13 }}>{p.intro}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="Translate" onPress={() => setTranslateNote(true)}>
-                  <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>Translate</Text>
-                </Pressable>
-                {translateNote ? <Text style={{ color: colors.textMuted, fontSize: 11 }}>Translation is not available yet.</Text> : null}
-              </View>
-            ) : null}
-
-            <View style={styles.chips}>
-              {p.nativeLang ? <Chip kind="speak" label={langName(p.nativeLang)} /> : null}
-              {p.learningLangs?.map((l) => <Chip key={l} kind="learning" label={langName(l)} />)}
-              {p.interests?.map((i) => <Chip key={i} kind="plain" label={i} />)}
-            </View>
-
+          <View style={{ paddingHorizontal: spacing.lg, gap: spacing.lg, marginTop: spacing.lg }}>
             <ReviewsSection
               api={api}
               userId={userId}
@@ -223,7 +204,7 @@ const styles = StyleSheet.create({
   none: { display: 'none' },
   hero: { height: 150, paddingTop: 52, paddingHorizontal: 14, flexDirection: 'row', justifyContent: 'space-between' },
   glassBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
-  menu: { position: 'absolute', right: 14, top: 96, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, zIndex: 5, minWidth: 140, overflow: 'hidden' },
+  menu: { position: 'absolute', right: 14, top: 92, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, zIndex: 5, minWidth: 140, overflow: 'hidden' },
   menuItem: { paddingVertical: 12, paddingHorizontal: 16 },
   center: { alignItems: 'center', gap: 4, marginTop: -60 },
   avRing: { borderWidth: 4, borderRadius: 60 },
