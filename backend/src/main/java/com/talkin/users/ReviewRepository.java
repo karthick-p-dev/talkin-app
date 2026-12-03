@@ -14,6 +14,12 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     long countByRevieweeId(Long revieweeId);
     List<Review> findByRevieweeIdOrderByCreatedAtDescIdDesc(Long revieweeId, Pageable page);
 
+    long countByRevieweeIdAndHiddenFalse(Long revieweeId);
+    List<Review> findByRevieweeIdAndHiddenFalseOrderByCreatedAtDescIdDesc(Long revieweeId, Pageable page);
+
+    @Query("select avg(r.stars) from Review r where r.revieweeId = :id and r.hidden = false")
+    Double averageVisibleStars(@Param("id") Long id);
+
     @Query("select avg(r.stars) from Review r where r.revieweeId = :id")
     Double averageStars(@Param("id") Long id);
 

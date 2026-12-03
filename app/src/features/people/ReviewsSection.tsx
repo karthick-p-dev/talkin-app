@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { listReviews, Review } from '../../api/people';
 import { useTheme } from '../../theme';
-import { Avatar, Button, Stars } from '../../ui';
+import { Avatar, Button } from '../../ui';
 
 export interface ReviewSummary {
   count: number;
@@ -41,7 +41,6 @@ export function ReviewRow({ review, onOpenProfile }: { review: Review; onOpenPro
           </Pressable>
           <Text style={{ color: colors.textMuted, fontSize: 11 }}>{shortDate(review.createdAt)}</Text>
         </View>
-        <Stars value={review.stars} size={12} />
         {review.text ? <Text style={{ color: colors.text, fontSize: 14 }}>{review.text}</Text> : null}
       </View>
     </View>
@@ -75,11 +74,9 @@ export function ReviewsSection({ api, userId, summary, version, onSeeAll, onWrit
         ) : null}
       </View>
       {summary.count > 0 ? (
-        <View style={styles.avg}>
-          <Text style={{ color: colors.text, fontWeight: '700', fontSize: 22 }}>{summary.average?.toFixed(1) ?? '0.0'}</Text>
-          <Stars value={summary.average ?? 0} size={16} />
-          <Text style={{ color: colors.textMuted, fontSize: 13 }}>{summary.count} {summary.count === 1 ? 'review' : 'reviews'}</Text>
-        </View>
+        <Text testID="review-count" style={{ color: colors.textMuted, fontSize: 13 }}>
+          {summary.count} {summary.count === 1 ? 'review' : 'reviews'}
+        </Text>
       ) : (
         <Text style={{ color: colors.textMuted, fontSize: 13 }}>No reviews yet.</Text>
       )}
@@ -95,5 +92,4 @@ export function ReviewsSection({ api, userId, summary, version, onSeeAll, onWrit
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  avg: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });
