@@ -126,7 +126,7 @@ Every app task below: walk each listed flow on the web build with the seeded dem
     Flows: Home -> tap Luna card -> Luna profile -> back -> Home. Home -> tap Maria story -> Maria profile. Home -> Say Hi on Kenji -> chat sheet with Kenji -> close -> Home. Home -> Follow on Sofía -> button shows Following.
     Depends: 29
 
-31. [in-progress] Other user profile redo (screen 6), follower lists, reviews, tap-any-user
+31. [done] Other user profile redo (screen 6), follower lists, reviews, tap-any-user
     Done when: profile matches screen 6: grey hero header with glass back and more icons, big avatar, name, @username, country flag and age; Following / Followers counts are buttons that open a list sheet (tabs "Followers" and "Following", each row opens that user's profile); intro shown inside a rounded About card with a Translate link; speak, learning and interests chips; a Reviews section: average stars, count, newest 3 reviews (avatar, name, stars, text, date), "See all" opens the full list, and "Write a review" (only when the API allows it) opens a sheet with 1-5 stars and text up to 300 chars, editable if I already reviewed; Say Hi (opens chat sheet) and Follow / Following buttons from real isFollowing; more icon opens Report and Block; data from GET /api/users/{id}. The same lists and reviews show on my own Me screen. Everywhere a user's avatar or name appears (Home cards and stories, Chats rows, Search rows, chat header, follower lists, review rows) tapping it opens that user's profile as a sheet; tapping my own opens Me.
     Flows: Search "lu" -> tap Luna -> full profile with flag, languages, interests, intro card, counts, reviews -> Follow -> Followers +1 -> tap Followers -> list shows Karthick -> tap Karthick -> Me. Maria profile -> Write a review -> 5 stars "Great teacher" -> Submit -> review shows at top, average updates. Chats -> tap Kenji avatar -> Kenji profile sheet. Chat with Maria -> tap header name -> Maria profile. Profile -> more -> Report -> reason -> Submit -> "Reported". Profile -> more -> Block -> confirm -> Say Hi hidden.
     Depends: 30, 33
@@ -139,7 +139,7 @@ Every app task below: walk each listed flow on the web build with the seeded dem
 33. [done] Reviews and follower lists (backend)
     Done when: Review entity (reviewer, reviewee, stars 1-5, text max 300, createdAt, updatedAt; one per reviewer and reviewee); PUT /api/users/{id}/review creates or updates my review (400 for myself, 403 BLOCKED either way, 403 NOT_ALLOWED unless the two users have exchanged at least one message in a conversation); DELETE /api/users/{id}/review removes mine; GET /api/users/{id}/reviews?page=0&size=20 returns newest first with reviewer id, name, avatar; GET /api/users/{id} adds reviewCount, averageStars (one decimal, null when none), canReview, myReview; GET /api/users/{id}/followers and /following return users (id, username, displayName, avatar, country), newest first, paged; /api/users/me/... the same for me; all behind the JWT filter (integration tests).
 
-35. [review] Appearance setting and smarter profile banner (app)
+35. [done] Appearance setting and smarter profile banner (app)
     Done when: Settings has an "Appearance" row opening a choice of System, Light, Dark with a check on the current one; the choice changes the whole app at once and is saved on the device (secure store on phones, localStorage on web) and restored on start; System follows the phone. The Me "Profile N% complete" card is hidden at 100% and shows what is missing (photo-free: name, country, languages, interests, intro) with a Finish button below 100%.
     Flows: Me -> gear -> Appearance -> Dark -> whole app dark -> reload -> still dark -> System -> follows the browser. Me with a full profile -> no progress card. New user with no interests -> card says "Add interests" -> Finish -> setup step 2.
 
@@ -147,7 +147,7 @@ Every app task below: walk each listed flow on the web build with the seeded dem
 
 Same rule as the polish round: every app task walks its flows on the web build, light and dark, no console errors, screens match `design/apple.html`.
 
-36. [todo] Web build ready for everyone (app tooling)
+36. [in-progress] Web build ready for everyone (app tooling)
     Done when: react-native-web, react-dom and @expo/metro-runtime are in app/package.json at Expo-matched versions; `npm run web:build` runs `expo export --platform web`; `npm run web:serve` serves dist on 127.0.0.1 with /api proxied to EXPO_PUBLIC_API_URL or http://127.0.0.1:8080 (small Node script in app/scripts/, no new server dependency); README in app/ explains the three commands. Tests still pass.
 
 37. [todo] Age, gender and chat-list facts (backend)
