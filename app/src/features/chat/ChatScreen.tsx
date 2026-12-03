@@ -308,7 +308,11 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
     );
   };
 
-  const canSend = !!draft.trim();
+  const sending = st.pending.filter((p) => p.state === 'sending').length;
+  const left = st.sendLimit == null ? null : Math.max(0, st.sendLimit - sending);
+  const blocked = left === 0 && !editing;
+  const first = name.split(' ')[0];
+  const canSend = !!draft.trim() && !blocked;
   const menuMine = menuFor ? menuFor.senderId === myId : false;
   const quoteName = (m: ChatMessage) => (m.senderId === myId ? 'You' : m.senderName || name);
 
@@ -417,6 +421,17 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           </Pressable>
         </View>
       ) : null}
+      {left != null && left > 0 && !editing ? (
+        <Text testID="limit-note" style={[styles.limit, { color: colors.textMuted }]}>
+          You can send {left} more {left === 1 ? 'message' : 'messages'} until {first} replies
+        </Text>
+      ) : null}
+      {blocked ? (
+        <View testID="limit-wait" style={[styles.wait, { backgroundColor: colors.fill, marginHorizontal: spacing.md }]}>
+          <Text style={{ color: colors.textMuted, fontSize: 14 }}>Wait for {first} to reply</Text>
+        </View>
+      ) : null}
+      {blocked ? null : (
       <View style={[styles.composer, { paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: spacing.sm }]}>
         <View style={[styles.round, { backgroundColor: colors.fill }]}>
           <Icon name="add" size={20} />
@@ -442,6 +457,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           <Icon name={editing ? 'checkmark' : 'arrow-up'} size={20} color={colors.onAccent} />
         </Pressable>
       </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -457,6 +473,8 @@ const styles = StyleSheet.create({
   strip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, marginTop: 6 },
   toast: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, fontSize: 13, overflow: 'hidden' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  limit: { fontSize: 12, textAlign: 'center', marginTop: 6 },
+  wait: { alignItems: 'center', borderRadius: 999, paddingVertical: 12, marginTop: 6, marginBottom: 26 },
   composer: { flexDirection: 'row', alignItems: 'center', paddingBottom: 26 },
   round: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   field: { flex: 1, paddingHorizontal: 14, paddingVertical: 9, fontSize: 14 },

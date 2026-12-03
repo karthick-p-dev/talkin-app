@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { getPresence } from '../../api/chats';
 import { blockUser, deleteReview, followUser, getUser, likeUser, unlikeUser, openChatWith, OtherProfile, reportUser, unfollowUser } from '../../api/people';
+import { listPins, pinUser, PIN_LIMIT_NOTE, publishPinsChanged, unpinUser } from '../../api/pins';
 import { useTheme } from '../../theme';
 import { Button, Group, Icon, TextField } from '../../ui';
 import { ProfileSheets, SheetFrame, SheetState } from '../people/ProfileSheets';
@@ -55,6 +56,27 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
   }, [api, userId]);
 
   useEffect(load, [load]);
+
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    let live = true;
+    listPins(api).then((l) => live && setPinned(l.some((x) => x.id === userId)), () => {});
+    return () => {
+      live = false;
+    };
+  }, [api, userId]);
+
+  const togglePin = () =>
+    run(async () => {
+      if (pinned) {
+        await unpinUser(api, userId);
+        setPinned(false);
+      } else if ((await pinUser(api, userId)) === 'limit') {
+        setNotice(PIN_LIMIT_NOTE);
+        return;
+      } else setPinned(true);
+      publishPinsChanged();
+    }, 'Could not update pin. Try again.');
 
   const name = p ? p.displayName || p.username : '';
   const following = !!p?.isFollowing;
@@ -132,14 +154,27 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
               </Pressable>
             }
             right={
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="More"
-                onPress={() => setMode(mode === 'menu' ? 'profile' : 'menu')}
-                style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}
-              >
-                <Icon name="ellipsis-horizontal" size={20} />
-              </Pressable>
+              <View style={styles.rightBtns}>
+                {blocked ? null : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={pinned ? 'Unpin' : 'Pin'}
+                    accessibilityState={{ selected: pinned }}
+                    onPress={togglePin}
+                    style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}
+                  >
+                    <Icon name={pinned ? 'pin' : 'pin-outline'} size={20} />
+                  </Pressable>
+                )}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="More"
+                  onPress={() => setMode(mode === 'menu' ? 'profile' : 'menu')}
+                  style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}
+                >
+                  <Icon name="ellipsis-horizontal" size={20} />
+                </Pressable>
+              </View>
             }
             onFollowing={() => setSheet({ kind: 'list', tab: 'Following' })}
             onFollowers={() => setSheet({ kind: 'list', tab: 'Followers' })}
@@ -248,6 +283,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  rightBtns: { flexDirection: 'row', gap: 8 },
   none: { display: 'none' },
   hero: { height: 150, paddingTop: 52, paddingHorizontal: 14, flexDirection: 'row', justifyContent: 'space-between' },
   glassBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
