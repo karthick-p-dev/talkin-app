@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { ConversationItem, ConversationPage, hideConversation, listConversationPage, listHiddenConversations, unhideConversation } from '../../api/chats';
+import { listPins, onPinsChanged, PIN_LIMIT_NOTE, PinnedPerson, pinUser, publishPinsChanged, unpinUser } from '../../api/pins';
+import { openChatWith } from '../../api/people';
+import { PinnedRow } from './PinnedRow';
 import { onNewMessage, usePresence } from '../../realtime/presence';
 import { useTheme } from '../../theme';
 import { Avatar, Icon, SearchField } from '../../ui';
@@ -36,6 +39,9 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
   const [menuFor, setMenuFor] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState('');
+  const [pins, setPins] = useState<PinnedPerson[]>([]);
+  const [pinMenu, setPinMenu] = useState<number | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const loadingMore = useRef(false);
 
   const reload = useCallback(() => {
@@ -44,12 +50,45 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
       () => setFailed(true),
     );
     listHiddenConversations(api).then(setHidden, () => {});
+    listPins(api).then(setPins, () => {});
   }, [api]);
 
   useEffect(() => {
     reload();
-    return onNewMessage(reload);
-  }, [reload]);
+    const off = onPinsChanged(() => listPins(api).then(setPins, () => {}));
+    const offMsg = onNewMessage(reload);
+    return () => {
+      off();
+      offMsg();
+    };
+  }, [reload, api]);
+
+  const pinnedIds = new Set(pins.map((p) => p.id));
+
+  async function togglePin(userId: number | undefined) {
+    if (userId == null) return;
+    setMenuFor(null);
+    setPinMenu(null);
+    setNote(null);
+    try {
+      if (pinnedIds.has(userId)) await unpinUser(api, userId);
+      else if ((await pinUser(api, userId)) === 'limit') setNote(PIN_LIMIT_NOTE);
+      setPins(await listPins(api));
+      publishPinsChanged();
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  async function openPinned(p: PinnedPerson) {
+    const name = p.displayName || 'Unknown';
+    try {
+      const id = p.conversationId ?? (await openChatWith(api, p.id)).id;
+      onOpen?.({ id, otherUser: { id: p.id, username: '', displayName: p.displayName, country: p.country, avatar: p.avatar }, lastMessage: null, updatedAt: '' }, name);
+    } catch {
+      setFailed(true);
+    }
+  }
 
   function loadMore() {
     if (!cursor || loadingMore.current) return;
@@ -93,7 +132,7 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
 
   const shown = showHidden ? hidden : items ?? [];
   const visible = shown.filter((c) => nameOf(c).toLowerCase().includes(filter.trim().toLowerCase()));
-  const isOnline = usePresence(api, visible.map((c) => c.otherUser?.id));
+  const isOnline = usePresence(api, [...visible.map((c) => c.otherUser?.id), ...pins.map((p) => p.id)]);
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.surface }]}>
@@ -108,6 +147,16 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
       <View style={{ marginHorizontal: spacing.lg, marginBottom: spacing.sm }}>
         <SearchField label="Search chats" placeholder="Search" value={filter} onChangeText={setFilter} autoCapitalize="none" />
       </View>
+      {!showHidden ? (
+        <PinnedRow pins={pins} isOnline={isOnline} onOpen={openPinned} onLongPress={(p) => setPinMenu(pinMenu === p.id ? null : p.id)} />
+      ) : null}
+      {pinMenu != null ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Unpin" onPress={() => togglePin(pinMenu)} style={[styles.hideBtn, { backgroundColor: colors.fill, marginHorizontal: spacing.lg }]}>
+          <Icon name="pin-outline" size={16} />
+          <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>Unpin</Text>
+        </Pressable>
+      ) : null}
+      {note ? <Text accessibilityRole="alert" style={{ color: colors.textMuted, marginHorizontal: spacing.lg, marginBottom: spacing.sm, fontSize: 13 }}>{note}</Text> : null}
       {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load chats.</Text> : null}
       {!showHidden && items && items.length === 0 && hidden.length === 0 ? (
         <Text style={{ color: colors.textMuted, margin: spacing.md }}>No chats yet. Find someone in Search.</Text>
@@ -177,6 +226,17 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
                   </View>
                 )}
               </Pressable>
+              {menuFor === item.id && item.otherUser ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={pinnedIds.has(item.otherUser.id) ? 'Unpin' : 'Pin'}
+                  onPress={() => togglePin(item.otherUser?.id)}
+                  style={[styles.hideBtn, { backgroundColor: colors.fill, marginHorizontal: spacing.lg }]}
+                >
+                  <Icon name={pinnedIds.has(item.otherUser.id) ? 'pin' : 'pin-outline'} size={16} />
+                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>{pinnedIds.has(item.otherUser.id) ? 'Unpin' : 'Pin'}</Text>
+                </Pressable>
+              ) : null}
               {menuFor === item.id ? (
                 <Pressable
                   accessibilityRole="button"
