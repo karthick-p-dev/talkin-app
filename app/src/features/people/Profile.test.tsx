@@ -94,7 +94,10 @@ afterEach(() => jest.useRealTimers());
 test('Luna profile shows flag, age, languages, interests, About card, counts and reviews', async () => {
   await start('Search');
   await searchAndOpen('lu', 'luna');
-  expect(await screen.findByText(/@luna · 🇪🇸 Spain · 27/)).toBeTruthy();
+  expect(await screen.findByText('@luna')).toBeTruthy();
+  expect(screen.getByTestId('profile-facts').props.children).toMatch(/🇪🇸 Spain · 27 years/);
+  expect(screen.getByTestId('languages-card')).toBeTruthy();
+  expect(screen.getByTestId('interests-card')).toBeTruthy();
   expect(screen.getByTestId('about-card')).toBeTruthy();
   expect(screen.getByText('Hola, I love cats')).toBeTruthy();
   expect(screen.getByText('Translate')).toBeTruthy();
