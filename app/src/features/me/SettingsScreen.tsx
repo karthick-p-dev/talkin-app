@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { TokenStore } from '../../api/tokenStore';
-import { useTheme } from '../../theme';
+import { Appearance, useAppearance, useTheme } from '../../theme';
 import { Avatar, Cell, Group, Icon } from '../../ui';
 import { BlockedUser, getBlocked } from './meApi';
 
@@ -18,6 +18,8 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
   const [blocked, setBlocked] = useState<BlockedUser[] | null>(null);
   const [blockedFailed, setBlockedFailed] = useState(false);
   const [showBlocked, setShowBlocked] = useState(false);
+  const [showAppearance, setShowAppearance] = useState(false);
+  const { mode, setMode } = useAppearance();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -45,6 +47,34 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
       <View style={styles.side} />
     </View>
   );
+
+  if (showAppearance) {
+    const options: { key: Appearance; label: string }[] = [
+      { key: 'system', label: 'System' },
+      { key: 'light', label: 'Light' },
+      { key: 'dark', label: 'Dark' },
+    ];
+    return (
+      <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 100, gap: spacing.lg }}>
+        {header('Appearance', () => setShowAppearance(false))}
+        <Group>
+          {options.map((o) => (
+            <Pressable
+              key={o.key}
+              accessibilityRole="radio"
+              accessibilityLabel={o.label}
+              accessibilityState={{ checked: mode === o.key }}
+              onPress={() => setMode(o.key)}
+              style={[styles.person, { padding: spacing.lg }]}
+            >
+              <Text style={{ color: colors.text, fontSize: 17, flex: 1 }}>{o.label}</Text>
+              {mode === o.key ? <Icon name="checkmark" size={18} color={colors.text} /> : null}
+            </Pressable>
+          ))}
+        </Group>
+      </ScrollView>
+    );
+  }
 
   if (showBlocked) {
     return (
@@ -81,6 +111,13 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
         <Cell icon="globe-outline" label="Languages" chevron />
       </Group>
       <Group>
+        <Cell
+          icon="contrast-outline"
+          label="Appearance"
+          value={mode === 'system' ? 'System' : mode === 'light' ? 'Light' : 'Dark'}
+          chevron
+          onPress={() => setShowAppearance(true)}
+        />
         <Cell icon="notifications-outline" label="Notifications" chevron />
         <Cell
           icon="ban-outline"

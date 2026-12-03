@@ -3,22 +3,23 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { getUser, OtherProfile } from '../../api/people';
 import { useTheme } from '../../theme';
-import { Avatar, Chip, Group, Icon } from '../../ui';
+import { Avatar, Button, Chip, Group, Icon } from '../../ui';
 import { ProfileSheets, SheetState } from '../people/ProfileSheets';
 import { ReviewsSection } from '../people/ReviewsSection';
 import { flagOf } from '../profile/flag';
 import { LANGUAGES } from '../profile/languages';
-import { getMe, MyProfile, profileProgress } from './meApi';
+import { getMe, missingProfileItems, MyProfile, profileProgress } from './meApi';
 
 interface Props {
   api: ApiClient;
   onOpenSettings: () => void;
   onOpenProfile?: (id: number) => void;
+  onFinishProfile: (me: MyProfile) => void;
 }
 
 const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
 
-export function MeScreen({ api, onOpenSettings, onOpenProfile }: Props) {
+export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }: Props) {
   const { colors, spacing } = useTheme();
   const [me, setMe] = useState<MyProfile | null>(null);
   const [failed, setFailed] = useState(false);
@@ -68,6 +69,7 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile }: Props) {
             </View>
           </View>
           {me.intro ? <Text style={{ color: colors.text }}>{me.intro}</Text> : null}
+          {progress < 100 ? (
           <Group>
             <View style={{ padding: spacing.lg }}>
               <View style={[styles.row, { marginBottom: spacing.sm }]}>
@@ -80,8 +82,15 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile }: Props) {
                   style={{ width: `${progress}%`, height: 6, borderRadius: 3, backgroundColor: colors.accent }}
                 />
               </View>
+              <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: spacing.sm }}>
+                {missingProfileItems(me).join(' · ')}
+              </Text>
+              <View style={{ marginTop: spacing.md }}>
+                <Button title="Finish" onPress={() => onFinishProfile(me)} />
+              </View>
             </View>
           </Group>
+          ) : null}
           <View style={styles.counts}>
             <Count label="Following" value={me.followingCount ?? 0} onPress={() => setSheet({ kind: 'list', tab: 'Following' })} />
             <Count label="Followers" value={me.followersCount ?? 0} onPress={() => setSheet({ kind: 'list', tab: 'Followers' })} />

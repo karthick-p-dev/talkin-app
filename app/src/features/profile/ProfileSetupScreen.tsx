@@ -4,26 +4,29 @@ import { ApiClient } from '../../api/client';
 import { useTheme } from '../../theme';
 import { Avatar, Button, Chip, Icon, TextField } from '../../ui';
 import { INTERESTS, LANGUAGES } from './languages';
+import { MyProfile } from '../me/meApi';
 import { saveMyProfile } from './profileApi';
 
 interface Props {
   api: ApiClient;
   onDone: () => void;
+  initial?: MyProfile;
+  initialStep?: 1 | 2;
 }
 
 function toggle(list: string[], item: string) {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 }
 
-export function ProfileSetupScreen({ api, onDone }: Props) {
+export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Props) {
   const { colors, spacing, typography } = useTheme();
-  const [step, setStep] = useState<1 | 2>(1);
-  const [displayName, setDisplayName] = useState('');
-  const [country, setCountry] = useState('');
-  const [nativeLang, setNativeLang] = useState('');
-  const [learningLangs, setLearningLangs] = useState<string[]>([]);
-  const [interests, setInterests] = useState<string[]>([]);
-  const [intro, setIntro] = useState('');
+  const [step, setStep] = useState<1 | 2>(initialStep);
+  const [displayName, setDisplayName] = useState(initial?.displayName ?? '');
+  const [country, setCountry] = useState(initial?.country ?? '');
+  const [nativeLang, setNativeLang] = useState(initial?.nativeLang ?? '');
+  const [learningLangs, setLearningLangs] = useState<string[]>(initial?.learningLangs ?? []);
+  const [interests, setInterests] = useState<string[]>(initial?.interests ?? []);
+  const [intro, setIntro] = useState(initial?.intro ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

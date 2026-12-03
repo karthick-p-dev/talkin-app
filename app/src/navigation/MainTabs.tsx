@@ -6,7 +6,9 @@ import { ChatScreen } from '../features/chat/ChatScreen';
 import { ChatsScreen } from '../features/chats/ChatsScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { MeScreen } from '../features/me/MeScreen';
+import { finishStep, MyProfile } from '../features/me/meApi';
 import { getMyProfile } from '../features/profile/profileApi';
+import { ProfileSetupScreen } from '../features/profile/ProfileSetupScreen';
 import { SettingsScreen } from '../features/me/SettingsScreen';
 import { OtherProfileScreen } from '../features/search/OtherProfileScreen';
 import { SearchScreen } from '../features/search/SearchScreen';
@@ -24,6 +26,7 @@ type Layer = { kind: 'profile'; id: number } | { kind: 'chat'; id: number; name:
 export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: TokenStore; onLoggedOut: () => void }) {
   const [active, setActive] = useState('home');
   const [settings, setSettings] = useState(false);
+  const [finishing, setFinishing] = useState<MyProfile | null>(null);
   const [open, setOpen] = useState<{ id: number; name: string; userId?: number } | null>(null);
   const [layers, setLayers] = useState<Layer[]>([]);
   const [myId, setMyId] = useState<number | null>(null);
@@ -46,6 +49,16 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
     setLayers((l) => (l[l.length - 1]?.kind === 'profile' && (l[l.length - 1] as { id: number }).id === id ? l : [...l, { kind: 'profile', id }]));
   };
 
+  if (finishing) {
+    return (
+      <ProfileSetupScreen
+        api={api}
+        initial={finishing}
+        initialStep={finishStep(finishing)}
+        onDone={() => setFinishing(null)}
+      />
+    );
+  }
   return (
     <View style={styles.root}>
       <View style={[styles.body, top ? styles.hidden : null]}>
@@ -57,7 +70,7 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
         {active === 'chats' && open ? (
           <ChatScreen api={api} conversationId={open.id} title={open.name} userId={open.userId} onOpenProfile={openProfile} onBack={() => setOpen(null)} />
         ) : null}
-        {active === 'me' && !settings ? <MeScreen api={api} onOpenSettings={() => setSettings(true)} onOpenProfile={openProfile} /> : null}
+        {active === 'me' && !settings ? <MeScreen api={api} onOpenSettings={() => setSettings(true)} onOpenProfile={openProfile} onFinishProfile={setFinishing} /> : null}
         {active === 'me' && settings ? (
           <SettingsScreen api={api} store={store} onBack={() => setSettings(false)} onLoggedOut={onLoggedOut} />
         ) : null}
