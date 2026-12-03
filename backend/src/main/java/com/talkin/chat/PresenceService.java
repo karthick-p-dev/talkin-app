@@ -69,6 +69,20 @@ public class PresenceService {
         return new Presence(isOnline(target), target.getLastSeenAt());
     }
 
+    @Transactional(readOnly = true)
+    public Map<Long, Boolean> bulkOnline(Long viewerId, java.util.Collection<Long> ids) {
+        Map<Long, Boolean> out = new java.util.LinkedHashMap<>();
+        for (Long id : ids) out.put(id, online(viewerId, id));
+        return out;
+    }
+
+    @Transactional(readOnly = true)
+    public boolean online(Long viewerId, Long targetId) {
+        return users.findById(targetId).filter(u -> !u.isInactive())
+                .map(u -> (viewerId.equals(targetId) || canSee(viewerId, u)) && isOnline(u))
+                .orElse(false);
+    }
+
     private boolean canSee(Long viewerId, User owner) {
         if (moderation.isBlocked(owner.getId(), viewerId)) return false;
         return switch (owner.getLastSeenVisibility()) {
