@@ -1,5 +1,5 @@
 import { ApiClient } from '../../api/client';
-import { Profile } from '../profile/profileApi';
+import { Profile, ProfileInput, saveMyProfile } from '../profile/profileApi';
 
 export interface MyProfile extends Profile {
   username?: string;
@@ -35,3 +35,19 @@ export function profileProgress(p: MyProfile): number {
 }
 
 export const finishStep = (p: MyProfile): 1 | 2 => (!p.displayName || !p.country ? 1 : 2);
+
+export const hibernateAccount = (api: ApiClient) => api.post('/api/users/me/hibernate');
+export const deleteAccount = (api: ApiClient) => api.delete('/api/users/me');
+export const sendFeedback = (api: ApiClient, text: string) => api.post('/api/feedback', { text });
+
+// PUT /api/users/me replaces the whole profile, so resend the current values with the change.
+export const updateMe = (api: ApiClient, me: MyProfile, patch: Partial<ProfileInput>) =>
+  saveMyProfile(api, {
+    displayName: me.displayName ?? '',
+    country: me.country ?? '',
+    nativeLang: me.nativeLang ?? '',
+    learningLangs: me.learningLangs ?? [],
+    interests: me.interests ?? [],
+    intro: me.intro ?? '',
+    ...patch,
+  });

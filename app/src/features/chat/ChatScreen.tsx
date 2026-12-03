@@ -50,7 +50,9 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
         setMyId(me.id ?? null);
         setMyLang(me.nativeLang ?? null);
         setMessages(msgs);
-        msgs.filter((m) => m.senderId !== me.id).forEach((m) => translate(m, me.nativeLang ?? null));
+        if (me.autoTranslate !== false) {
+          msgs.filter((m) => m.senderId !== me.id).forEach((m) => translate(m, me.translateTo || me.nativeLang || null));
+        }
       },
       () => live && setFailed(true),
     );

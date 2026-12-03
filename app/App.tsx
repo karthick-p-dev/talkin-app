@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Text, View } from 'react-native';
 import { ApiClient } from './src/api/client';
 import { SecureTokenStore } from './src/api/secureTokenStore';
 import { TokenStore } from './src/api/tokenStore';
@@ -6,8 +7,10 @@ import { AuthProvider, EmailAuthProvider, ProviderName, UnconfiguredAuthProvider
 import { SignInScreen } from './src/features/auth/SignInScreen';
 import { ProfileSetupScreen } from './src/features/profile/ProfileSetupScreen';
 import { getMyProfile, needsProfileSetup, Profile } from './src/features/profile/profileApi';
+import { Button } from './src/ui';
 import { MainTabs } from './src/navigation/MainTabs';
-import { AppearanceProvider, AppearanceStore, DeviceAppearanceStore } from './src/theme';
+import { DevicePrefsStore, PrefsProvider, PrefsStore, usePrefs } from './src/prefs';
+import { AppearanceProvider, AppearanceStore, DeviceAppearanceStore, useTheme } from './src/theme';
 
 const defaultProviders: Record<ProviderName, AuthProvider> = {
   google: new UnconfiguredAuthProvider('google'),
@@ -20,9 +23,34 @@ interface Props {
   api?: ApiClient;
   providers?: Record<ProviderName, AuthProvider>;
   appearanceStore?: AppearanceStore;
+  prefsStore?: PrefsStore;
 }
 
-export default function App({ store: given, api: givenApi, providers = defaultProviders, appearanceStore }: Props) {
+export default function App({ prefsStore, ...rest }: Props) {
+  const prefs = useMemo(() => prefsStore ?? new DevicePrefsStore(), [prefsStore]);
+  return (
+    <PrefsProvider store={prefs}>
+      <AppBody {...rest} />
+    </PrefsProvider>
+  );
+}
+
+function Welcome({ kind, onClose }: { kind: 'hibernate' | 'delete'; onClose: () => void }) {
+  const { colors, spacing } = useTheme();
+  return (
+    <View testID="welcome-sheet" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <View style={{ backgroundColor: colors.surface, padding: spacing.xl, paddingBottom: spacing.xl + 16, borderTopLeftRadius: 24, borderTopRightRadius: 24, gap: spacing.md }}>
+        <Text style={{ color: colors.text, fontSize: 22, fontWeight: '700' }}>{kind === 'delete' ? 'Deletion cancelled' : 'Welcome back'}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 15 }}>Your account is active again.</Text>
+        <Button title="Continue" onPress={onClose} />
+      </View>
+    </View>
+  );
+}
+
+function AppBody({ store: given, api: givenApi, providers = defaultProviders, appearanceStore }: Omit<Props, 'prefsStore'>) {
+  const { update } = usePrefs();
+  const [welcome, setWelcome] = useState<'hibernate' | 'delete' | null>(null);
   const appearance = useMemo(() => appearanceStore ?? new DeviceAppearanceStore(), [appearanceStore]);
   const store = useMemo(() => given ?? new SecureTokenStore(), [given]);
   const api = useMemo(() => givenApi ?? new ApiClient(store), [givenApi, store]);
@@ -65,8 +93,18 @@ export default function App({ store: given, api: givenApi, providers = defaultPr
           }}
         />
       ) : (
-        <SignInScreen api={api} store={store} providers={providers} onSignedIn={() => setSignedIn(true)} />
+        <SignInScreen
+          api={api}
+          store={store}
+          providers={providers}
+          onSignedIn={(info) => {
+            update({ account: { method: info.method, email: info.email } });
+            setWelcome(info.reactivated ?? null);
+            setSignedIn(true);
+          }}
+        />
       )}
+      {signedIn && welcome ? <Welcome kind={welcome} onClose={() => setWelcome(null)} /> : null}
     </AppearanceProvider>
   );
 }
