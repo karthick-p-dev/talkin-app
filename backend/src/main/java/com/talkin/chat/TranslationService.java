@@ -62,6 +62,7 @@ public class TranslationService {
         }
         if (lang == null || !lang.matches("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?")) throw new InvalidLanguageException();
         Message m = messages.findById(messageId).orElseThrow(MessageNotFoundException::new);
+        if (m.getBody() == null) throw new MessageNotFoundException();
         if (!participants.existsById(new ConversationParticipant.Key(m.getConversationId(), userId))) {
             throw new ChatService.NotParticipantException();
         }

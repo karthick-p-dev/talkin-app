@@ -84,6 +84,10 @@ public class ProfileService {
         }
         validateLang(req.appLanguage());
         validateLang(req.translateTo());
+        if (req.lastSeenVisibility() != null
+                && !java.util.Set.of("everyone", "following", "nobody").contains(req.lastSeenVisibility())) {
+            throw new InvalidProfileException("lastSeenVisibility must be everyone, following or nobody");
+        }
         Instant now = Instant.now();
         if (gender != null && !gender.equals(user.getGender())) {
             if (user.getGender() != null) {
@@ -109,6 +113,8 @@ public class ProfileService {
         if (req.appLanguage() != null) user.setAppLanguage(req.appLanguage());
         if (req.translateTo() != null) user.setTranslateTo(req.translateTo());
         if (req.autoTranslate() != null) user.setAutoTranslate(req.autoTranslate());
+        if (req.showReadReceipts() != null) user.setShowReadReceipts(req.showReadReceipts());
+        if (req.lastSeenVisibility() != null) user.setLastSeenVisibility(req.lastSeenVisibility());
         user.setDisplayName(req.displayName());
         user.setNativeLang(req.nativeLang());
         user.setLearningLangs(learning);
@@ -157,7 +163,8 @@ public class ProfileService {
                 u.getGenderChangedAt() == null, u.getBirthYearChangedAt() == null, u.getCountryChangedAt() == null,
                 u.getAppLanguage(), u.getTranslateTo() != null ? u.getTranslateTo() : u.getNativeLang(),
                 u.isAutoTranslate(), ageOf(u.getBirthYear()),
-                u.getEmail(), auths.providersOf(u.getId()));
+                u.getEmail(), auths.providersOf(u.getId()),
+                u.isShowReadReceipts(), u.getLastSeenVisibility());
     }
 
     static Integer ageOf(Integer birthYear) {
