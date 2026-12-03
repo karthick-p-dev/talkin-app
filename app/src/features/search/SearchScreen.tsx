@@ -10,7 +10,7 @@ export const SEARCH_DEBOUNCE_MS = 300;
 
 interface Props {
   api: ApiClient;
-  onOpenChat?: (conversationId: number, name: string) => void;
+  onOpenChat?: (conversationId: number, name: string, userId?: number) => void;
 }
 
 export function SearchScreen({ api, onOpenChat }: Props) {

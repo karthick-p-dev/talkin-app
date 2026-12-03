@@ -7,7 +7,7 @@ import { Avatar, Button, Chip, GlassCard } from '../../ui';
 
 interface Props {
   api: ApiClient;
-  onOpenChat?: (conversationId: number) => void;
+  onOpenChat?: (conversationId: number, name: string, userId: number) => void;
 }
 
 const initialsOf = (p: Person) => p.avatar?.initials ?? nameOf(p).slice(0, 2).toUpperCase();
@@ -45,7 +45,7 @@ export function HomeScreen({ api, onOpenChat }: Props) {
     setActionError(null);
     try {
       const chat = await openChatWith(api, p.id);
-      onOpenChat?.(chat.id);
+      onOpenChat?.(chat.id, nameOf(p), p.id);
     } catch {
       setActionError('Could not open the chat. Try again.');
     }

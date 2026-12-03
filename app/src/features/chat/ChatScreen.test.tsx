@@ -12,7 +12,7 @@ const msgs = [
   { id: 3, body: 'same text', senderId: 2, sentAt: '2020-01-01T10:02:00Z' },
 ];
 
-async function openChat(sendStatus = 201) {
+async function openChat(sendStatus = 201, list: typeof msgs = msgs) {
   const store = new MemoryTokenStore();
   await store.set({ accessToken: 'a', refreshToken: 'r' });
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
@@ -22,9 +22,10 @@ async function openChat(sendStatus = 201) {
     if (url.endsWith('/messages') && init?.method === 'POST') {
       return json({ id: 99, body: JSON.parse(init.body as string).body, senderId: 1, sentAt: '2020-01-01T11:00:00Z' }, sendStatus);
     }
-    if (url.endsWith('/conversations/7/messages')) return json(msgs);
-    if (url.endsWith('/messages/1/translation')) return json({ translated: 'hello friend', isTranslated: true });
-    if (url.endsWith('/messages/3/translation')) return json({ translated: 'same text', isTranslated: false });
+    if (url.endsWith('/conversations/7/messages')) return json(list);
+    if (url.endsWith('/api/users/2')) return json({ id: 2, username: 'ana', displayName: 'Ana Lima', nativeLang: 'es' });
+    if (url.endsWith('/messages/1/translation?lang=en')) return json({ translated: 'hello friend', isTranslated: true });
+    if (url.endsWith('/messages/3/translation?lang=en')) return json({ translated: 'same text', isTranslated: false });
     return json({}, 404);
   }) as unknown as jest.Mock;
   const api = new ApiClient(store, 'http://x', fetchFn as unknown as typeof fetch);
@@ -40,8 +41,8 @@ test('loads messages and shows translation lines for the other person only', asy
   expect(await screen.findByText('hello friend')).toBeTruthy();
   const urls = fetchFn.mock.calls.map((c) => c[0]);
   expect(urls).toContain('http://x/api/conversations/7/messages');
-  expect(urls).toContain('http://x/api/messages/1/translation');
-  expect(urls).not.toContain('http://x/api/messages/2/translation');
+  expect(urls).toContain('http://x/api/messages/1/translation?lang=en');
+  expect(urls).not.toContain('http://x/api/messages/2/translation?lang=en');
   expect(screen.getAllByTestId('bubble-mine')).toHaveLength(1);
 });
 
@@ -55,7 +56,7 @@ test('send posts the message and shows it at once', async () => {
   const fetchFn = await openChat();
   await screen.findByText('vanakkam');
   await fireEvent.changeText(screen.getByLabelText('Message'), 'good morning');
-  await fireEvent.press(screen.getByText('Send'));
+  await fireEvent.press(screen.getByLabelText('Send'));
   expect(await screen.findByText('good morning')).toBeTruthy();
   const post = fetchFn.mock.calls.find((c) => c[1]?.method === 'POST');
   expect(post[0]).toBe('http://x/api/conversations/7/messages');
@@ -67,7 +68,27 @@ test('failed send keeps the draft and shows an error', async () => {
   await openChat(500);
   await screen.findByText('vanakkam');
   await fireEvent.changeText(screen.getByLabelText('Message'), 'oops');
-  await fireEvent.press(screen.getByText('Send'));
+  await fireEvent.press(screen.getByLabelText('Send'));
   expect(await screen.findByText(/Could not send/)).toBeTruthy();
   expect(screen.getByLabelText('Message').props.value).toBe('oops');
+});
+
+test('opens full screen: no tab bar, header with name and language line, back to Chats', async () => {
+  await openChat();
+  expect(await screen.findByText('Ana Lima')).toBeTruthy();
+  expect(await screen.findByText('Spanish ⇄ English')).toBeTruthy();
+  expect(screen.queryByTestId('tab-bar')).toBeNull();
+  expect(screen.getByTestId('icon-call-outline')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Back'));
+  expect(await screen.findByTestId('chat-row')).toBeTruthy();
+  expect(await screen.findByTestId('tab-bar')).toBeTruthy();
+});
+
+test('empty chat shows Say hi to the name and send works', async () => {
+  await openChat(201, []);
+  expect(await screen.findByText('Say hi to Ana Lima')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Message'), 'Hola');
+  await fireEvent.press(screen.getByLabelText('Send'));
+  expect(await screen.findByText('Hola')).toBeTruthy();
+  expect(screen.queryByText(/Say hi to/)).toBeNull();
 });
