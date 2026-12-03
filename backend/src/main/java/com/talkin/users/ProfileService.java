@@ -27,9 +27,12 @@ public class ProfileService {
     private final BlockRepository blocks;
     private final ReviewService reviews;
     private final LikeVisitService likeVisits;
+    private final UserAuthRepository auths;
 
     public ProfileService(UserRepository users, AvatarProvider avatars, GeoLocationProvider geo,
-                          FollowRepository follows, BlockRepository blocks, ReviewService reviews, LikeVisitService likeVisits) {
+                          FollowRepository follows, BlockRepository blocks, ReviewService reviews, LikeVisitService likeVisits,
+                          UserAuthRepository auths) {
+        this.auths = auths;
         this.likeVisits = likeVisits;
         this.reviews = reviews;
         this.follows = follows;
@@ -153,7 +156,8 @@ public class ProfileService {
                 u.getGender(), u.getBirthYear(),
                 u.getGenderChangedAt() == null, u.getBirthYearChangedAt() == null, u.getCountryChangedAt() == null,
                 u.getAppLanguage(), u.getTranslateTo() != null ? u.getTranslateTo() : u.getNativeLang(),
-                u.isAutoTranslate(), ageOf(u.getBirthYear()));
+                u.isAutoTranslate(), ageOf(u.getBirthYear()),
+                u.getEmail(), auths.providersOf(u.getId()));
     }
 
     static Integer ageOf(Integer birthYear) {

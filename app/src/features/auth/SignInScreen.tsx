@@ -11,7 +11,7 @@ interface Props {
   api: ApiClient;
   store: TokenStore;
   providers: Record<ProviderName, AuthProvider>;
-  onSignedIn: () => void;
+  onSignedIn: (info: { method: ProviderName; email?: string; reactivated?: 'hibernate' | 'delete' }) => void;
 }
 
 export function SignInScreen({ api, store, providers, onSignedIn }: Props) {
@@ -26,8 +26,8 @@ export function SignInScreen({ api, store, providers, onSignedIn }: Props) {
     setError(null);
     setBusy(true);
     try {
-      await signIn(api, store, providers[name], name === 'email' ? { email, password } : undefined);
-      onSignedIn();
+      const reactivated = await signIn(api, store, providers[name], name === 'email' ? { email, password } : undefined);
+      onSignedIn({ method: name, email: name === 'email' ? email : undefined, reactivated });
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) setError('Sign-in failed. Check your details and try again.');
       else if (e instanceof ApiError) setError('Something went wrong. Please try again.');

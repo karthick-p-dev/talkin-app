@@ -12,6 +12,9 @@ export interface Profile {
   gender?: string | null;
   birthYear?: number | null;
   age?: number | null;
+  appLanguage?: string | null;
+  translateTo?: string | null;
+  autoTranslate?: boolean;
   canChangeGender?: boolean;
   canChangeBirthYear?: boolean;
   canChangeCountry?: boolean;
@@ -28,6 +31,9 @@ export interface ProfileInput {
   intro: string;
   gender?: string;
   birthYear?: number;
+  appLanguage?: string;
+  translateTo?: string;
+  autoTranslate?: boolean;
 }
 
 export const getMyProfile = (api: ApiClient) => api.get<Profile>('/api/users/me');

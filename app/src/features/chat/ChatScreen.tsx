@@ -93,7 +93,9 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
         myLangRef.current = me.nativeLang ?? null;
         lastId.current = msgs.reduce((a, m) => Math.max(a, m.id), 0);
         setMessages(msgs);
-        msgs.filter((m) => m.senderId !== me.id).forEach((m) => translate(m, me.nativeLang ?? null));
+        if (me.autoTranslate !== false) {
+          msgs.filter((m) => m.senderId !== me.id).forEach((m) => translate(m, me.translateTo || me.nativeLang || null));
+        }
       },
       () => live && setFailed(true),
     );
