@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { followUser, listFollowingIds, searchUsers, unfollowUser, UserSummary } from '../../api/people';
 import { useTheme } from '../../theme';
-import { Avatar, Button, Icon, SearchField } from '../../ui';
+import { Avatar, Button, GenderAgeBadge, Icon, SearchField } from '../../ui';
 
 export const SEARCH_DEBOUNCE_MS = 300;
 
@@ -113,7 +113,10 @@ export function SearchScreen({ api, onOpenProfile }: Props) {
             <Pressable accessibilityRole="button" accessibilityLabel={`Open ${u.username}`} onPress={() => open(u)} style={styles.who}>
               <Avatar initials={(u.displayName || u.username).slice(0, 2).toUpperCase()} />
               <View style={{ marginLeft: spacing.md }}>
-                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{u.displayName || u.username}</Text>
+                <View style={styles.nameLine}>
+                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{u.displayName || u.username}</Text>
+                  <GenderAgeBadge gender={u.gender} age={u.age} />
+                </View>
                 <Text style={{ color: colors.textMuted, fontSize: 13 }}>@{u.username}</Text>
               </View>
             </Pressable>
@@ -131,5 +134,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 8 },
+  nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   who: { flexDirection: 'row', alignItems: 'center', flex: 1 },
 });

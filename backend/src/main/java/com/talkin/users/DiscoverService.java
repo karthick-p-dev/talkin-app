@@ -28,7 +28,7 @@ public class DiscoverService {
         return users.discover(userId, wanted, PageRequest.of(0, LIMIT)).stream()
                 .map(u -> new DiscoverResponse(u.getId(), u.getDisplayName(), u.getUsername(), avatars.avatarFor(u),
                         u.getCountry(), u.getNativeLang(), split(u.getLearningLangs()), u.getIntro(),
-                        ProfileService.ageOf(u.getBirthYear())))
+                        ProfileService.ageOf(u.getBirthYear()), u.getGender()))
                 .toList();
     }
 

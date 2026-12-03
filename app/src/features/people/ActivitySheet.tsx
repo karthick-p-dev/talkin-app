@@ -3,7 +3,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { listLikers, listVisited, listVisitors, TimedUser } from '../../api/people';
 import { useTheme } from '../../theme';
-import { Avatar, Icon } from '../../ui';
+import { Avatar, GenderAgeBadge, Icon } from '../../ui';
 import { flagOf } from '../profile/flag';
 
 export type VisitTab = 'Visitors' | 'Visited';
@@ -89,7 +89,10 @@ export function ActivitySheet({ api, kind, onClose, onOpenProfile }: Props) {
             >
               <Avatar initials={item.avatar?.initials ?? name.slice(0, 2).toUpperCase()} color={item.avatar?.color} />
               <View style={{ marginLeft: spacing.md, flex: 1 }}>
-                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{flag ? `${name} ${flag}` : name}</Text>
+                <View style={styles.nameLine}>
+                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{flag ? `${name} ${flag}` : name}</Text>
+                  <GenderAgeBadge gender={item.gender} age={item.age} />
+                </View>
                 <Text style={{ color: colors.textMuted, fontSize: 13 }}>@{item.username}</Text>
               </View>
               {kind === 'visits' ? <Text style={{ color: colors.textMuted, fontSize: 12 }}>{timeAgo(item.at)}</Text> : null}
@@ -102,6 +105,7 @@ export function ActivitySheet({ api, kind, onClose, onOpenProfile }: Props) {
 }
 
 const styles = StyleSheet.create({
+  nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   seg: { flexDirection: 'row', borderRadius: 9, padding: 2 },
   segItem: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 7 },

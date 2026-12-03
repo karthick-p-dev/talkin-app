@@ -8,4 +8,5 @@ export * from './TabBar';
 export * from './Icon';
 export * from './Group';
 export * from './SearchField';
+export * from './GenderAgeBadge';
 export * from './Flag';
