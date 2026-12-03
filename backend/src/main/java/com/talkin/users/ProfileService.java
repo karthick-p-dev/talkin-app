@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.Year;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -15,6 +16,8 @@ import java.util.stream.Collectors;
 public class ProfileService {
 
     private static final Set<String> ISO_COUNTRIES = Set.of(Locale.getISOCountries());
+
+    private static final Set<String> GENDERS = Set.of("male", "female", "other");
 
     private final UserRepository users;
     private final AvatarProvider avatars;
@@ -72,6 +75,16 @@ public class ProfileService {
         user.setLearningLangs(learning);
         user.setCountry(country);
         user.setIntro(req.intro());
+        String gender = req.gender() == null ? null : req.gender().toLowerCase(Locale.ROOT);
+        if (gender != null && !GENDERS.contains(gender)) {
+            throw new InvalidProfileException("gender must be male, female or other");
+        }
+        if (req.birthYear() != null
+                && (req.birthYear() < 1900 || req.birthYear() > Year.now().getValue() - 13)) {
+            throw new InvalidProfileException("birthYear out of range");
+        }
+        user.setGender(gender);
+        user.setBirthYear(req.birthYear());
         if (req.interests() != null) {
             if (req.interests().size() > 10) throw new InvalidProfileException("at most 10 interests");
             for (String i : req.interests()) {
@@ -91,7 +104,12 @@ public class ProfileService {
                 learning, u.getCountry(), u.getIntro(), avatars.avatarFor(u),
                 u.getDetectedCountry(), u.getDetectedRegion(), split(u.getInterests()),
                 follows.countByFollowedId(u.getId()), follows.countByFollowerId(u.getId()),
-                likeVisits.likesCount(u.getId()), likeVisits.visitorsCount(u.getId()));
+                likeVisits.likesCount(u.getId()), likeVisits.visitorsCount(u.getId()),
+                u.getGender(), u.getBirthYear(), ageOf(u.getBirthYear()));
+    }
+
+    static Integer ageOf(Integer birthYear) {
+        return birthYear == null ? null : Year.now().getValue() - birthYear;
     }
 
     private static List<String> split(String s) {
@@ -108,7 +126,8 @@ public class ProfileService {
                 u.getIntro(), follows.countByFollowedId(id), follows.countByFollowerId(id),
                 follows.existsByFollowerIdAndFollowedId(me, id), blocks.existsByBlockerIdAndBlockedId(me, id),
                 reviews.count(me, id), reviews.average(me, id), reviews.canReview(me, id), reviews.mine(me, id),
-                likeVisits.likesCount(id), likeVisits.isLikedBy(me, id));
+                likeVisits.likesCount(id), likeVisits.isLikedBy(me, id),
+                u.getGender(), ageOf(u.getBirthYear()));
     }
 
     @Transactional(readOnly = true)
