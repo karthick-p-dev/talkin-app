@@ -156,16 +156,16 @@ Same rule as the polish round: every app task walks its flows on the web build, 
 38. [done] Translate intro and daily translation limit (backend)
     Done when: POST /api/translate {text (max 1000), lang} returns {translated, isTranslated} through the same TranslationProvider and cache, caller must be signed in; every translation (message or intro) counts its source characters against a per-user daily limit of 10000 (setting talkin.translation.daily-chars, reset at midnight UTC, cached results do not count); over the limit returns the original text with isTranslated false and reason "DAILY_LIMIT" instead of an error; GET /api/users/me/translation-usage returns {usedToday, limit} (integration tests).
 
-39. [review] Report reasons and flags (app)
+39. [done] Report reasons and flags (app)
     Done when: Report opens screen 10 from the template: reasons Spam or scam, Harassment or abuse, Inappropriate content, Underage user, Something else (one tick), optional details box, red "Submit Report" and "Block <name>" below; reason is sent as the report text prefix; a `ui/Flag` part shows the flag emoji next to the country code everywhere a country appears (profile, cards, Chats rows once 37 lands, Me).
     Flows: Maria profile -> more -> Report -> tick Harassment -> details "test" -> Submit -> "Reported". Same sheet -> Block Maria -> confirm -> Say Hi hidden.
 
-40. [in-progress] Setup, Basic information, gender and age badge (app)
+40. [review] Setup, Basic information, gender and age badge (app)
     Done when: setup step 1 matches screen 1: grouped list with display name, username read-only, Gender (sheet: Male, Female, Other, Prefer not to say), Birth year (list sheet), Country (searchable sheet of all countries with flags, sends ISO code) and the "Detected: <state>, <country>" line when the API has it. Settings -> Basic information edits the same fields: display name any time; gender, birth year and country show "You can change this once" and, after the one change, are read-only with "Already changed" (from task 48 flags). A `ui/GenderAgeBadge` part shows a small pill with a gender icon (male-outline, female-outline, or none for other/unknown) and the age, e.g. "♀ 28", tinted pink for female, blue for male, grey otherwise; it shows on Home people cards next to the name, on profile headers, in Search rows and in follower/visitor lists, and is hidden when both are unknown.
     Flows: new user -> step 1 -> Gender Female -> Birth year 1998 -> Country search "ind" -> India -> Continue -> step 2 -> Done -> Home cards show badges -> Me shows "♀ 28" and the flag. Settings -> Basic information -> change birth year to 1997 -> Save -> Me shows the new age -> Basic information -> birth year now read-only "Already changed". Display name can still change.
     Depends: 37, 48
 
-41. [todo] Chats list: unread badge, flags, read on open (app)
+41. [in-progress] Chats list: unread badge, flags, read on open (app)
     Done when: Chats rows show avatar, name with flag, last message, time and a black unread badge from unreadCount; opening a chat calls POST /api/conversations/{id}/read and the badge clears on return; the Chats tab icon shows a dot when any unread exists.
     Flows: as Maria send Karthick a message -> as Karthick Chats shows badge 1 on Maria and a dot on the tab -> open Maria -> back -> badge gone.
     Depends: 37, 39
@@ -175,7 +175,7 @@ Same rule as the polish round: every app task walks its flows on the web build, 
     Flows: two browser tabs, Karthick and Maria -> Maria sends "hola" -> appears in Karthick's chat within 3 s under "Today" -> Karthick long-presses it -> heart -> Maria sees the heart.
     Depends: 41
 
-43. [todo] Settings: Account, Languages, Notifications, Feedback (app)
+43. [priority] Settings: Account, Languages, Notifications, Feedback (app)
     Done when: Account shows email and sign-in method, then "Hibernate account" (explains: profile hidden, nobody can find or message you, sign in to wake it; confirm, calls POST /api/users/me/hibernate, signs out) and "Delete account" (explains: hidden now, gone for good after 30 days, sign in within 30 days to cancel; confirm with typing DELETE, calls DELETE /api/users/me, signs out); signing in to a hibernated or pending-delete account shows a sheet "Welcome back, your account is active again" (or "Deletion cancelled"). Languages screen: App language (English, Tamil, Hindi, Spanish shown; only English strings exist for now, choice saved), I speak and I'm learning (edit chips, PUT /api/users/me), Translate messages into (defaults to my native language), Auto-translate switch; chat uses these two. Notifications: switches for new messages and new followers saved on the device. Feedback: text to POST /api/feedback, shows "Thanks".
     Flows: Settings -> Languages -> add French to learning -> back -> Me shows French. Languages -> Translate into English -> open chat with Maria -> translation lines say [en]. Auto-translate off -> chat shows no translation lines. Settings -> Account -> Hibernate -> confirm -> sign-in screen -> sign in -> "Welcome back" -> Home. As Maria search "kar" while Karthick is hibernated -> no result. Account -> Delete -> Cancel -> still signed in. Feedback -> "Love it" -> Send -> "Thanks".
     Depends: 40, 48
