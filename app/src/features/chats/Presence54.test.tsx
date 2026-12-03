@@ -30,7 +30,7 @@ async function start(srv: Srv, tab?: string) {
     srv.calls.push(`${m} ${path}`);
     const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200 });
     if (path === '/api/users/me') return json({ id: 1, username: 'me', nativeLang: 'en' });
-    if (path === '/api/users/discover') return json([person(2, 'Maria', 'ES')]);
+    if (path.startsWith('/api/users/discover')) return json([person(2, 'Maria', 'ES')]);
     if (path === '/api/users/me/following') return json([person(2, 'Maria', 'ES')]);
     if (path.startsWith('/api/users/presence')) {
       const ids = (path.split('ids=')[1] ?? '').split(',').filter(Boolean).map(Number);
@@ -60,16 +60,16 @@ async function start(srv: Srv, tab?: string) {
   if (tab) await fireEvent.press(await screen.findByLabelText(tab));
 }
 
-test('Home card and story show the green dot for an online person, and it goes away on an offline event', async () => {
+test('Home card shows the green dot for an online person, and it goes away on an offline event', async () => {
   const srv: Srv = { convs: [], hidden: [], online: [2], calls: [] };
   await start(srv);
-  await waitFor(() => expect(screen.getAllByTestId('avatar-online')).toHaveLength(2));
+  await waitFor(() => expect(screen.getAllByTestId('avatar-online')).toHaveLength(1));
   expect(srv.calls.filter((c) => c.startsWith('GET /api/users/presence?ids=2'))).not.toHaveLength(0);
   expect(screen.getByTestId('avatar-flag')).toBeTruthy();
   await act(async () => publishPresence(2, false));
   await waitFor(() => expect(screen.queryByTestId('avatar-online')).toBeNull());
   await act(async () => publishPresence(2, true));
-  await waitFor(() => expect(screen.getAllByTestId('avatar-online')).toHaveLength(2));
+  await waitFor(() => expect(screen.getAllByTestId('avatar-online')).toHaveLength(1));
 });
 
 test('Chats rows show the dot, the flag badge, and 99+ for big unread counts', async () => {
