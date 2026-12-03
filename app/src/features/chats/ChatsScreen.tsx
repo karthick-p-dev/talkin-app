@@ -3,7 +3,8 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { ConversationItem, listConversations } from '../../api/chats';
 import { useTheme } from '../../theme';
-import { Avatar } from '../../ui';
+import { Avatar, SearchField } from '../../ui';
+import { flagOf } from '../profile/flag';
 
 export function initialsOf(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
@@ -17,10 +18,15 @@ export function formatTime(iso: string, now = new Date()) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
+function nameOf(c: ConversationItem) {
+  return c.otherUser?.displayName || c.otherUser?.username || 'Unknown';
+}
+
 export function ChatsScreen({ api, onOpen }: { api: ApiClient; onOpen?: (c: ConversationItem, name: string) => void }) {
   const { colors, spacing } = useTheme();
   const [items, setItems] = useState<ConversationItem[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [filter, setFilter] = useState('');
 
   useEffect(() => {
     listConversations(api).then(
@@ -31,22 +37,27 @@ export function ChatsScreen({ api, onOpen }: { api: ApiClient; onOpen?: (c: Conv
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.surface }]}>
-      <Text style={[styles.title, { color: colors.text, margin: spacing.md }]}>Chats</Text>
+      <Text style={[styles.title, { color: colors.text, marginHorizontal: spacing.lg, marginTop: spacing.xl }]}>Chats</Text>
+      <View style={{ marginHorizontal: spacing.lg, marginBottom: spacing.sm }}>
+        <SearchField label="Search chats" placeholder="Search" value={filter} onChangeText={setFilter} autoCapitalize="none" />
+      </View>
       {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load chats.</Text> : null}
       {items && items.length === 0 ? (
         <Text style={{ color: colors.textMuted, margin: spacing.md }}>No chats yet. Find someone in Search.</Text>
       ) : null}
       <FlatList
-        data={items ?? []}
+        contentContainerStyle={{ paddingBottom: 100 }}
+        data={(items ?? []).filter((c) => nameOf(c).toLowerCase().includes(filter.trim().toLowerCase()))}
         keyExtractor={(c) => String(c.id)}
         renderItem={({ item }) => {
-          const name = item.otherUser?.displayName || item.otherUser?.username || 'Unknown';
+          const name = nameOf(item);
+          const flag = flagOf(item.otherUser?.country);
           const unread = item.unreadCount ?? 0;
           return (
-            <Pressable accessibilityRole="button" onPress={() => onOpen?.(item, name)} style={[styles.row, { padding: spacing.md }]} testID="chat-row">
+            <Pressable accessibilityRole="button" onPress={() => onOpen?.(item, name)} style={[styles.row, { paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.lg }]} testID="chat-row">
               <Avatar initials={initialsOf(name)} />
               <View style={styles.mid}>
-                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{name}</Text>
+                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{flag ? `${name} ${flag}` : name}</Text>
                 <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 14 }}>
                   {item.lastMessage?.body ?? 'No messages yet'}
                 </Text>

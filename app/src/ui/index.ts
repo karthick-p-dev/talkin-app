@@ -6,3 +6,5 @@ export * from './TextField';
 export * from './MessageBubble';
 export * from './TabBar';
 export * from './Icon';
+export * from './Group';
+export * from './SearchField';
