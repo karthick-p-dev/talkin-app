@@ -1,0 +1,223 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import App from '../../../App';
+import { ApiClient } from '../../api/client';
+import { MemoryTokenStore } from '../../api/tokenStore';
+
+const av = (i: string) => ({ initials: i, color: '#777777' });
+const me = { id: 1, username: 'karthick', displayName: 'Karthick', nativeLang: 'ta', learningLangs: ['en'], country: 'India', avatar: av('KA'), interests: [], followersCount: 2, followingCount: 1 };
+
+function server() {
+  const users: Record<number, any> = {
+    2: { id: 2, username: 'luna', displayName: 'Luna', avatar: av('LU'), country: 'Spain', nativeLang: 'es', learningLangs: ['en'], interests: ['Music'], intro: 'Hola, I love cats', age: 27, followersCount: 3, followingCount: 2, isFollowing: false, isBlockedByMe: false, canReview: false, myReview: null },
+    3: { id: 3, username: 'maria', displayName: 'Maria', avatar: av('MA'), country: 'Spain', nativeLang: 'es', learningLangs: [], interests: [], intro: null, followersCount: 11, followingCount: 3, isFollowing: true, isBlockedByMe: false, canReview: true, myReview: null },
+    4: { id: 4, username: 'kenji', displayName: 'Kenji', avatar: av('KE'), country: 'Japan', nativeLang: 'ja', learningLangs: [], interests: [], intro: 'Konnichiwa', followersCount: 0, followingCount: 0, isFollowing: false, isBlockedByMe: false, canReview: false, myReview: null },
+  };
+  const reviews: Record<number, any[]> = {
+    3: [4, 5, 6, 7].map((n) => ({ id: n, reviewerId: 4, reviewerName: 'Kenji', reviewerAvatar: av('KE'), stars: 4, text: `review ${n}`, createdAt: `2026-11-0${n}T10:00:00Z` })),
+    2: [],
+    1: [{ id: 20, reviewerId: 2, reviewerName: 'Luna', reviewerAvatar: av('LU'), stars: 5, text: 'Kind', createdAt: '2026-11-10T10:00:00Z' }],
+  };
+  const calls: { url: string; method: string; body?: any }[] = [];
+  const fetchFn = jest.fn(async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET';
+    const path = url.replace('http://x', '');
+    calls.push({ url: path, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
+    let m;
+    if (path === '/api/users/me') return json(me);
+    if (path === '/api/users/me/following') return json([]);
+    if (path === '/api/users/discover') return json([]);
+    if (path.startsWith('/api/users/search')) return json([{ id: 2, username: 'luna', displayName: 'Luna' }, { id: 3, username: 'maria', displayName: 'Maria' }]);
+    if (path === '/api/conversations' && method === 'GET') {
+      return json([{ id: 9, otherUser: { id: 4, username: 'kenji', displayName: 'Kenji', country: 'Japan' }, lastMessage: null, updatedAt: '2026-12-01T10:00:00Z' }, { id: 8, otherUser: { id: 3, username: 'maria', displayName: 'Maria' }, lastMessage: null, updatedAt: '2026-12-02T10:00:00Z' }]);
+    }
+    if (path === '/api/conversations' && method === 'POST') return json({ id: 7 }, 201);
+    if (/^\/api\/conversations\/\d+\/messages/.test(path)) return json([]);
+    if ((m = path.match(/^\/api\/users\/(\d+)$/))) {
+      const id = Number(m[1]);
+      const u = id === 1 ? { ...me, followersCount: 2, followingCount: 1, reviewCount: reviews[1].length, averageStars: 5 } : users[id];
+      const list = reviews[id] ?? [];
+      return json({ ...u, reviewCount: list.length, averageStars: list.length ? Math.round((list.reduce((a, r) => a + r.stars, 0) / list.length) * 10) / 10 : null });
+    }
+    if ((m = path.match(/^\/api\/users\/(\d+)\/follow$/))) {
+      const u = users[Number(m[1])];
+      u.isFollowing = method === 'POST';
+      u.followersCount += method === 'POST' ? 1 : -1;
+      return json({ userId: u.id, following: u.isFollowing });
+    }
+    if ((m = path.match(/^\/api\/users\/(\d+)\/followers/))) {
+      const id = Number(m[1]);
+      const base = [{ id: 1, username: 'karthick', displayName: 'Karthick', avatar: av('KA'), country: 'India' }];
+      return json(id === 2 && users[2].isFollowing ? base : id === 2 ? [] : [{ id: 4, username: 'kenji', displayName: 'Kenji' }]);
+    }
+    if ((m = path.match(/^\/api\/users\/(\d+)\/following/))) return json([{ id: 3, username: 'maria', displayName: 'Maria' }]);
+    if ((m = path.match(/^\/api\/users\/(\d+)\/reviews/))) {
+      const size = Number(new URL(url).searchParams.get('size'));
+      return json((reviews[Number(m[1])] ?? []).slice(0, size));
+    }
+    if ((m = path.match(/^\/api\/users\/(\d+)\/review$/)) && method === 'PUT') {
+      const id = Number(m[1]);
+      const b = JSON.parse(String(init?.body));
+      const r = { id: 99, reviewerId: 1, reviewerName: 'Karthick', reviewerAvatar: av('KA'), stars: b.stars, text: b.text, createdAt: '2026-12-03T10:00:00Z' };
+      reviews[id] = [r, ...reviews[id].filter((x) => x.id !== 99)];
+      users[id].myReview = r;
+      return json(r);
+    }
+    if (path.endsWith('/block')) return json({ blocked: true });
+    if (path.endsWith('/report')) return json({ id: 1 }, 201);
+    return json([]);
+  }) as unknown as jest.Mock;
+  return { fetchFn, calls };
+}
+
+async function start(tab?: string) {
+  const store = new MemoryTokenStore();
+  await store.set({ accessToken: 'a', refreshToken: 'r' });
+  const s = server();
+  const api = new ApiClient(store, 'http://x', s.fetchFn as unknown as typeof fetch);
+  await render(<App store={store} api={api} />);
+  if (tab) await fireEvent.press(await screen.findByLabelText(tab));
+  return s;
+}
+
+async function searchAndOpen(term: string, username: string) {
+  await fireEvent.changeText(await screen.findByLabelText('Search people'), term);
+  await act(async () => {
+    jest.advanceTimersByTime(300);
+  });
+  await fireEvent.press(await screen.findByLabelText(`Open ${username}`));
+}
+
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+
+test('Luna profile shows flag, age, languages, interests, About card, counts and reviews', async () => {
+  await start('Search');
+  await searchAndOpen('lu', 'luna');
+  expect(await screen.findByText(/@luna · 🇪🇸 Spain · 27/)).toBeTruthy();
+  expect(screen.getByTestId('about-card')).toBeTruthy();
+  expect(screen.getByText('Hola, I love cats')).toBeTruthy();
+  expect(screen.getByText('Translate')).toBeTruthy();
+  expect(screen.getByTestId('chip-speak')).toBeTruthy();
+  expect(screen.getByText('Music')).toBeTruthy();
+  expect(screen.getByText('Reviews')).toBeTruthy();
+  expect(screen.getByText('No reviews yet.')).toBeTruthy();
+  expect(screen.getByText('Say Hi')).toBeTruthy();
+});
+
+test('Follow raises Followers by one, the list shows Karthick, tapping Karthick opens Me', async () => {
+  await start('Search');
+  await searchAndOpen('lu', 'luna');
+  await fireEvent.press(await screen.findByText('Follow'));
+  await waitFor(() => expect(screen.getByTestId('followers-count').props.children).toBe(4));
+  await fireEvent.press(screen.getByLabelText('Followers list'));
+  expect(await screen.findByLabelText('Open Karthick profile')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Open Karthick profile'));
+  expect(await screen.findByLabelText('Settings')).toBeTruthy();
+  expect(screen.queryByTestId('other-profile')).toBeNull();
+});
+
+test('Following tab lists people and tapping one opens their profile', async () => {
+  await start('Search');
+  await searchAndOpen('lu', 'luna');
+  await fireEvent.press(await screen.findByLabelText('Following list'));
+  await fireEvent.press(await screen.findByLabelText('Open Maria profile'));
+  expect(await screen.findByText(/@maria/)).toBeTruthy();
+});
+
+test('Write a review: 5 stars and text, Submit puts it on top and updates the average', async () => {
+  const s = await start('Search');
+  await searchAndOpen('ma', 'maria');
+  expect(await screen.findByText('4.0')).toBeTruthy();
+  expect(screen.getAllByTestId('review-row')).toHaveLength(3);
+  await fireEvent.press(screen.getByText('Write a review'));
+  const submit = await screen.findByRole('button', { name: 'Submit' });
+  expect(submit.props.accessibilityState.disabled).toBe(true);
+  await fireEvent.press(screen.getByLabelText('5 stars'));
+  await fireEvent.changeText(screen.getByLabelText('Your review'), 'Great teacher');
+  await fireEvent.press(screen.getByRole('button', { name: 'Submit' }));
+  expect(await screen.findByText('Great teacher')).toBeTruthy();
+  expect(s.calls.find((c) => c.method === 'PUT')?.body).toEqual({ stars: 5, text: 'Great teacher' });
+  expect(await screen.findByText('4.2')).toBeTruthy();
+  expect(screen.getAllByTestId('review-row')[0]).toHaveTextContent(/Karthick.*Great teacher/);
+  expect(screen.getByText('Edit your review')).toBeTruthy();
+});
+
+test('review text stops at 300 characters', async () => {
+  await start('Search');
+  await searchAndOpen('ma', 'maria');
+  await fireEvent.press(await screen.findByText('Write a review'));
+  await fireEvent.changeText(await screen.findByLabelText('Your review'), 'x'.repeat(400));
+  expect(screen.getByText('300/300')).toBeTruthy();
+});
+
+test('See all opens the full review list', async () => {
+  await start('Search');
+  await searchAndOpen('ma', 'maria');
+  await fireEvent.press(await screen.findByLabelText('See all reviews'));
+  expect(await screen.findByTestId('all-reviews-sheet')).toBeTruthy();
+  await waitFor(() => expect(screen.getAllByTestId('review-row')).toHaveLength(4));
+});
+
+test('tapping a reviewer opens that profile', async () => {
+  await start('Search');
+  await searchAndOpen('ma', 'maria');
+  await fireEvent.press((await screen.findAllByLabelText('Open Kenji profile'))[0]);
+  expect(await screen.findByText(/@kenji/)).toBeTruthy();
+});
+
+test('Chats: tapping Kenji avatar opens the Kenji profile sheet', async () => {
+  await start('Chats');
+  await fireEvent.press(await screen.findByLabelText('Open Kenji profile'));
+  expect(await screen.findByText(/@kenji/)).toBeTruthy();
+  expect(screen.getByTestId('profile-sheet')).toBeTruthy();
+});
+
+test('Chat with Maria: tapping the header name opens the Maria profile', async () => {
+  await start('Chats');
+  await fireEvent.press((await screen.findAllByTestId('chat-row'))[0]);
+  await fireEvent.press(await screen.findByLabelText('Open Maria profile'));
+  expect(await screen.findByText(/@maria/)).toBeTruthy();
+});
+
+test('more -> Report -> reason -> Submit shows Reported', async () => {
+  const s = await start('Search');
+  await searchAndOpen('lu', 'luna');
+  await fireEvent.press(await screen.findByLabelText('More'));
+  await fireEvent.press(screen.getByLabelText('Report'));
+  await fireEvent.changeText(screen.getByLabelText('What happened?'), 'spam');
+  await fireEvent.press(screen.getByRole('button', { name: 'Submit' }));
+  expect(await screen.findByText('Reported')).toBeTruthy();
+  expect(s.calls.find((c) => c.url.endsWith('/report'))?.body).toEqual({ reason: 'spam' });
+});
+
+test('more -> Block -> confirm hides Say Hi', async () => {
+  const s = await start('Search');
+  await searchAndOpen('lu', 'luna');
+  await fireEvent.press(await screen.findByLabelText('More'));
+  await fireEvent.press(screen.getByLabelText('Block'));
+  expect(screen.getByText('Say Hi')).toBeTruthy();
+  await fireEvent.press(await screen.findByText('Confirm block'));
+  await waitFor(() => expect(screen.queryByText('Say Hi')).toBeNull());
+  expect(s.calls.some((c) => c.url.endsWith('/block') && c.method === 'POST')).toBe(true);
+});
+
+test('Say Hi opens the chat sheet and Back returns to the profile', async () => {
+  await start('Search');
+  await searchAndOpen('lu', 'luna');
+  await fireEvent.press(await screen.findByText('Say Hi'));
+  expect(await screen.findByTestId('chat-sheet')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Back'));
+  expect(await screen.findByTestId('other-profile')).toBeTruthy();
+});
+
+test('Me shows follower lists and my reviews', async () => {
+  await start('Me');
+  expect(await screen.findByText('Reviews')).toBeTruthy();
+  expect(await screen.findByText('Kind')).toBeTruthy();
+  expect(screen.queryByText('Write a review')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Followers list'));
+  expect(await screen.findByTestId('user-list-sheet')).toBeTruthy();
+  await fireEvent.press(await screen.findByLabelText('Open Kenji profile'));
+  expect(await screen.findByText(/@kenji/)).toBeTruthy();
+});

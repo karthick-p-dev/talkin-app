@@ -11,6 +11,7 @@ async function openSearch(status: Record<string, number> = {}) {
   const fetchFn = jest.fn(async (url: string, init?: RequestInit) => {
     const m = init?.method ?? 'GET';
     if (url.endsWith('/api/users/me')) return new Response(JSON.stringify({ id: 1, username: 'me', nativeLang: 'ta' }));
+    if (/\/api\/users\/2$/.test(url)) return new Response(JSON.stringify({ ...ana, nativeLang: 'pt', learningLangs: [], interests: [], followersCount: 3, followingCount: 1, isFollowing: false, reviewCount: 0, averageStars: null, canReview: false }));
     if (url.includes('/api/users/search')) return new Response(JSON.stringify(status.search ? { error: 'x' } : [ana]), { status: status.search ?? 200 });
     if (url.endsWith('/block')) return new Response('{}', { status: status.block ?? 200 });
     if (url.endsWith('/report')) return new Response('{}', { status: status.report ?? 201 });
@@ -69,10 +70,9 @@ test('search failure shows an error', async () => {
 test('profile: follow then unfollow call the endpoints', async () => {
   const f = await openAna(await openSearch());
   await fireEvent.press(await screen.findByText('Follow'));
-  expect(await screen.findByText('Unfollow')).toBeTruthy();
-  expect(hit(f, '/api/users/2/follow')[1].method).toBe('POST');
-  await fireEvent.press(screen.getByText('Unfollow'));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Following' }));
   await screen.findByText('Follow');
+  expect(hit(f, '/api/users/2/follow')[1].method).toBe('POST');
   expect(f.mock.calls.filter((c) => c[1]?.method === 'DELETE')).toHaveLength(1);
 });
 
@@ -91,34 +91,36 @@ test('profile: Say Hi opens the chat', async () => {
 
 test('menu: block calls the endpoint', async () => {
   const f = await openAna(await openSearch());
-  await fireEvent.press(await screen.findByLabelText('Menu'));
+  await fireEvent.press(await screen.findByLabelText('More'));
   await fireEvent.press(screen.getByText('Block'));
+  await fireEvent.press(await screen.findByText('Confirm block'));
   expect(await screen.findByText('Ana Lima is blocked.')).toBeTruthy();
   expect(hit(f, '/api/users/2/block')[1].method).toBe('POST');
 });
 
 test('menu: block failure shows an error', async () => {
   await openAna(await openSearch({ block: 500 }));
-  await fireEvent.press(await screen.findByLabelText('Menu'));
+  await fireEvent.press(await screen.findByLabelText('More'));
   await fireEvent.press(screen.getByText('Block'));
+  await fireEvent.press(await screen.findByText('Confirm block'));
   expect(await screen.findByText('Could not block. Try again.')).toBeTruthy();
 });
 
 test('menu: report sends the reason', async () => {
   const f = await openAna(await openSearch());
-  await fireEvent.press(await screen.findByLabelText('Menu'));
+  await fireEvent.press(await screen.findByLabelText('More'));
   await fireEvent.press(screen.getByText('Report'));
   await fireEvent.changeText(screen.getByLabelText('What happened?'), 'spam');
-  await fireEvent.press(screen.getByText('Send report'));
-  expect(await screen.findByText('Report sent. Thank you.')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Submit'));
+  expect(await screen.findByText('Reported')).toBeTruthy();
   expect(JSON.parse(hit(f, '/api/users/2/report')[1].body)).toEqual({ reason: 'spam' });
 });
 
 test('menu: report failure shows an error', async () => {
   await openAna(await openSearch({ report: 500 }));
-  await fireEvent.press(await screen.findByLabelText('Menu'));
+  await fireEvent.press(await screen.findByLabelText('More'));
   await fireEvent.press(screen.getByText('Report'));
-  await fireEvent.press(screen.getByText('Send report'));
+  await fireEvent.press(screen.getByText('Submit'));
   expect(await screen.findByText('Could not send the report. Try again.')).toBeTruthy();
 });
 

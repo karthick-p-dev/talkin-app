@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
+import { getUser, OtherProfile } from '../../api/people';
 import { useTheme } from '../../theme';
 import { Avatar, Chip, Group, Icon } from '../../ui';
+import { ProfileSheets, SheetState } from '../people/ProfileSheets';
+import { ReviewsSection } from '../people/ReviewsSection';
 import { flagOf } from '../profile/flag';
 import { LANGUAGES } from '../profile/languages';
 import { getMe, MyProfile, profileProgress } from './meApi';
@@ -10,25 +13,37 @@ import { getMe, MyProfile, profileProgress } from './meApi';
 interface Props {
   api: ApiClient;
   onOpenSettings: () => void;
+  onOpenProfile?: (id: number) => void;
 }
 
 const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
 
-export function MeScreen({ api, onOpenSettings }: Props) {
+export function MeScreen({ api, onOpenSettings, onOpenProfile }: Props) {
   const { colors, spacing } = useTheme();
   const [me, setMe] = useState<MyProfile | null>(null);
   const [failed, setFailed] = useState(false);
+  const [stats, setStats] = useState<OtherProfile | null>(null);
+  const [sheet, setSheet] = useState<SheetState>(null);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     getMe(api).then(setMe, () => setFailed(true));
   }, [api]);
+
+  const myId = me?.id;
+  const loadStats = useCallback(() => {
+    if (myId != null) getUser(api, myId).then(setStats, () => {});
+  }, [api, myId]);
+  useEffect(loadStats, [loadStats]);
+  const open = (id: number) => onOpenProfile?.(id);
 
   const progress = me ? profileProgress(me) : 0;
   const name = me?.displayName || me?.username || '';
   const where = [flagOf(me?.country), me?.country].filter(Boolean).join(' ');
 
   return (
-    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 100, gap: spacing.lg }}>
+    <View style={{ flex: 1, backgroundColor: colors.surface }}>
+    <ScrollView style={sheet ? { display: 'none' } : { backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 100, gap: spacing.lg }}>
       <View style={styles.row}>
         <Text style={[styles.title, { color: colors.text }]}>Me</Text>
         <Pressable
@@ -68,14 +83,25 @@ export function MeScreen({ api, onOpenSettings }: Props) {
             </View>
           </Group>
           <View style={styles.counts}>
-            <Count label="Following" value={me.followingCount ?? 0} />
-            <Count label="Followers" value={me.followersCount ?? 0} />
+            <Count label="Following" value={me.followingCount ?? 0} onPress={() => setSheet({ kind: 'list', tab: 'Following' })} />
+            <Count label="Followers" value={me.followersCount ?? 0} onPress={() => setSheet({ kind: 'list', tab: 'Followers' })} />
           </View>
           <View style={styles.chips}>
             {me.nativeLang ? <Chip kind="speak" label={langName(me.nativeLang)} /> : null}
             {me.learningLangs?.map((l) => <Chip key={l} kind="learning" label={langName(l)} />)}
             {me.interests?.map((i) => <Chip key={i} kind="plain" label={i} />)}
           </View>
+          {myId != null ? (
+            <ReviewsSection
+              api={api}
+              userId={myId}
+              version={version}
+              summary={{ count: stats?.reviewCount ?? 0, average: stats?.averageStars ?? null, canReview: false, mine: null }}
+              onSeeAll={() => setSheet({ kind: 'reviews' })}
+              onWrite={() => {}}
+              onOpenProfile={open}
+            />
+          ) : null}
           <Group>
             <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center', paddingVertical: 28 }}>
               Moments come in the next version
@@ -84,16 +110,28 @@ export function MeScreen({ api, onOpenSettings }: Props) {
         </>
       ) : null}
     </ScrollView>
+    {myId != null ? (
+      <ProfileSheets
+        api={api}
+        userId={myId}
+        sheet={sheet}
+        mine={null}
+        onClose={() => setSheet(null)}
+        onOpenProfile={open}
+        onReviewSaved={() => setVersion((v) => v + 1)}
+      />
+    ) : null}
+    </View>
   );
 }
 
-function Count({ label, value }: { label: string; value: number }) {
+function Count({ label, value, onPress }: { label: string; value: number; onPress: () => void }) {
   const { colors } = useTheme();
   return (
-    <View style={{ alignItems: 'center' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label} list`} onPress={onPress} style={{ alignItems: 'center' }}>
       <Text style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{value}</Text>
       <Text style={{ color: colors.textMuted, fontSize: 11 }}>{label}</Text>
-    </View>
+    </Pressable>
   );
 }
 

@@ -11,6 +11,7 @@ async function openHome(opts: { discover?: unknown; discoverStatus?: number; pos
   const profile = { id: 1, username: 'me', nativeLang: 'ta' };
   const fetchFn = jest.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith('/api/users/me')) return new Response(JSON.stringify(profile));
+    if (/\/api\/users\/2$/.test(url)) return new Response(JSON.stringify({ ...ana, followersCount: 0, followingCount: 0, isFollowing: true }));
     if (url.endsWith('/api/users/me/following')) return new Response(JSON.stringify(opts.following ?? [ana]));
     if (url.endsWith('/api/users/discover')) return new Response(JSON.stringify(opts.discover ?? [ana]), { status: opts.discoverStatus ?? 200 });
     if (init?.method === 'POST' && url.endsWith('/api/conversations')) return new Response(JSON.stringify({ id: 7 }), { status: opts.postStatus ?? 201 });
@@ -87,11 +88,11 @@ test('error state', async () => {
 test('tapping a card or a story opens the profile and Back returns Home', async () => {
   await openHome();
   await fireEvent.press(await screen.findByLabelText('Open Ana Lima profile'));
-  expect(await screen.findByText('@ana')).toBeTruthy();
+  expect(await screen.findByText(/@ana/)).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Back'));
   expect(await screen.findByText('Language swap')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Ana Lima story'));
-  expect(await screen.findByText('@ana')).toBeTruthy();
+  expect(await screen.findByText(/@ana/)).toBeTruthy();
 });
 
 test('closing the chat sheet returns to Home', async () => {
