@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import App from '../../../App';
 import { ApiClient } from '../../api/client';
 import { MemoryTokenStore } from '../../api/tokenStore';
@@ -6,7 +6,7 @@ import { MemoryTokenStore } from '../../api/tokenStore';
 const av = (i: string) => ({ initials: i, color: '#777777' });
 const me = { id: 1, username: 'karthick', displayName: 'Karthick', nativeLang: 'ta', learningLangs: ['en'], country: 'India', avatar: av('KA'), interests: [], followersCount: 2, followingCount: 1 };
 
-function server() {
+function server(translate: (body: any) => any = (b) => ({ translated: `EN: ${b.text}`, isTranslated: true, reason: null })) {
   const users: Record<number, any> = {
     2: { id: 2, username: 'luna', displayName: 'Luna', avatar: av('LU'), country: 'Spain', nativeLang: 'es', learningLangs: ['en'], interests: ['Music'], intro: 'Hola, I love cats', age: 27, followersCount: 3, followingCount: 2, isFollowing: false, isBlockedByMe: false, canReview: false, myReview: null },
     3: { id: 3, username: 'maria', displayName: 'Maria', avatar: av('MA'), country: 'Spain', nativeLang: 'es', learningLangs: [], interests: [], intro: null, followersCount: 11, followingCount: 3, isFollowing: true, isBlockedByMe: false, canReview: true, myReview: null },
@@ -24,6 +24,7 @@ function server() {
     calls.push({ url: path, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
     let m;
+    if (path === '/api/translate' && method === 'POST') return json(translate(JSON.parse(String(init?.body))));
     if (path === '/api/users/me') return json(me);
     if (path === '/api/users/me/following') return json([]);
     if (path === '/api/users/discover') return json([]);
@@ -70,10 +71,10 @@ function server() {
   return { fetchFn, calls };
 }
 
-async function start(tab?: string) {
+async function start(tab?: string, translate?: (body: any) => any) {
   const store = new MemoryTokenStore();
   await store.set({ accessToken: 'a', refreshToken: 'r' });
-  const s = server();
+  const s = server(translate);
   const api = new ApiClient(store, 'http://x', s.fetchFn as unknown as typeof fetch);
   await render(<App store={store} api={api} />);
   if (tab) await fireEvent.press(await screen.findByLabelText(tab));
@@ -247,4 +248,26 @@ test('Me shows follower lists and my reviews', async () => {
   expect(await screen.findByTestId('user-list-sheet')).toBeTruthy();
   await fireEvent.press(await screen.findByLabelText('Open Kenji profile'));
   expect(await screen.findByText(/@kenji/)).toBeTruthy();
+});
+
+test('About: Translate calls the API with my language, shows the line under the text, Show original hides it', async () => {
+  const s = await start('Search');
+  await searchAndOpen('lu', 'luna');
+  await fireEvent.press(await screen.findByLabelText('Translate'));
+  expect(await screen.findByText('EN: Hola, I love cats')).toBeTruthy();
+  expect(within(screen.getByTestId('about-translation')).getByTestId('icon-globe-outline')).toBeTruthy();
+  expect(screen.getByText('Hola, I love cats')).toBeTruthy();
+  expect(s.calls.find((c) => c.url === '/api/translate')?.body).toEqual({ text: 'Hola, I love cats', lang: 'ta' });
+  await fireEvent.press(screen.getByLabelText('Show original'));
+  expect(screen.queryByText('EN: Hola, I love cats')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Translate'));
+  expect(screen.getByText('EN: Hola, I love cats')).toBeTruthy();
+  expect(s.calls.filter((c) => c.url === '/api/translate')).toHaveLength(1);
+});
+
+test('About: DAILY_LIMIT shows the limit message', async () => {
+  await start('Search', (b) => ({ translated: b.text, isTranslated: false, reason: 'DAILY_LIMIT' }));
+  await searchAndOpen('lu', 'luna');
+  await fireEvent.press(await screen.findByLabelText('Translate'));
+  expect(await screen.findByText('Daily translation limit reached')).toBeTruthy();
 });

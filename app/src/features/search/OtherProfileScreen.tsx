@@ -6,6 +6,7 @@ import { useTheme } from '../../theme';
 import { Button, Group, Icon, TextField } from '../../ui';
 import { ProfileSheets, SheetFrame, SheetState } from '../people/ProfileSheets';
 import { ReviewsSection } from '../people/ReviewsSection';
+import { AboutTranslate } from '../people/AboutTranslate';
 import { ProfileBody } from '../people/ProfileBody';
 
 interface Props {
@@ -31,7 +32,6 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
   const [picked, setPicked] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [translateNote, setTranslateNote] = useState(false);
 
   const load = useCallback(() => {
     getUser(api, userId).then(
@@ -128,14 +128,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
             }
             onFollowing={() => setSheet({ kind: 'list', tab: 'Following' })}
             onFollowers={() => setSheet({ kind: 'list', tab: 'Followers' })}
-            aboutFooter={
-              <>
-                <Pressable accessibilityRole="button" accessibilityLabel="Translate" onPress={() => setTranslateNote(true)}>
-                  <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>Translate</Text>
-                </Pressable>
-                {translateNote ? <Text style={{ color: colors.textMuted, fontSize: 11 }}>Translation is not available yet.</Text> : null}
-              </>
-            }
+            aboutFooter={p.intro ? <AboutTranslate api={api} text={p.intro} /> : null}
           />
         ) : (
           <View style={[styles.hero, { backgroundColor: scheme === 'dark' ? '#2C2C2E' : '#E8E8ED' }]}>
