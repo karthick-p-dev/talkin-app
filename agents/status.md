@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 05:37 UTC
+Last updated: 2026-12-03 05:44 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -42,30 +42,30 @@ Health: ✅
 | 35 | ✅ done | Appearance setting and smarter profile banner (app) |  |
 | 36 | ✅ done | Web build ready for everyone (app tooling) |  |
 | 37 | ✅ done | Age, gender and chat-list facts (backend) |  |
-| 38 | 🔍 review | Translate intro and daily translation limit (backend) | task-38-translate-intro-and-daily |
-| 39 | 🔄 running | Report reasons and flags (app) | task-39-report-reasons-and-flags |
-| 40 | ⏳ todo | Setup, Basic information, gender and age badge (app) |  |
+| 38 | ✅ done | Translate intro and daily translation limit (backend) |  |
+| 39 | 🔍 review | Report reasons and flags (app) | task-39-report-reasons-and-flags |
+| 40 | 🔄 running | Setup, Basic information, gender and age badge (app) | task-40-setup-basic-information-gender |
 | 41 | ⏳ todo | Chats list: unread badge, flags, read on open (app) |  |
 | 42 | ⏳ todo | Chat polish: date lines, new messages arrive, reactions (app + small backend) |  |
 | 43 | ⏳ todo | Settings: Account, Languages, Notifications, Feedback (app) |  |
 | 44 | ⏳ todo | Translate button on About (app) |  |
 | 46 | ✅ done | Likes, visitors, hide review (backend) |  |
 | 47 | ✅ done | Likes, visitors and review control (app) |  |
-| 48 | 🔍 review | Edit-once fields, hibernate, delete, language settings (backend) | task-48-edit-once-fields-hibernate |
+| 48 | ✅ done | Edit-once fields, hibernate, delete, language settings (backend) |  |
 
 ## Last run
 
-Nothing to start: task 40 waits for 48 to be merged; task 41 waits for 39 to be merged; task 42 waits for 41 to be merged; task 43 waits for 40, 48 to be merged; task 44 waits for 38, 43 to be merged.
+Started task 40 (Setup, Basic information, gender and age badge (app)) on `task-40-setup-basic-information-gender` in /home/bkarpand/talkin-worktrees/task-40.
 
 ## Last 7 runs
 
+  2026-12-03  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-39  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-38  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-48  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-47  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-37  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-46  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-36  tests: 0✅ 0❌
 
 ## Health check
 
