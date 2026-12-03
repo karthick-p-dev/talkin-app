@@ -10,7 +10,7 @@ const base = {
   country: 'IN', intro: null, interests: ['Music'], autoTranslate: true, appLanguage: 'en', translateTo: null,
 };
 
-async function setup(opts: { login?: unknown; signedIn?: boolean; prefs?: MemoryPrefsStore } = {}) {
+async function setup(opts: { login?: unknown; signedIn?: boolean; prefs?: MemoryPrefsStore; slowPut?: boolean } = {}) {
   const store = new MemoryTokenStore();
   if (opts.signedIn !== false) await store.set({ accessToken: 'a', refreshToken: 'r1' });
   let me: Record<string, unknown> = { ...base };
@@ -20,6 +20,7 @@ async function setup(opts: { login?: unknown; signedIn?: boolean; prefs?: Memory
     const body = init?.body ? JSON.parse(init.body as string) : undefined;
     calls.push({ method, url, body });
     if (url.endsWith('/api/users/me') && method === 'PUT') {
+      if (opts.slowPut) await new Promise((r) => setTimeout(r, 50));
       me = { ...me, ...body };
       return new Response(JSON.stringify(me));
     }
@@ -60,6 +61,18 @@ test('Languages: translate into, auto-translate and app language are saved', asy
   await waitFor(() => expect(calls.filter((c) => c.method === 'PUT').pop()?.body?.autoTranslate).toBe(false));
   await fireEvent.press(screen.getByLabelText('App language Hindi'));
   await waitFor(() => expect(calls.filter((c) => c.method === 'PUT').pop()?.body?.appLanguage).toBe('hi'));
+});
+
+test('Languages: two quick taps both stick (the second save keeps the first change)', async () => {
+  const { calls } = await setup({ slowPut: true });
+  await openSettingsRow('Languages');
+  await fireEvent.press(await screen.findByLabelText('Learn French'));
+  await fireEvent.press(screen.getByLabelText('Translate into English'));
+  await waitFor(() => {
+    const last = calls.filter((c) => c.method === 'PUT').pop()?.body;
+    expect(last?.learningLangs).toEqual(['en', 'fr']);
+    expect(last?.translateTo).toBe('en');
+  });
 });
 
 test('Notifications switches are saved on the device', async () => {

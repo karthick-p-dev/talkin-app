@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { useTheme } from '../../theme';
@@ -20,14 +20,35 @@ export function LanguagesScreen({ api, onBack }: { api: ApiClient; onBack: () =>
     getMe(api).then(setMe, () => setError('Could not load your languages.'));
   }, [api]);
 
-  async function save(patch: Parameters<typeof updateMe>[2]) {
-    if (!me) return;
+  // Saves run one after another on the latest profile, so quick taps do not overwrite each other.
+  const latest = useRef<MyProfile | null>(null);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const version = useRef(0);
+  if (latest.current === null) latest.current = me;
+
+  function save(patch: Parameters<typeof updateMe>[2]) {
+    if (!latest.current) return;
     setError(null);
-    try {
-      setMe(await updateMe(api, me, patch));
-    } catch {
-      setError('Could not save. Please try again.');
-    }
+    latest.current = { ...latest.current, ...patch } as MyProfile;
+    const v = ++version.current;
+    setMe(latest.current);
+    queue.current = queue.current.then(async () => {
+      try {
+        const cur = latest.current as MyProfile;
+        const saved = await updateMe(api, cur, {
+          appLanguage: cur.appLanguage ?? undefined,
+          translateTo: cur.translateTo ?? undefined,
+          autoTranslate: cur.autoTranslate ?? undefined,
+        });
+        // A newer tap is still waiting: keep its change instead of the older server copy.
+        if (v === version.current) {
+          latest.current = saved;
+          setMe(saved);
+        }
+      } catch {
+        setError('Could not save. Please try again.');
+      }
+    });
   }
 
   const heading = (t: string) => <Text style={{ color: colors.textMuted, fontSize: 13, textTransform: 'uppercase', marginLeft: spacing.sm }}>{t}</Text>;
