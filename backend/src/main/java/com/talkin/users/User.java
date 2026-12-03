@@ -83,6 +83,15 @@ public class User {
     @Column(name = "auto_translate", nullable = false)
     private boolean autoTranslate = true;
 
+    @Column(name = "last_seen_at")
+    private java.time.Instant lastSeenAt;
+
+    @Column(name = "show_read_receipts", nullable = false)
+    private boolean showReadReceipts = true;
+
+    @Column(name = "last_seen_visibility", nullable = false, length = 10)
+    private String lastSeenVisibility = "everyone";
+
     protected User() {}
 
     public User(String username, String email) {
@@ -138,4 +147,12 @@ public class User {
     public void setAppLanguage(String v)  { this.appLanguage = v; }
     public void setTranslateTo(String v)  { this.translateTo = v; }
     public void setAutoTranslate(boolean v) { this.autoTranslate = v; }
+
+    public java.time.Instant getLastSeenAt()    { return lastSeenAt; }
+    public boolean isShowReadReceipts()         { return showReadReceipts; }
+    public String  getLastSeenVisibility()      { return lastSeenVisibility; }
+
+    public void setLastSeenAt(java.time.Instant v)  { this.lastSeenAt = v; }
+    public void setShowReadReceipts(boolean v)      { this.showReadReceipts = v; }
+    public void setLastSeenVisibility(String v)     { this.lastSeenVisibility = v; }
 }

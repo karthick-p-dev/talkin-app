@@ -2,12 +2,10 @@ package com.talkin.chat;
 
 import com.talkin.auth.JwtAuthFilter;
 import com.talkin.users.UserNotFoundException;
-import com.talkin.users.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -15,42 +13,33 @@ import java.util.Map;
 @RequestMapping("/api/conversations/{conversationId}/messages")
 public class ChatController {
 
-    public record SendRequest(String body) {}
-    public record ReactionView(Long userId, String kind) {}
-    public record MessageResponse(Long id, String body, Long senderId, Instant sentAt, String senderName,
-                                  List<ReactionView> reactions) {}
+    public record SendRequest(String body, Long replyToId, String clientId) {}
 
     private final ChatService service;
-    private final UserRepository users;
+    private final MessageMapper mapper;
 
-    public ChatController(ChatService service, UserRepository users) {
+    public ChatController(ChatService service, MessageMapper mapper) {
         this.service = service;
-        this.users = users;
-    }
-
-    private MessageResponse of(Message m, List<MessageReaction> rs) {
-        String name = users.findById(m.getSenderId())
-                .map(u -> u.getDisplayName() == null || u.getDisplayName().isBlank() ? u.getUsername() : u.getDisplayName())
-                .orElse("Deleted user");
-        return new MessageResponse(m.getId(), m.getBody(), m.getSenderId(), m.getSentAt(), name,
-                rs.stream().map(r -> new ReactionView(r.getUserId(), r.getKind())).toList());
+        this.mapper = mapper;
     }
 
     @PostMapping
-    public ResponseEntity<MessageResponse> send(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
-                                                @PathVariable Long conversationId,
-                                                @RequestBody SendRequest request) {
-        Message m = service.send(userId, conversationId, request.body());
-        return ResponseEntity.status(HttpStatus.CREATED).body(of(m, List.of()));
+    public ResponseEntity<MessageMapper.MessageResponse> send(
+            @RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
+            @PathVariable Long conversationId,
+            @RequestBody SendRequest request) {
+        var result = service.send(userId, conversationId, request.body(), request.replyToId(), request.clientId());
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(mapper.map(userId, List.of(result.message())).get(0));
     }
 
     @GetMapping
-    public List<MessageResponse> list(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
-                                      @PathVariable Long conversationId,
-                                      @RequestParam(required = false) Long after) {
-        List<Message> msgs = service.list(userId, conversationId, after);
-        var rs = service.reactionsFor(msgs);
-        return msgs.stream().map(m -> of(m, rs.getOrDefault(m.getId(), List.of()))).toList();
+    public List<MessageMapper.MessageResponse> list(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
+                                                    @PathVariable Long conversationId,
+                                                    @RequestParam(required = false) Long after,
+                                                    @RequestParam(required = false) Long before,
+                                                    @RequestParam(required = false) Integer limit) {
+        return mapper.map(userId, service.list(userId, conversationId, after, before, limit));
     }
 
     @ExceptionHandler(ChatService.NotParticipantException.class)

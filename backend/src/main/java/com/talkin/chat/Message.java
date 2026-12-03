@@ -6,7 +6,11 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "messages",
-        indexes = @Index(name = "idx_messages_conversation", columnList = "conversation_id, sent_at"))
+        indexes = {
+                @Index(name = "idx_messages_conversation", columnList = "conversation_id, sent_at"),
+                @Index(name = "idx_messages_conversation_id", columnList = "conversation_id, id")},
+        uniqueConstraints = @UniqueConstraint(name = "uq_messages_client",
+                columnNames = {"conversation_id", "sender_id", "client_id"}))
 public class Message {
 
     @Id
@@ -31,6 +35,18 @@ public class Message {
     @Column(name = "sent_at", nullable = false)
     private Instant sentAt = Instant.now();
 
+    @Column(name = "reply_to_id")
+    private Long replyToId;
+
+    @Column(name = "edited_at")
+    private Instant editedAt;
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
+    @Column(name = "client_id", length = 36)
+    private String clientId;
+
     protected Message() {}
 
     public Message(Long conversationId, Long senderId, String body) {
@@ -47,5 +63,16 @@ public class Message {
     public String getMediaUrl()     { return mediaUrl; }
     public Instant getSentAt()      { return sentAt; }
 
-    public void setSentAt(Instant v) { this.sentAt = v; }
+    public Long getReplyToId()      { return replyToId; }
+    public Instant getEditedAt()    { return editedAt; }
+    public Instant getDeletedAt()   { return deletedAt; }
+    public String getClientId()     { return clientId; }
+    public boolean isDeleted()      { return deletedAt != null; }
+
+    public void setSentAt(Instant v)    { this.sentAt = v; }
+    public void setReplyToId(Long v)    { this.replyToId = v; }
+    public void setClientId(String v)   { this.clientId = v; }
+    public void setBody(String v)       { this.body = v; }
+    public void setEditedAt(Instant v)  { this.editedAt = v; }
+    public void setDeletedAt(Instant v) { this.deletedAt = v; }
 }
