@@ -34,7 +34,7 @@ async function openChat(initial: any[], presence: Srv['presence'] = { online: tr
     const method = init?.method ?? 'GET';
     const body = init?.body ? JSON.parse(init.body as string) : undefined;
     if (url.endsWith('/api/users/me')) return json({ id: 1, username: 'me', nativeLang: 'en', autoTranslate: false });
-    if (url.endsWith('/api/conversations')) return json(convs);
+    if (url.endsWith('/api/conversations?paged=true')) return json(convs);
     if (url.endsWith('/api/users/2')) return json({ id: 2, username: 'maria', displayName: 'Maria Lima', nativeLang: 'es' });
     if (url.endsWith('/api/users/2/presence')) return json(srv.presence);
     if (srv.down && url.includes('/conversations/7/messages')) throw new TypeError('offline');

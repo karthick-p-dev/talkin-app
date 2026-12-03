@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
-import { ConversationItem, listConversations } from '../../api/chats';
+import { ConversationItem, ConversationPage, hideConversation, listConversationPage, listHiddenConversations, unhideConversation } from '../../api/chats';
+import { onNewMessage, usePresence } from '../../realtime/presence';
 import { useTheme } from '../../theme';
-import { Avatar, SearchField } from '../../ui';
+import { Avatar, Icon, SearchField } from '../../ui';
 import { flagOf } from '../profile/flag';
 
 export function initialsOf(name: string) {
@@ -22,62 +23,172 @@ function nameOf(c: ConversationItem) {
   return c.otherUser?.displayName || c.otherUser?.username || 'Unknown';
 }
 
+export const unreadLabel = (n: number) => (n > 99 ? '99+' : String(n));
+
+const byNewest = (a: ConversationItem, b: ConversationItem) => b.updatedAt.localeCompare(a.updatedAt);
+
 export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; onOpen?: (c: ConversationItem, name: string) => void; onOpenProfile?: (id: number) => void }) {
   const { colors, spacing } = useTheme();
   const [items, setItems] = useState<ConversationItem[] | null>(null);
+  const [cursor, setCursor] = useState<ConversationPage['nextCursor']>(null);
+  const [hidden, setHidden] = useState<ConversationItem[]>([]);
+  const [showHidden, setShowHidden] = useState(false);
+  const [menuFor, setMenuFor] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState('');
+  const loadingMore = useRef(false);
 
-  useEffect(() => {
-    listConversations(api).then(
-      (list) => setItems([...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))),
+  const reload = useCallback(() => {
+    listConversationPage(api).then(
+      (p) => (setItems([...p.items].sort(byNewest)), setCursor(p.nextCursor)),
       () => setFailed(true),
     );
+    listHiddenConversations(api).then(setHidden, () => {});
   }, [api]);
+
+  useEffect(() => {
+    reload();
+    return onNewMessage(reload);
+  }, [reload]);
+
+  function loadMore() {
+    if (!cursor || loadingMore.current) return;
+    loadingMore.current = true;
+    listConversationPage(api, cursor).then(
+
+      (p) => {
+        setItems((cur) => {
+          const have = new Set((cur ?? []).map((c) => c.id));
+          return [...(cur ?? []), ...p.items.filter((c) => !have.has(c.id))];
+        });
+        setCursor(p.nextCursor);
+        loadingMore.current = false;
+      },
+      () => {
+        loadingMore.current = false;
+      },
+    );
+  }
+
+  async function hide(c: ConversationItem) {
+    setMenuFor(null);
+    try {
+      await hideConversation(api, c.id);
+      setItems((cur) => (cur ?? []).filter((x) => x.id !== c.id));
+      setHidden((h) => [c, ...h]);
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  async function unhide(c: ConversationItem) {
+    try {
+      await unhideConversation(api, c.id);
+      setHidden((h) => h.filter((x) => x.id !== c.id));
+      setItems((cur) => [...(cur ?? []), c].sort(byNewest));
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  const shown = showHidden ? hidden : items ?? [];
+  const visible = shown.filter((c) => nameOf(c).toLowerCase().includes(filter.trim().toLowerCase()));
+  const isOnline = usePresence(api, visible.map((c) => c.otherUser?.id));
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.surface }]}>
-      <Text style={[styles.title, { color: colors.text, marginHorizontal: spacing.lg, marginTop: spacing.xl }]}>Chats</Text>
+      <View style={[styles.titleRow, { marginHorizontal: spacing.lg, marginTop: spacing.xl }]}>
+        {showHidden ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Back to chats" onPress={() => setShowHidden(false)} hitSlop={8}>
+            <Icon name="chevron-back" size={24} />
+          </Pressable>
+        ) : null}
+        <Text style={[styles.title, { color: colors.text }]}>{showHidden ? 'Hidden chats' : 'Chats'}</Text>
+      </View>
       <View style={{ marginHorizontal: spacing.lg, marginBottom: spacing.sm }}>
         <SearchField label="Search chats" placeholder="Search" value={filter} onChangeText={setFilter} autoCapitalize="none" />
       </View>
       {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load chats.</Text> : null}
-      {items && items.length === 0 ? (
+      {!showHidden && items && items.length === 0 && hidden.length === 0 ? (
         <Text style={{ color: colors.textMuted, margin: spacing.md }}>No chats yet. Find someone in Search.</Text>
       ) : null}
+      {showHidden && hidden.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.md }}>No hidden chats.</Text> : null}
       <FlatList
         contentContainerStyle={{ paddingBottom: 100 }}
-        data={(items ?? []).filter((c) => nameOf(c).toLowerCase().includes(filter.trim().toLowerCase()))}
+        testID="chats-list"
+        initialNumToRender={20}
+        data={visible}
         keyExtractor={(c) => String(c.id)}
+        onEndReached={showHidden ? undefined : loadMore}
+        onEndReachedThreshold={0.5}
+        ListHeaderComponent={
+          !showHidden && hidden.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Hidden chats (${hidden.length})`}
+              onPress={() => setShowHidden(true)}
+              style={[styles.row, { paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.lg }]}
+            >
+              <Icon name="eye-off-outline" size={20} color={colors.textMuted} />
+              <Text style={{ color: colors.text, fontSize: 15, flex: 1, marginLeft: 12 }}>{`Hidden chats (${hidden.length})`}</Text>
+              <Icon name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
+          ) : null
+        }
         renderItem={({ item }) => {
           const name = nameOf(item);
           const flag = flagOf(item.otherUser?.country);
           const unread = item.unreadCount ?? 0;
           return (
-            <Pressable accessibilityRole="button" onPress={() => onOpen?.(item, name)} style={[styles.row, { paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.lg }]} testID="chat-row">
+            <View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Open ${name} profile`}
-                disabled={!item.otherUser}
-                onPress={() => item.otherUser && onOpenProfile?.(item.otherUser.id)}
+                onPress={() => (menuFor === item.id ? setMenuFor(null) : showHidden ? undefined : onOpen?.(item, name))}
+                onLongPress={() => !showHidden && setMenuFor(item.id)}
+                style={[styles.row, { paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.lg }]}
+                testID="chat-row"
               >
-                <Avatar initials={item.otherUser?.avatar?.initials ?? initialsOf(name)} color={item.otherUser?.avatar?.color} />
-              </Pressable>
-              <View style={styles.mid}>
-                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{flag ? `${name} ${flag}` : name}</Text>
-                <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 14 }}>
-                  {item.lastMessage?.body ?? 'No messages yet'}
-                </Text>
-              </View>
-              <View style={styles.end}>
-                <Text style={{ color: colors.textMuted, fontSize: 11 }}>{formatTime(item.lastMessage?.sentAt ?? item.updatedAt)}</Text>
-                {unread > 0 ? (
-                  <View testID="unread-badge" style={[styles.badge, { backgroundColor: colors.accent }]}>
-                    <Text style={{ color: colors.onAccent, fontSize: 11, fontWeight: '700' }}>{unread}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${name} profile`}
+                  disabled={!item.otherUser}
+                  onPress={() => item.otherUser && onOpenProfile?.(item.otherUser.id)}
+                >
+                  <Avatar initials={item.otherUser?.avatar?.initials ?? initialsOf(name)} color={item.otherUser?.avatar?.color} online={isOnline(item.otherUser?.id)} flag={flag} />
+                </Pressable>
+                <View style={styles.mid}>
+                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{name}</Text>
+                  <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 14 }}>
+                    {item.lastMessage?.body ?? 'No messages yet'}
+                  </Text>
+                </View>
+                {showHidden ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Unhide ${name}`} onPress={() => unhide(item)} hitSlop={8}>
+                    <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 15 }}>Unhide</Text>
+                  </Pressable>
+                ) : (
+                  <View style={styles.end}>
+                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>{formatTime(item.lastMessage?.sentAt ?? item.updatedAt)}</Text>
+                    {unread > 0 ? (
+                      <View testID="unread-badge" style={[styles.badge, { backgroundColor: colors.accent }]}>
+                        <Text style={{ color: colors.onAccent, fontSize: 11, fontWeight: '700' }}>{unreadLabel(unread)}</Text>
+                      </View>
+                    ) : null}
                   </View>
-                ) : null}
-              </View>
-            </Pressable>
+                )}
+              </Pressable>
+              {menuFor === item.id ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Hide chat"
+                  onPress={() => hide(item)}
+                  style={[styles.hideBtn, { backgroundColor: colors.fill, marginHorizontal: spacing.lg }]}
+                >
+                  <Icon name="eye-off-outline" size={16} />
+                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>Hide chat</Text>
+                </Pressable>
+              ) : null}
+            </View>
           );
         }}
       />
@@ -87,7 +198,9 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontSize: 30, fontWeight: '700' },
+  hideBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 10, marginBottom: 6 },
   row: { flexDirection: 'row', alignItems: 'center' },
   mid: { flex: 1, marginHorizontal: 12 },
   end: { alignItems: 'flex-end', gap: 4 },

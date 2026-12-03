@@ -5,6 +5,7 @@ import { listReviews, putReview, Review } from '../../api/people';
 import { useTheme } from '../../theme';
 import { Button, Icon, TextField } from '../../ui';
 import { ActivitySheet } from './ActivitySheet';
+import { usePresence } from '../../realtime/presence';
 import { ReviewRow } from './ReviewsSection';
 import { ListTab, UserListSheet } from './UserListSheet';
 
@@ -56,6 +57,7 @@ function AllReviewsSheet({ api, userId, onClose, onOpenProfile }: { api: ApiClie
   const { colors, spacing } = useTheme();
   const [rows, setRows] = useState<Review[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const isOnline = usePresence(api, (rows ?? []).map((r) => r.reviewerId));
   useEffect(() => {
     let live = true;
     listReviews(api, userId, 0, 100).then(
@@ -73,7 +75,7 @@ function AllReviewsSheet({ api, userId, onClose, onOpenProfile }: { api: ApiClie
         data={rows ?? []}
         keyExtractor={(r) => String(r.id)}
         contentContainerStyle={{ paddingHorizontal: spacing.lg }}
-        renderItem={({ item }) => <ReviewRow review={item} onOpenProfile={onOpenProfile} />}
+        renderItem={({ item }) => <ReviewRow review={item} online={isOnline(item.reviewerId)} onOpenProfile={onOpenProfile} />}
       />
     </SheetFrame>
   );

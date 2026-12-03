@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { listReviews, Review } from '../../api/people';
+import { usePresence } from '../../realtime/presence';
 import { useTheme } from '../../theme';
 import { Avatar, Button, Icon } from '../../ui';
 
@@ -32,11 +33,12 @@ export const shortDate = (iso: string) => {
 
 interface RowProps {
   review: Review;
+  online?: boolean;
   onOpenProfile: (id: number) => void;
   menu?: { label: string; danger?: boolean; onPress: () => void }[];
 }
 
-export function ReviewRow({ review, onOpenProfile, menu }: RowProps) {
+export function ReviewRow({ review, online, onOpenProfile, menu }: RowProps) {
   const { colors, spacing } = useTheme();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -45,7 +47,7 @@ export function ReviewRow({ review, onOpenProfile, menu }: RowProps) {
     <View testID="review-row" style={[styles.row, { paddingVertical: spacing.sm }]}>
       <View style={[styles.row, { flex: 1, opacity: hidden ? 0.5 : 1 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Open ${review.reviewerName} profile`} onPress={() => onOpenProfile(review.reviewerId)}>
-          <Avatar size={36} initials={review.reviewerAvatar?.initials ?? review.reviewerName.slice(0, 2).toUpperCase()} color={review.reviewerAvatar?.color} />
+          <Avatar size={36} initials={review.reviewerAvatar?.initials ?? review.reviewerName.slice(0, 2).toUpperCase()} color={review.reviewerAvatar?.color} online={online} />
         </Pressable>
         <View style={{ flex: 1, marginLeft: spacing.md, gap: 2 }}>
           <View style={styles.between}>
@@ -101,6 +103,7 @@ export function ReviewsSection({ api, userId, summary, version, onSeeAll, onWrit
   const { colors, spacing } = useTheme();
   const [items, setItems] = useState<Review[]>([]);
   const [failed, setFailed] = useState(false);
+  const isOnline = usePresence(api, items.map((r) => r.reviewerId));
 
   useEffect(() => {
     let live = true;
@@ -135,6 +138,7 @@ export function ReviewsSection({ api, userId, summary, version, onSeeAll, onWrit
         <ReviewRow
           key={`${r.id}-${r.hidden ? 'h' : 'v'}`}
           review={r}
+          online={isOnline(r.reviewerId)}
           onOpenProfile={onOpenProfile}
           menu={
             onHide

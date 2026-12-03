@@ -29,7 +29,7 @@ test('tab bar has Home, Search, Chats, Me', async () => {
 test('chats list calls the API and shows rows newest first with badge', async () => {
   const fetchFn = await openChats(list);
   expect(await screen.findByText('newer')).toBeTruthy();
-  expect(fetchFn.mock.calls.map((c) => c[0])).toContain('http://x/api/conversations');
+  expect(fetchFn.mock.calls.map((c) => c[0])).toContain('http://x/api/conversations?paged=true');
   const rows = screen.getAllByTestId('chat-row');
   expect(rows).toHaveLength(2);
   expect(screen.getAllByText(/newer|older/).map((n) => n.props.children)).toEqual(['newer', 'older']);
@@ -48,10 +48,12 @@ test('empty list shows the empty state', async () => {
 test('chat rows show the flag and the search field filters by name', async () => {
   const withFlag = [{ ...list[0], otherUser: { ...list[0].otherUser, country: 'ES' } }, list[1]];
   await openChats(withFlag);
-  expect(await screen.findByText('Ana Lima 🇪🇸')).toBeTruthy();
+  expect(await screen.findByText('Ana Lima')).toBeTruthy();
+  expect(screen.getByTestId('avatar-flag')).toBeTruthy();
+  expect(screen.getByText('🇪🇸')).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Search chats'), 'bo');
   expect(screen.getAllByTestId('chat-row')).toHaveLength(1);
-  expect(screen.queryByText('Ana Lima 🇪🇸')).toBeNull();
+  expect(screen.queryByText('Ana Lima')).toBeNull();
 });
 
 test('unread flow: badge and tab dot show, opening marks read, badge clears on return', async () => {
@@ -63,7 +65,7 @@ test('unread flow: badge and tab dot show, opening marks read, badge clears on r
     calls.push(`${init?.method ?? 'GET'} ${url}`);
     let body: unknown = [];
     if (url.endsWith('/api/users/me')) body = { id: 1, username: 'me', nativeLang: 'ta' };
-    else if (url.endsWith('/api/conversations')) body = [{ ...list[0], unreadCount: unread }];
+    else if (url.endsWith('/api/conversations') || url.endsWith('/api/conversations?paged=true')) body = [{ ...list[0], unreadCount: unread }];
     else if (url.endsWith('/read')) unread = 0;
     return new Response(JSON.stringify(body), { status: 200 });
   });
