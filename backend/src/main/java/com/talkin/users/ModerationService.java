@@ -13,8 +13,11 @@ public class ModerationService {
     private final BlockRepository blocks;
     private final ReportRepository reports;
     private final UserRepository users;
+    private final PinnedUserRepository pins;
 
-    public ModerationService(BlockRepository blocks, ReportRepository reports, UserRepository users) {
+    public ModerationService(BlockRepository blocks, ReportRepository reports, UserRepository users,
+                             PinnedUserRepository pins) {
+        this.pins = pins;
         this.blocks = blocks;
         this.reports = reports;
         this.users = users;
@@ -26,6 +29,8 @@ public class ModerationService {
         if (!blocks.existsByBlockerIdAndBlockedId(blockerId, targetId)) {
             blocks.save(new Block(blockerId, targetId));
         }
+        pins.deletePin(blockerId, targetId);
+        pins.deletePin(targetId, blockerId);
     }
 
     @Transactional
