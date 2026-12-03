@@ -226,17 +226,6 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
                   </View>
                 )}
               </Pressable>
-              {menuFor === item.id ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Hide chat"
-                  onPress={() => hide(item)}
-                  style={[styles.hideBtn, { backgroundColor: colors.fill, marginHorizontal: spacing.lg }]}
-                >
-                  <Icon name="eye-off-outline" size={16} />
-                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>Hide chat</Text>
-                </Pressable>
-              ) : null}
               {menuFor === item.id && item.otherUser ? (
                 <Pressable
                   accessibilityRole="button"
@@ -246,6 +235,17 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
                 >
                   <Icon name={pinnedIds.has(item.otherUser.id) ? 'pin' : 'pin-outline'} size={16} />
                   <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>{pinnedIds.has(item.otherUser.id) ? 'Unpin' : 'Pin'}</Text>
+                </Pressable>
+              ) : null}
+              {menuFor === item.id ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Hide chat"
+                  onPress={() => hide(item)}
+                  style={[styles.hideBtn, { backgroundColor: colors.fill, marginHorizontal: spacing.lg }]}
+                >
+                  <Icon name="eye-off-outline" size={16} />
+                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>Hide chat</Text>
                 </Pressable>
               ) : null}
             </View>
