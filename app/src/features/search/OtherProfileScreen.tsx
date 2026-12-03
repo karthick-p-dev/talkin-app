@@ -9,7 +9,7 @@ interface Props {
   api: ApiClient;
   user: UserSummary;
   onBack: () => void;
-  onOpenChat?: (conversationId: number, name: string) => void;
+  onOpenChat?: (conversationId: number, name: string, userId?: number) => void;
 }
 
 type Mode = 'profile' | 'menu' | 'report';
@@ -36,7 +36,7 @@ export function OtherProfileScreen({ api, user, onBack, onOpenChat }: Props) {
   const sayHi = () =>
     run(async () => {
       const chat = await openChatWith(api, user.id);
-      onOpenChat?.(chat.id, name);
+      onOpenChat?.(chat.id, name, user.id);
     }, 'Could not open the chat. Try again.');
 
   const toggleFollow = () =>

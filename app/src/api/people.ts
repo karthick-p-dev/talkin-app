@@ -40,3 +40,13 @@ export const reportUser = (api: ApiClient, id: number, reason: string) =>
   api.post<{ id: number }>(`/api/users/${id}/report`, { reason });
 export const listFollowingIds = (api: ApiClient) =>
   api.get<{ id: number }[]>('/api/users/me/following').then((l) => (Array.isArray(l) ? l.map((u) => u.id) : []));
+
+export interface OtherProfile {
+  id: number;
+  username: string;
+  displayName: string | null;
+  avatar?: { initials: string; color: string };
+  nativeLang: string | null;
+}
+
+export const getUser = (api: ApiClient, id: number) => api.get<OtherProfile>(`/api/users/${id}`);
