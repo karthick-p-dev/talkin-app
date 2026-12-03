@@ -1,5 +1,6 @@
 import { Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
 import { useTheme } from '../theme';
+import { Icon, IconName } from './Icon';
 
 export type ButtonVariant = 'primary' | 'glass' | 'danger';
 
@@ -8,10 +9,12 @@ interface Props {
   onPress?: () => void;
   variant?: ButtonVariant;
   disabled?: boolean;
+  icon?: IconName;
+  size?: 'md' | 'sm';
   style?: StyleProp<ViewStyle>;
 }
 
-export function Button({ title, onPress, variant = 'primary', disabled, style }: Props) {
+export function Button({ title, onPress, variant = 'primary', disabled, icon, size = 'md', style }: Props) {
   const { colors, radius, spacing, typography } = useTheme();
   const palette = {
     primary: { bg: colors.accent, fg: colors.onAccent, border: 'transparent' },
@@ -30,18 +33,19 @@ export function Button({ title, onPress, variant = 'primary', disabled, style }:
           backgroundColor: palette.bg,
           borderColor: palette.border,
           borderRadius: radius.button,
-          paddingVertical: spacing.md,
-          paddingHorizontal: spacing.xl,
+          paddingVertical: size === 'sm' ? spacing.xs + 2 : spacing.md,
+          paddingHorizontal: size === 'sm' ? spacing.lg : spacing.xl,
           opacity: disabled ? 0.5 : 1,
         },
         style,
       ]}
     >
-      <Text style={{ color: palette.fg, fontSize: typography.body.fontSize, fontWeight: '600' }}>{title}</Text>
+      {icon ? <Icon name={icon} size={18} color={palette.fg} /> : null}
+      <Text style={{ color: palette.fg, fontSize: size === 'sm' ? 13 : typography.body.fontSize, fontWeight: '600' }}>{title}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
+  base: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
 });

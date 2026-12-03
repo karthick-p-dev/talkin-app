@@ -21,7 +21,7 @@ test('shows setup when the profile has no native language', async () => {
   const { store, api } = setup({ nativeLang: null });
   await signedIn(store);
   await render(<App store={store} api={api} />);
-  expect(await screen.findByText('About you')).toBeTruthy();
+  expect(await screen.findByText('Create profile')).toBeTruthy();
 });
 
 test('skips setup when the profile has a native language', async () => {
@@ -29,7 +29,7 @@ test('skips setup when the profile has a native language', async () => {
   await signedIn(store);
   await render(<App store={store} api={api} />);
   expect((await screen.findAllByText('Talkin')).length).toBeGreaterThan(0);
-  expect(screen.queryByText('About you')).toBeNull();
+  expect(screen.queryByText('Create profile')).toBeNull();
 });
 
 test('two steps, then Finish calls PUT /api/users/me', async () => {
@@ -38,15 +38,15 @@ test('two steps, then Finish calls PUT /api/users/me', async () => {
   await render(<App store={store} api={api} />);
   await fireEvent.changeText(await screen.findByLabelText('Display name'), 'Asha');
   await fireEvent.changeText(screen.getByLabelText('Country'), 'IN');
-  await fireEvent.press(screen.getByText('Next'));
-  expect(await screen.findByText('Languages and interests')).toBeTruthy();
-  expect(screen.getByText('Finish').parent).toBeTruthy();
+  await fireEvent.press(screen.getByText('Continue'));
+  expect(await screen.findByText('Languages')).toBeTruthy();
+  expect(screen.getByText('Done').parent).toBeTruthy();
   await fireEvent.press(screen.getAllByLabelText('Tamil')[0]);
   await fireEvent.press(screen.getAllByLabelText('English')[1]);
   await fireEvent.press(screen.getByLabelText('Music'));
   await fireEvent.changeText(screen.getByLabelText('Intro'), 'Hello');
-  await fireEvent.press(screen.getByText('Finish'));
-  await waitFor(() => expect(screen.queryByText('Languages and interests')).toBeNull());
+  await fireEvent.press(screen.getByText('Done'));
+  await waitFor(() => expect(screen.queryByText('Languages')).toBeNull());
   const put = fetchFn.mock.calls.find((c) => c[1].method === 'PUT');
   expect(put[0]).toBe('http://x/api/users/me');
   expect(JSON.parse(put[1].body)).toEqual({
@@ -64,8 +64,8 @@ test('shows an error and stays when saving fails', async () => {
   await signedIn(store);
   await render(<App store={store} api={api} />);
   await fireEvent.changeText(await screen.findByLabelText('Display name'), 'Asha');
-  await fireEvent.press(screen.getByText('Next'));
+  await fireEvent.press(screen.getByText('Continue'));
   await fireEvent.press(screen.getAllByLabelText('Tamil')[0]);
-  await fireEvent.press(screen.getByText('Finish'));
+  await fireEvent.press(screen.getByText('Done'));
   expect(await screen.findByText(/Could not save/)).toBeTruthy();
 });

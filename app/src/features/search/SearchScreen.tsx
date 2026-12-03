@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
-import { searchUsers, UserSummary } from '../../api/people';
+import { followUser, listFollowingIds, searchUsers, unfollowUser, UserSummary } from '../../api/people';
 import { useTheme } from '../../theme';
-import { Avatar, TextField } from '../../ui';
+import { Avatar, Button, Icon, SearchField } from '../../ui';
 import { OtherProfileScreen } from './OtherProfileScreen';
 
 export const SEARCH_DEBOUNCE_MS = 300;
@@ -19,6 +19,13 @@ export function SearchScreen({ api, onOpenChat }: Props) {
   const [results, setResults] = useState<UserSummary[]>([]);
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState<UserSummary | null>(null);
+  const [recent, setRecent] = useState<string[]>([]);
+  const [following, setFollowing] = useState<number[]>([]);
+  const [followError, setFollowError] = useState(false);
+
+  useEffect(() => {
+    listFollowingIds(api).then(setFollowing, () => undefined);
+  }, [api]);
 
   useEffect(() => {
     const term = q.trim();
@@ -44,32 +51,91 @@ export function SearchScreen({ api, onOpenChat }: Props) {
     };
   }, [q, api]);
 
+  async function toggleFollow(u: UserSummary) {
+    setFollowError(false);
+    const on = following.includes(u.id);
+    try {
+      if (on) await unfollowUser(api, u.id);
+      else await followUser(api, u.id);
+      setFollowing(on ? following.filter((id) => id !== u.id) : [...following, u.id]);
+    } catch {
+      setFollowError(true);
+    }
+  }
+
+  function open(u: UserSummary) {
+    setRecent((r) => [u.username, ...r.filter((x) => x !== u.username)].slice(0, 5));
+    setPicked(u);
+  }
+
   if (picked) {
     return <OtherProfileScreen api={api} user={picked} onBack={() => setPicked(null)} onOpenChat={onOpenChat} />;
   }
 
+  const label = (t: string) => (
+    <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: spacing.lg, marginBottom: spacing.sm }}>{t}</Text>
+  );
+
   return (
-    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.md, paddingBottom: 100 }}>
+    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 100 }}>
       <Text style={[styles.title, { color: colors.text }]}>Search</Text>
-      <TextField label="Search people" placeholder="Username" value={q} onChangeText={setQ} autoCapitalize="none" />
+      <View style={styles.bar}>
+        <View style={{ flex: 1 }}>
+          <SearchField label="Search people" placeholder="Username" value={q} onChangeText={setQ} autoCapitalize="none" />
+        </View>
+        {q ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={() => setQ('')}>
+            <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600' }}>Cancel</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {!q.trim() && recent.length ? (
+        <>
+          {label('RECENT')}
+          <View style={styles.chips}>
+            {recent.map((r) => (
+              <View key={r} style={[styles.pill, { backgroundColor: colors.chipBg }]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Search ${r}`} onPress={() => setQ(r)}>
+                  <Text style={{ color: colors.text, fontSize: 12, fontWeight: '500' }}>@{r}</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${r}`} onPress={() => setRecent(recent.filter((x) => x !== r))}>
+                  <Icon name="close" size={12} color={colors.textMuted} />
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
+      {q.trim() ? label('PEOPLE') : null}
       {failed ? <Text style={{ color: colors.danger, marginTop: spacing.md }}>Could not search. Try again.</Text> : null}
+      {followError ? <Text style={{ color: colors.danger, marginTop: spacing.md }}>Could not update follow. Try again.</Text> : null}
       {!failed && q.trim() && results.length === 0 ? (
         <Text style={{ color: colors.textMuted, marginTop: spacing.md }}>No one found.</Text>
       ) : null}
-      {results.map((u) => (
-        <Pressable key={u.id} accessibilityRole="button" accessibilityLabel={`Open ${u.username}`} onPress={() => setPicked(u)} style={styles.row}>
-          <Avatar initials={(u.displayName || u.username).slice(0, 2).toUpperCase()} />
-          <View style={{ marginLeft: spacing.md }}>
-            <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{u.displayName || u.username}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 11 }}>@{u.username}</Text>
+      {results.map((u) => {
+        const on = following.includes(u.id);
+        return (
+          <View key={u.id} style={styles.row}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Open ${u.username}`} onPress={() => open(u)} style={styles.who}>
+              <Avatar initials={(u.displayName || u.username).slice(0, 2).toUpperCase()} />
+              <View style={{ marginLeft: spacing.md }}>
+                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{u.displayName || u.username}</Text>
+                <Text style={{ color: colors.textMuted, fontSize: 13 }}>@{u.username}</Text>
+              </View>
+            </Pressable>
+            <Button size="sm" variant={on ? 'glass' : 'primary'} title={on ? 'Following' : 'Follow'} onPress={() => toggleFollow(u)} />
           </View>
-        </Pressable>
-      ))}
+        );
+      })}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   title: { fontSize: 30, fontWeight: '700', marginBottom: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 8 },
+  who: { flexDirection: 'row', alignItems: 'center', flex: 1 },
 });

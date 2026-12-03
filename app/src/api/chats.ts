@@ -2,7 +2,7 @@ import { ApiClient } from './client';
 
 export interface ConversationItem {
   id: number;
-  otherUser: { id: number; username: string; displayName: string | null } | null;
+  otherUser: { id: number; username: string; displayName: string | null; country?: string | null } | null;
   lastMessage: { id: number; body: string; senderId: number; sentAt: string } | null;
   updatedAt: string;
   unreadCount?: number;

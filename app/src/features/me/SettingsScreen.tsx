@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { TokenStore } from '../../api/tokenStore';
 import { useTheme } from '../../theme';
-import { Button, GlassCard, Icon, IconName } from '../../ui';
+import { Avatar, Cell, Group, Icon } from '../../ui';
 import { BlockedUser, getBlocked } from './meApi';
 
 interface Props {
@@ -13,18 +13,11 @@ interface Props {
   onLoggedOut: () => void;
 }
 
-const ROWS: { label: string; icon: IconName }[] = [
-  { label: 'Edit profile', icon: 'create-outline' },
-  { label: 'Notifications', icon: 'notifications-outline' },
-  { label: 'Appearance', icon: 'color-palette-outline' },
-  { label: 'Privacy', icon: 'lock-closed-outline' },
-  { label: 'Help and about', icon: 'help-circle-outline' },
-];
-
 export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
   const { colors, spacing } = useTheme();
   const [blocked, setBlocked] = useState<BlockedUser[] | null>(null);
   const [blockedFailed, setBlockedFailed] = useState(false);
+  const [showBlocked, setShowBlocked] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -43,38 +36,71 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
     onLoggedOut();
   }
 
-  return (
-    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: 100 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', margin: spacing.md, gap: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack}>
-          <Icon name="chevron-back" />
-        </Pressable>
-        <Text style={{ color: colors.text, fontSize: 30, fontWeight: '700' }}>Settings</Text>
-      </View>
-      <GlassCard style={{ margin: spacing.md }}>
-        {ROWS.map((r) => (
-          <View key={r.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: spacing.sm }}>
-            <Icon name={r.icon} />
-            <Text style={{ color: colors.text, fontSize: 17 }}>{r.label}</Text>
-          </View>
-        ))}
-      </GlassCard>
+  const header = (title: string, back: () => void) => (
+    <View style={styles.bar}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} style={styles.side}>
+        <Icon name="chevron-back" size={20} />
+      </Pressable>
+      <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{title}</Text>
+      <View style={styles.side} />
+    </View>
+  );
 
-      <Text style={{ color: colors.textMuted, fontSize: 11, marginHorizontal: spacing.md }}>Block list</Text>
-      <GlassCard style={{ margin: spacing.md }}>
+  if (showBlocked) {
+    return (
+      <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 100, gap: spacing.lg }}>
+        {header('Blocked', () => setShowBlocked(false))}
         {blockedFailed ? <Text style={{ color: colors.danger }}>Could not load the block list.</Text> : null}
-        {blocked && blocked.length === 0 ? <Text style={{ color: colors.textMuted }}>No blocked people.</Text> : null}
-        {(blocked ?? []).map((b) => (
-          <Text key={b.id} testID="blocked-row" style={{ color: colors.text, paddingVertical: spacing.xs }}>
-            {b.displayName || b.username}
-          </Text>
-        ))}
-      </GlassCard>
+        {blocked && blocked.length === 0 ? <Text style={{ color: colors.textMuted, textAlign: 'center' }}>No blocked people.</Text> : null}
+        {blocked && blocked.length > 0 ? (
+          <Group>
+            {blocked.map((b) => {
+              const name = b.displayName || b.username;
+              return (
+                <View key={b.id} testID="blocked-row" style={[styles.person, { padding: spacing.md }]}>
+                  <Avatar size={36} initials={name.slice(0, 2).toUpperCase()} />
+                  <View>
+                    <Text style={{ color: colors.text, fontSize: 17 }}>{name}</Text>
+                    <Text style={{ color: colors.textMuted, fontSize: 13 }}>@{b.username}</Text>
+                  </View>
+                </View>
+              );
+            })}
+          </Group>
+        ) : null}
+      </ScrollView>
+    );
+  }
 
-      {error ? <Text style={{ color: colors.danger, margin: spacing.md }}>{error}</Text> : null}
-      <View style={{ margin: spacing.md }}>
-        <Button variant="danger" title="Log out" onPress={logOut} />
-      </View>
+  return (
+    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 100, gap: spacing.lg }}>
+      {header('Settings', onBack)}
+      <Group>
+        <Cell icon="person-outline" label="Basic information" chevron />
+        <Cell icon="key-outline" label="Account" chevron />
+        <Cell icon="globe-outline" label="Languages" chevron />
+      </Group>
+      <Group>
+        <Cell icon="notifications-outline" label="Notifications" chevron />
+        <Cell
+          icon="ban-outline"
+          label="Blocked"
+          value={blocked ? String(blocked.length) : undefined}
+          chevron
+          onPress={() => setShowBlocked(true)}
+        />
+        <Cell icon="mail-outline" label="Feedback" chevron />
+      </Group>
+      <Group>
+        <Cell label="Log Out" destructive onPress={logOut} />
+      </Group>
+      {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  side: { width: 32, height: 32, justifyContent: 'center' },
+  person: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+});
