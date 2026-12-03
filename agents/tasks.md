@@ -227,18 +227,25 @@ Same rule as the polish round: every app task walks its flows on the web build, 
 55. [done] Backend: 5-message limit until the other person replies
     Done when: in a chat, a sender may send at most 5 messages while the other person has never sent a message in that chat; the 6th POST /api/conversations/{id}/messages returns 403 {code: "WAITING_FOR_REPLY", limit: 5}. The limit is gone for both people, for good, once the other person sends any message in the chat, or if the other person follows the sender (they chose to know them). Deleted-for-everyone messages still count. Duplicate clientId retries do not count twice. Conversation JSON (list and single) gains `sendLimit`: {remaining: 0-5} for me when I am limited, else null. The limit number is one config value (talkin.chat.stranger-limit, default 5). Integration tests: 5 pass and the 6th fails; a reply from B lifts it for A and B; B following A lifts it; A following B does not; retry with the same clientId does not use a slot; B is never limited when A started the chat (B's first message is a reply).
 
-56. [in-progress] App: show the stranger limit in the chat
+56. [review] App: show the stranger limit in the chat
     Done when: when sendLimit is set, a small note above the composer says "You can send 3 more messages until Maria replies" (count from remaining, updated after each send); at 0 the composer is replaced by a grey note "Wait for Maria to reply" and the send button is off; a WAITING_FOR_REPLY error from the server shows the same state (no red failed bubble); when Maria replies (socket message.new) or follows back, the note goes away at once. Matches design/apple.html, light and dark, no console errors.
     Flows: two tabs, Karthick and a new user who do not follow each other. Karthick sends 5 messages -> the note counts down 4, 3, 2, 1, then "Wait for … to reply" and send is off. The other user replies -> Karthick's note is gone and he can send again. Second pair: B follows A, A sends 6 messages with no limit.
     Depends: 55
 
 ## Pin people in Chats (Karthick, 2026-12-03: "pin chats upto 10", then "pin chat users not chat")
 
-57. [review] Backend: pin up to 10 people
+57. [done] Backend: pin up to 10 people
     Done when: new PinnedUser table (owner_id, user_id, pinned_at, position); GET /api/users/me/pins returns my pinned people in order, each {id, displayName, avatar, country, online, conversationId or null, unreadCount}; POST /api/users/me/pins {userId} and DELETE /api/users/me/pins/{userId}; an 11th pin returns 409 {code: "PIN_LIMIT", limit: 10} (config talkin.chat.pin-limit, default 10); pinning twice is a no-op; cannot pin myself or a blocked user (400); blocking someone removes the pin; the pin stays when the chat is hidden or has no messages yet. Integration tests for each rule.
     Depends: 53
 
-58. [todo] App: pinned people row on top of Chats
+58. [in-progress] App: pinned people row on top of Chats
     Done when: a row of up to 10 round avatars sits under the Chats search bar (name below, online dot, unread dot); tap opens the chat with that person (or starts one); long-press a Chats row or tap the pin icon on a profile -> Pin / Unpin; the 11th pin shows a short note "You can pin up to 10 people"; the row hides when nobody is pinned. Icons only, matches design/apple.html, light and dark, no console errors.
     Flows: long-press Maria -> Pin -> Maria in the top row; open Kenji's profile -> pin -> Kenji in the row; pin up to 10, try an 11th -> note; Maria sends a message -> unread dot on her pinned avatar; unpin Maria -> gone from the row; hide Kenji's chat -> Kenji stays pinned.
     Depends: 57, 54
+
+## Chats header icons (Karthick, 2026-12-03: "in chats sections remove the search bar instead we should do two things, search icon and add user icon. search will be search in the chats users, add user will search the user based on the username")
+
+59. [todo] App: Chats header with search and add-user icons
+    Done when: the always-visible search bar on Chats is removed; the Chats title row gets two round icon buttons on the right, like the bell on Home: a search icon and an add-person icon. Search icon -> a search field slides in under the title with Cancel; typing filters my chats by the other person's name or username (all loaded pages, plus a server call if the list is not fully loaded), the pinned row hides while searching, empty result says "No chats found". Add-person icon -> opens a "New chat" sheet with a username field that calls the existing GET /api/users/search?q=; each result row shows avatar, online dot, flag, name and @username; tap a row -> opens the chat with that person (POST /api/conversations, the same as Say Hi), so the 5-message limit note shows for strangers; "No one found" when empty. Icons only, matches design/apple.html, light and dark, no console errors.
+    Flows: Chats shows no search bar, two icons top right. Tap search -> type "fri 1" -> only Friend 1x rows -> Cancel -> full list and pinned row back. Tap add-person -> type "zara" -> Zara Ali row -> tap -> chat opens with "You can send 5 more messages until Zara replies". Type "nobody123" -> "No one found".
+    Depends: 58

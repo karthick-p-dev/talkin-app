@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 14:59 UTC
+Last updated: 2026-12-03 15:12 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -58,23 +58,23 @@ Health: ✅
 | 53 | ✅ done | Backend: bulk presence, hide chats, paged chat list |  |
 | 54 | ✅ done | App: online dot everywhere, flag on avatar, hide chats, paged Chats list |  |
 | 55 | ✅ done | Backend: 5-message limit until the other person replies |  |
-| 56 | 🔄 running | App: show the stranger limit in the chat | task-56-app-show-the-stranger |
-| 57 | 🔍 review | Backend: pin up to 10 people | task-57-backend-pin-up-to |
-| 58 | ⏳ todo | App: pinned people row on top of Chats |  |
+| 56 | 🔍 review | App: show the stranger limit in the chat | task-56-app-show-the-stranger |
+| 57 | ✅ done | Backend: pin up to 10 people |  |
+| 58 | 🔄 running | App: pinned people row on top of Chats | task-58-app-pinned-people-row |
 
 ## Last run
 
-Started task 56 (App: show the stranger limit in the chat) on `task-56-app-show-the-stranger` in /home/bkarpand/talkin-worktrees/task-56.
+Started task 58 (App: pinned people row on top of Chats) on `task-58-app-pinned-people-row` in /home/bkarpand/talkin-worktrees/task-58.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-56  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-57  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-55  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-54  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-53  tests: 0✅ 0❌
   2026-12-03  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-03  ⬜ empty       —  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-51  tests: 0✅ 0❌
 
 ## Health check
 
