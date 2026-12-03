@@ -18,6 +18,8 @@ export interface ProfileFacts {
   interests?: string[] | null;
   followersCount?: number | null;
   followingCount?: number | null;
+  likesCount?: number | null;
+  visitorsCount?: number | null;
 }
 
 interface Props {
@@ -26,13 +28,15 @@ interface Props {
   right?: ReactNode;
   onFollowing: () => void;
   onFollowers: () => void;
+  onLikes?: () => void;
+  onVisitors?: () => void;
   aboutFooter?: ReactNode;
   emptyAbout?: string;
 }
 
 const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
 
-export function ProfileBody({ p, left, right, onFollowing, onFollowers, aboutFooter, emptyAbout }: Props) {
+export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes, onVisitors, aboutFooter, emptyAbout }: Props) {
   const { colors, spacing, scheme } = useTheme();
   const name = p.displayName || p.username;
   const place = [flagOf(p.country), p.country].filter(Boolean).join(' ');
@@ -70,6 +74,18 @@ export function ProfileBody({ p, left, right, onFollowing, onFollowers, aboutFoo
             <Text testID="followers-count" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.followersCount ?? 0}</Text>
             <Text style={{ color: colors.textMuted, fontSize: 11 }}>Followers</Text>
           </Pressable>
+          {p.likesCount != null ? (
+            <Pressable accessibilityRole={onLikes ? 'button' : 'text'} accessibilityLabel="Likes" disabled={!onLikes} onPress={onLikes} style={styles.count}>
+              <Text testID="likes-count" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.likesCount}</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 11 }}>Likes</Text>
+            </Pressable>
+          ) : null}
+          {onVisitors ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Visitors" onPress={onVisitors} style={styles.count}>
+              <Text testID="visitors-count" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.visitorsCount ?? 0}</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 11 }}>Visitors</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {p.intro || emptyAbout ? (

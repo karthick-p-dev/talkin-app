@@ -11,6 +11,10 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     List<Message> findByConversationIdOrderBySentAtAscIdAsc(Long conversationId);
     Optional<Message> findFirstByConversationIdOrderBySentAtDescIdDesc(Long conversationId);
 
+    long countByConversationIdAndSenderIdNot(Long cid, Long uid);
+
+    long countByConversationIdAndSenderIdNotAndSentAtAfter(Long cid, Long uid, java.time.Instant since);
+
     @Query("""
             select count(m) > 0 from Message m
             where m.conversationId in (

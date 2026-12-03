@@ -6,6 +6,8 @@ export interface MyProfile extends Profile {
   avatar?: { initials: string; color: string };
   followersCount?: number;
   followingCount?: number;
+  likesCount?: number;
+  visitorsCount?: number;
   interests?: string[] | null;
 }
 

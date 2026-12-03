@@ -51,6 +51,13 @@ public class ChatService {
         return messages.findByConversationIdOrderBySentAtAscIdAsc(conversationId);
     }
 
+    @org.springframework.transaction.annotation.Transactional
+    public void markRead(Long userId, Long conversationId) {
+        ConversationParticipant p = participants.findById(new ConversationParticipant.Key(conversationId, userId))
+                .orElseThrow(NotParticipantException::new);
+        p.setLastReadAt(java.time.Instant.now());
+    }
+
     private void requireParticipant(Long userId, Long conversationId) {
         if (!participants.existsById(new ConversationParticipant.Key(conversationId, userId))) {
             throw new NotParticipantException();
