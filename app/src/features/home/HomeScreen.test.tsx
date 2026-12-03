@@ -38,7 +38,7 @@ test('Home shows cover cards with Hi, no stories, no Follow, no old tabs', async
   expect(await screen.findByText('Ana Lima')).toBeTruthy();
   expect(discoverCalls(fetchFn)[0]).toBe('http://x/api/users/discover?page=0&limit=20');
   expect(screen.getByText('Mexico')).toBeTruthy();
-  expect(screen.getByText('Hi')).toBeTruthy();
+  expect(screen.getByText('Say hi')).toBeTruthy();
   expect(screen.getByText('29')).toBeTruthy();
   expect(screen.getByTestId('gender-age-badge')).toBeTruthy();
   expect(screen.getByTestId('langs-tag')).toHaveTextContent(/^ES\s*EN\s*TA$/);
@@ -59,7 +59,7 @@ test('Home shows cover cards with Hi, no stories, no Follow, no old tabs', async
 
 test('Hi creates the chat and opens it', async () => {
   const fetchFn = await openHome();
-  await fireEvent.press(await screen.findByText('Hi'));
+  await fireEvent.press(await screen.findByText('Say hi'));
   await waitFor(() => expect(screen.getByTestId('chat-sheet')).toBeTruthy());
   const post = fetchFn.mock.calls.find((c) => c[1]?.method === 'POST' && c[0] === 'http://x/api/conversations');
   expect(JSON.parse(post[1].body)).toEqual({ userId: 2 });
@@ -67,7 +67,7 @@ test('Hi creates the chat and opens it', async () => {
 
 test('Hi failure shows an error and stays on Home', async () => {
   await openHome({ postStatus: 500 });
-  await fireEvent.press(await screen.findByText('Hi'));
+  await fireEvent.press(await screen.findByText('Say hi'));
   expect(await screen.findByText('Could not open the chat. Try again.')).toBeTruthy();
 });
 

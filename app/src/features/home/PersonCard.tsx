@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Person } from '../../api/people';
 import { countryName } from '../../data/countries';
 import { useTheme } from '../../theme';
-import { Avatar, GenderAgeBadge, Icon } from '../../ui';
+import { Avatar, GenderAgeBadge } from '../../ui';
 import { codeOf, flagOf } from '../profile/flag';
 
 export const nameOf = (p: Person) => p.displayName || p.username;
@@ -63,8 +63,7 @@ export function PersonCard({ person: p, online, onOpenProfile, onHi }: Props) {
           </View>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`Say Hi to ${nameOf(p)}`} onPress={onHi} style={[styles.hi, { backgroundColor: colors.accent }]}>
-          <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 14 }}>Hi</Text>
-          <Icon name="paper-plane-outline" size={15} color={colors.onAccent} />
+          <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 14 }}>Say hi</Text>
         </Pressable>
       </View>
     </View>
