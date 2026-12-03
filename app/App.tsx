@@ -7,7 +7,7 @@ import { SignInScreen } from './src/features/auth/SignInScreen';
 import { ProfileSetupScreen } from './src/features/profile/ProfileSetupScreen';
 import { getMyProfile, needsProfileSetup } from './src/features/profile/profileApi';
 import { MainTabs } from './src/navigation/MainTabs';
-import { ThemeProvider } from './src/theme';
+import { AppearanceProvider, AppearanceStore, DeviceAppearanceStore } from './src/theme';
 
 const defaultProviders: Record<ProviderName, AuthProvider> = {
   google: new UnconfiguredAuthProvider('google'),
@@ -19,9 +19,11 @@ interface Props {
   store?: TokenStore;
   api?: ApiClient;
   providers?: Record<ProviderName, AuthProvider>;
+  appearanceStore?: AppearanceStore;
 }
 
-export default function App({ store: given, api: givenApi, providers = defaultProviders }: Props) {
+export default function App({ store: given, api: givenApi, providers = defaultProviders, appearanceStore }: Props) {
+  const appearance = useMemo(() => appearanceStore ?? new DeviceAppearanceStore(), [appearanceStore]);
   const store = useMemo(() => given ?? new SecureTokenStore(), [given]);
   const api = useMemo(() => givenApi ?? new ApiClient(store), [givenApi, store]);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -46,7 +48,7 @@ export default function App({ store: given, api: givenApi, providers = defaultPr
   if (signedIn === null || (signedIn && needsSetup === null)) return null;
 
   return (
-    <ThemeProvider>
+    <AppearanceProvider store={appearance}>
       {signedIn && needsSetup ? (
         <ProfileSetupScreen api={api} onDone={() => setNeedsSetup(false)} />
       ) : signedIn ? (
@@ -61,6 +63,6 @@ export default function App({ store: given, api: givenApi, providers = defaultPr
       ) : (
         <SignInScreen api={api} store={store} providers={providers} onSignedIn={() => setSignedIn(true)} />
       )}
-    </ThemeProvider>
+    </AppearanceProvider>
   );
 }
