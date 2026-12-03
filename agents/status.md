@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 06:16 UTC
+Last updated: 2026-12-03 06:39 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -45,9 +45,9 @@ Health: ✅
 | 38 | ✅ done | Translate intro and daily translation limit (backend) |  |
 | 39 | ✅ done | Report reasons and flags (app) |  |
 | 40 | ✅ done | Setup, Basic information, gender and age badge (app) |  |
-| 41 | 🔍 review | Chats list: unread badge, flags, read on open (app) | task-41-chats-list-unread-badge |
-| 42 | ⏳ todo | Chat polish: date lines, new messages arrive, reactions (app + small backend) |  |
-| 43 | 🔄 running | Settings: Account, Languages, Notifications, Feedback (app) | task-43-settings-account-languages-notifications |
+| 41 | ✅ done | Chats list: unread badge, flags, read on open (app) |  |
+| 42 | 🔄 running | Chat polish: date lines, new messages arrive, reactions (app + small backend) | task-42-chat-polish-date-lines |
+| 43 | 🔍 review | Settings: Account, Languages, Notifications, Feedback (app) | task-43-settings-account-languages-notifications |
 | 44 | ⏳ todo | Translate button on About (app) |  |
 | 46 | ✅ done | Likes, visitors, hide review (backend) |  |
 | 47 | ✅ done | Likes, visitors and review control (app) |  |
@@ -55,17 +55,17 @@ Health: ✅
 
 ## Last run
 
-Started task 43 (Settings: Account, Languages, Notifications, Feedback (app)) on `task-43-settings-account-languages-notifications` in /home/bkarpand/talkin-worktrees/task-43.
+Started task 42 (Chat polish: date lines, new messages arrive, reactions (app + small backend)) on `task-42-chat-polish-date-lines` in /home/bkarpand/talkin-worktrees/task-42.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-43  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-41  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-40  tests: 0✅ 0❌
   2026-12-03  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-39  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-38  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-48  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-47  tests: 0✅ 0❌
 
 ## Health check
 

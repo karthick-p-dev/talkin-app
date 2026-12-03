@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
+import { getTranslationUsage, TranslationUsage } from '../../api/translate';
 import { useTheme } from '../../theme';
 import { Chip, Group, Icon } from '../../ui';
 import { LANGUAGES } from '../profile/languages';
@@ -15,9 +16,11 @@ export function LanguagesScreen({ api, onBack }: { api: ApiClient; onBack: () =>
   const { colors, spacing } = useTheme();
   const [me, setMe] = useState<MyProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [usage, setUsage] = useState<TranslationUsage | null>(null);
 
   useEffect(() => {
     getMe(api).then(setMe, () => setError('Could not load your languages.'));
+    getTranslationUsage(api).then(setUsage, () => {});
   }, [api]);
 
   // Saves run one after another on the latest profile, so quick taps do not overwrite each other.
@@ -90,6 +93,7 @@ export function LanguagesScreen({ api, onBack }: { api: ApiClient; onBack: () =>
           <Group>
             <SwitchRow label="Auto-translate" value={me.autoTranslate !== false} onChange={(v) => save({ autoTranslate: v })} />
           </Group>
+          {usage ? <Text style={{ color: colors.textMuted, fontSize: 13 }}>Translated today: {usage.usedToday} of {usage.limit}</Text> : null}
         </>
       ) : null}
     </SettingsPage>
