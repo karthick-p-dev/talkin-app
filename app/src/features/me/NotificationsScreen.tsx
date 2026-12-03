@@ -9,7 +9,15 @@ export function SwitchRow({ label, value, onChange }: { label: string; value: bo
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', padding: spacing.lg }}>
       <Text style={{ color: colors.text, fontSize: 17, flex: 1 }}>{label}</Text>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} />
+      <Switch
+        accessibilityLabel={label}
+        value={value}
+        onValueChange={onChange}
+        // iOS green track, white thumb, as in design/apple.html.
+        trackColor={{ false: colors.fill, true: colors.onlineDot }}
+        thumbColor="#FFFFFF"
+        {...({ activeThumbColor: '#FFFFFF' } as object)}
+      />
     </View>
   );
 }
