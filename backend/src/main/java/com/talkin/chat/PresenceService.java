@@ -83,6 +83,20 @@ public class PresenceService {
                 .orElse(false);
     }
 
+    /** Online now, and online or seen in the last 24 h. Both false when the owner hides last seen from the viewer. */
+    public record Activity(boolean online, boolean recentActive) {}
+
+    public static final Duration RECENT_ACTIVE = Duration.ofHours(24);
+
+    @Transactional(readOnly = true)
+    public Activity activity(Long viewerId, User u) {
+        if (!viewerId.equals(u.getId()) && !canSee(viewerId, u)) return new Activity(false, false);
+        boolean on = isOnline(u);
+        Instant seen = u.getLastSeenAt();
+        boolean recent = on || (seen != null && !clock.instant().isAfter(seen.plus(RECENT_ACTIVE)));
+        return new Activity(on, recent);
+    }
+
     private boolean canSee(Long viewerId, User owner) {
         if (moderation.isBlocked(owner.getId(), viewerId)) return false;
         return switch (owner.getLastSeenVisibility()) {

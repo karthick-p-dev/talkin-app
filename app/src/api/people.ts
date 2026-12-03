@@ -11,10 +11,32 @@ export interface Person {
   intro: string | null;
   age?: number | null;
   gender?: string | null;
+  online?: boolean;
+  recentActive?: boolean;
 }
 
-export function discoverPeople(api: ApiClient) {
-  return api.get<Person[]>('/api/users/discover');
+export interface DiscoverFilters {
+  gender?: string;
+  lang?: string;
+  country?: string;
+  recentActive?: boolean;
+  /** Same seed on every page keeps the shuffled order steady; a new seed gives a new mix. */
+  seed?: number;
+}
+
+export const DISCOVER_PAGE_SIZE = 20;
+export const newDiscoverSeed = () => Math.floor(Math.random() * 2147483647) + 1;
+
+export function discoverPeople(api: ApiClient, filters: DiscoverFilters = {}, page = 0, limit = DISCOVER_PAGE_SIZE) {
+  const q = new URLSearchParams();
+  if (filters.gender) q.set('gender', filters.gender);
+  if (filters.lang) q.set('lang', filters.lang);
+  if (filters.country) q.set('country', filters.country);
+  if (filters.recentActive) q.set('recentActive', 'true');
+  if (filters.seed != null) q.set('seed', String(filters.seed));
+  q.set('page', String(page));
+  q.set('limit', String(limit));
+  return api.get<Person[]>(`/api/users/discover?${q.toString()}`);
 }
 
 export function followUser(api: ApiClient, id: number) {
