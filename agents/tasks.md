@@ -252,7 +252,7 @@ Same rule as the polish round: every app task walks its flows on the web build, 
 
 ## Home redesign (Karthick, 2026-12-03; design: design/home-cards-d.html, approved with the "Hi" text button)
 
-60. [in-progress] Backend: discover filters and recent active (built by Kiro directly)
+60. [review] Backend: discover filters and recent active (built by Kiro directly)
     Done when: GET /api/users/discover takes optional gender (female, male, other), lang (ISO code), country (ISO code), recentActive (true/false), page (0-based) and limit (default 20, max 50); each filter is single-value; lang matches the person's nativeLang or any learningLang; with no lang filter everyone is shown (not only speakers of my learning languages); same exclusions as today (me, blocked either way, hibernated, delete-requested); order: online now first, then lastSeenAt newest, then newest account. Each item adds `online` and `recentActive` (online now, or lastSeenAt within 24 h), both false when the person hides last seen from me (same rules as presence). Old fields stay. Integration tests for each filter, the 24 h rule, hidden last seen, blocked and paging.
 
 61. [in-progress] App: Home redesign (cover cards, filter page, language and country pickers)
