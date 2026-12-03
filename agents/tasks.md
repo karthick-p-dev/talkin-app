@@ -142,3 +142,45 @@ Every app task below: walk each listed flow on the web build with the seeded dem
 35. [review] Appearance setting and smarter profile banner (app)
     Done when: Settings has an "Appearance" row opening a choice of System, Light, Dark with a check on the current one; the choice changes the whole app at once and is saved on the device (secure store on phones, localStorage on web) and restored on start; System follows the phone. The Me "Profile N% complete" card is hidden at 100% and shows what is missing (photo-free: name, country, languages, interests, intro) with a Finish button below 100%.
     Flows: Me -> gear -> Appearance -> Dark -> whole app dark -> reload -> still dark -> System -> follows the browser. Me with a full profile -> no progress card. New user with no interests -> card says "Add interests" -> Finish -> setup step 2.
+
+## Gap round (found in the browser walks, 2026-12-03)
+
+Same rule as the polish round: every app task walks its flows on the web build, light and dark, no console errors, screens match `design/apple.html`.
+
+36. [todo] Web build ready for everyone (app tooling)
+    Done when: react-native-web, react-dom and @expo/metro-runtime are in app/package.json at Expo-matched versions; `npm run web:build` runs `expo export --platform web`; `npm run web:serve` serves dist on 127.0.0.1 with /api proxied to EXPO_PUBLIC_API_URL or http://127.0.0.1:8080 (small Node script in app/scripts/, no new server dependency); README in app/ explains the three commands. Tests still pass.
+
+37. [todo] Age, gender and chat-list facts (backend)
+    Done when: PUT /api/users/me accepts gender (male, female, other, or null) and birthYear (1900 to this year minus 13); GET /api/users/me and GET /api/users/{id} return gender and age (computed from birthYear, null when unknown; birthYear itself only on /me); discover cards include age and country; GET /api/conversations otherUser includes country and avatar, and each row has unreadCount = messages from the other person newer than my lastReadAt; POST /api/conversations/{id}/read sets my lastReadAt to now (participant only, 403 otherwise); GET messages does not change lastReadAt (integration tests).
+
+38. [todo] Translate intro and daily translation limit (backend)
+    Done when: POST /api/translate {text (max 1000), lang} returns {translated, isTranslated} through the same TranslationProvider and cache, caller must be signed in; every translation (message or intro) counts its source characters against a per-user daily limit of 10000 (setting talkin.translation.daily-chars, reset at midnight UTC, cached results do not count); over the limit returns the original text with isTranslated false and reason "DAILY_LIMIT" instead of an error; GET /api/users/me/translation-usage returns {usedToday, limit} (integration tests).
+
+39. [todo] Report reasons and flags (app)
+    Done when: Report opens screen 10 from the template: reasons Spam or scam, Harassment or abuse, Inappropriate content, Underage user, Something else (one tick), optional details box, red "Submit Report" and "Block <name>" below; reason is sent as the report text prefix; a `ui/Flag` part shows the flag emoji next to the country code everywhere a country appears (profile, cards, Chats rows once 37 lands, Me).
+    Flows: Maria profile -> more -> Report -> tick Harassment -> details "test" -> Submit -> "Reported". Same sheet -> Block Maria -> confirm -> Say Hi hidden.
+
+40. [todo] Setup with country picker, gender and birth year (app)
+    Done when: setup step 1 matches screen 1: grouped list with display name, username shown read-only, Gender (sheet: Male, Female, Other, Prefer not to say), Birth year (wheel or list sheet), Country (searchable sheet of all countries with flags, sends ISO code) and the "Detected: <state>, <country>" line when the API has it; the same fields are editable later from Settings -> Basic information; other user's profile and Home cards show "Name, 28" when age is known.
+    Flows: new user -> step 1 -> Gender Female -> Birth year 1998 -> Country search "ind" -> India -> Continue -> step 2 -> Done -> Me shows the flag. Settings -> Basic information -> change birth year -> back -> Me shows the new age.
+    Depends: 37
+
+41. [todo] Chats list: unread badge, flags, read on open (app)
+    Done when: Chats rows show avatar, name with flag, last message, time and a black unread badge from unreadCount; opening a chat calls POST /api/conversations/{id}/read and the badge clears on return; the Chats tab icon shows a dot when any unread exists.
+    Flows: as Maria send Karthick a message -> as Karthick Chats shows badge 1 on Maria and a dot on the tab -> open Maria -> back -> badge gone.
+    Depends: 37, 39
+
+42. [todo] Chat polish: date lines, new messages arrive, reactions (app + small backend)
+    Done when: messages are grouped under "Today", "Yesterday" or a date line; an open chat fetches new messages every 3 s (GET messages?after=<lastId>, backend adds the after param) and scrolls to them, so two people chatting see each other without reloading; long-press a message opens a reaction bar (heart, laugh, wow, sad, thumbs up), one reaction per person per message, shown as a small pill under the bubble (backend: PUT/DELETE /api/messages/{id}/reaction, reactions included in GET messages).
+    Flows: two browser tabs, Karthick and Maria -> Maria sends "hola" -> appears in Karthick's chat within 3 s under "Today" -> Karthick long-presses it -> heart -> Maria sees the heart.
+    Depends: 41
+
+43. [todo] Settings screens: Account, Languages, Notifications, Feedback (app + small backend)
+    Done when: Account shows email and sign-in method and a "Delete account" row that asks to confirm and calls DELETE /api/users/me (backend: deletes the user, their auth rows, follows, reviews written, and anonymises their messages as "Deleted user"); Languages edits native and learning languages and interests (PUT /api/users/me); Notifications has switches for new messages and new followers saved on the device (real push comes later); Feedback sends text to POST /api/feedback (backend stores it with user id and time).
+    Flows: Settings -> Languages -> add French -> back -> Me shows French. Settings -> Feedback -> "Love it" -> Send -> "Thanks". Settings -> Account -> Delete account -> Cancel -> still signed in.
+    Depends: 40
+
+44. [todo] Translate button on About (app)
+    Done when: Translate under an About box calls POST /api/translate with my native language and shows the result under the original with a globe icon and "Show original"; DAILY_LIMIT shows "Daily translation limit reached"; Me -> Settings -> Languages shows "Translated today: N of 10000".
+    Flows: Maria profile -> Translate -> translation line appears -> Show original -> hidden.
+    Depends: 38, 43
