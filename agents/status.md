@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 17:52 UTC
+Last updated: 2026-12-03 18:09 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -66,25 +66,26 @@ Health: ✅
 | 61 | ✅ done | App: Home redesign (cover cards, filter page, language and country pickers) |  |
 | 62 | ✅ done | Backend: score and shuffle Discover (built by Kiro on top of task 60) |  |
 | 63 | ✅ done | App: Discover seed and pull to refresh (built by Kiro on top of task 61) |  |
-| 64 | 🔄 running | Backend: photo upload and storage | task-64-backend-photo-upload-and |
-| 65 | ⏳ todo | Backend: moments, comments, likes, reports |  |
+| 64 | ✅ done | Backend: photo upload and storage |  |
+| 65 | 🔄 running | Backend: moments, comments, likes, reports | task-65-backend-moments-comments-likes |
 | 66 | ⏳ todo | App: Moments tab, feed and new moment |  |
 | 67 | ⏳ todo | App: Moment comments, comment menu, report and block |  |
 | 68 | ⏳ todo | Home cards show moment photos |  |
+| 69 | 🔴 hold | Backend: store photos in Cloudflare R2 (Karthick chose R2, 2026-12-03) |  |
 
 ## Last run
 
-Nothing to start: task 65 waits for 64 to be merged; task 66 waits for 65 to be merged; task 67 waits for 66 to be merged; task 68 waits for 65, 66 to be merged.
+Started task 65 (Backend: moments, comments, likes, reports) on `task-65-backend-moments-comments-likes` in /home/bkarpand/talkin-worktrees/task-65.
 
 ## Last 7 runs
 
+  2026-12-03  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-64  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-61  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-59  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-58  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-56  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-57  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-55  tests: 0✅ 0❌
 
 ## Health check
 

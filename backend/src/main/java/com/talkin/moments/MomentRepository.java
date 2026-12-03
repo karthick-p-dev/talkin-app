@@ -26,7 +26,8 @@ public interface MomentRepository extends JpaRepository<Moment, Long> {
     List<Moment> visible(@Param("viewer") Long viewer, @Param("cursor") Long cursor, Pageable page);
 
     @Query(VISIBLE + """
-              and exists (select 1 from Follow f where f.followerId = :viewer and f.followedId = m.authorId)
+              and (m.authorId = :viewer
+                   or exists (select 1 from Follow f where f.followerId = :viewer and f.followedId = m.authorId))
             order by m.id desc""")
     List<Moment> following(@Param("viewer") Long viewer, @Param("cursor") Long cursor, Pageable page);
 

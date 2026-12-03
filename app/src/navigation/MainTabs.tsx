@@ -8,6 +8,7 @@ import { ChatSocket } from '../realtime/socket';
 import { ChatScreen } from '../features/chat/ChatScreen';
 import { ChatsScreen } from '../features/chats/ChatsScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
+import { MomentsScreen } from '../features/moments/MomentsScreen';
 import { MeScreen } from '../features/me/MeScreen';
 import { finishStep, MyProfile } from '../features/me/meApi';
 import { getMyProfile } from '../features/profile/profileApi';
@@ -19,6 +20,7 @@ import { TabBar, TabItem } from '../ui';
 
 export const TABS: TabItem[] = [
   { key: 'home', label: 'Home', icon: 'home-outline' },
+  { key: 'moments', label: 'Moments', icon: 'images-outline', activeIcon: 'images' },
   { key: 'search', label: 'Search', icon: 'search-outline' },
   { key: 'chats', label: 'Chats', icon: 'chatbubbles-outline' },
   { key: 'me', label: 'Me', icon: 'person-outline' },
@@ -88,6 +90,7 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
     <View style={styles.root}>
       <View style={[styles.body, top ? styles.hidden : null]}>
         {active === 'home' ? <HomeScreen api={api} onOpenProfile={openProfile} onOpenChat={openChatSheet} onFullScreen={setHomeFull} /> : null}
+        {active === 'moments' ? <MomentsScreen api={api} onOpenProfile={openProfile} onFullScreen={setHomeFull} /> : null}
         {active === 'search' ? <SearchScreen api={api} onOpenProfile={openProfile} /> : null}
         {active === 'chats' && !open ? (
           <ChatsScreen api={api} onOpenProfile={openProfile} onOpen={(c, name) => setOpen({ id: c.id, name, userId: c.otherUser?.id })} />
@@ -110,7 +113,7 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
           <ChatScreen api={api} conversationId={top.id} title={top.name} userId={top.userId} onOpenProfile={openProfile} onBack={pop} />
         </View>
       ) : null}
-      {open || top || (active === 'home' && homeFull) ? null : (
+      {open || top || ((active === 'home' || active === 'moments') && homeFull) ? null : (
         <View style={styles.bar}>
           <TabBar tabs={TABS.map((t) => (t.key === 'chats' ? { ...t, dot: anyUnread } : t))} activeKey={active} onChange={(k) => { setLayers([]); setActive(k); }} />
         </View>
