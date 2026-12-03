@@ -11,10 +11,28 @@ export interface Person {
   intro: string | null;
   age?: number | null;
   gender?: string | null;
+  online?: boolean;
+  recentActive?: boolean;
 }
 
-export function discoverPeople(api: ApiClient) {
-  return api.get<Person[]>('/api/users/discover');
+export interface DiscoverFilters {
+  gender?: string;
+  lang?: string;
+  country?: string;
+  recentActive?: boolean;
+}
+
+export const DISCOVER_PAGE_SIZE = 20;
+
+export function discoverPeople(api: ApiClient, filters: DiscoverFilters = {}, page = 0, limit = DISCOVER_PAGE_SIZE) {
+  const q = new URLSearchParams();
+  if (filters.gender) q.set('gender', filters.gender);
+  if (filters.lang) q.set('lang', filters.lang);
+  if (filters.country) q.set('country', filters.country);
+  if (filters.recentActive) q.set('recentActive', 'true');
+  q.set('page', String(page));
+  q.set('limit', String(limit));
+  return api.get<Person[]>(`/api/users/discover?${q.toString()}`);
 }
 
 export function followUser(api: ApiClient, id: number) {

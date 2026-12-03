@@ -34,6 +34,7 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
   const [layers, setLayers] = useState<Layer[]>([]);
   const [myId, setMyId] = useState<number | null>(null);
   const [anyUnread, setAnyUnread] = useState(false);
+  const [homeFull, setHomeFull] = useState(false);
 
   useEffect(() => {
     getMyProfile(api).then((m) => setMyId(m.id ?? null), () => {});
@@ -86,7 +87,7 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
   return (
     <View style={styles.root}>
       <View style={[styles.body, top ? styles.hidden : null]}>
-        {active === 'home' ? <HomeScreen api={api} onOpenProfile={openProfile} onOpenChat={openChatSheet} /> : null}
+        {active === 'home' ? <HomeScreen api={api} onOpenProfile={openProfile} onOpenChat={openChatSheet} onFullScreen={setHomeFull} /> : null}
         {active === 'search' ? <SearchScreen api={api} onOpenProfile={openProfile} /> : null}
         {active === 'chats' && !open ? (
           <ChatsScreen api={api} onOpenProfile={openProfile} onOpen={(c, name) => setOpen({ id: c.id, name, userId: c.otherUser?.id })} />
@@ -109,7 +110,7 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
           <ChatScreen api={api} conversationId={top.id} title={top.name} userId={top.userId} onOpenProfile={openProfile} onBack={pop} />
         </View>
       ) : null}
-      {open || top ? null : (
+      {open || top || (active === 'home' && homeFull) ? null : (
         <View style={styles.bar}>
           <TabBar tabs={TABS.map((t) => (t.key === 'chats' ? { ...t, dot: anyUnread } : t))} activeKey={active} onChange={(k) => { setLayers([]); setActive(k); }} />
         </View>

@@ -1,52 +1,81 @@
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
-import { discoverPeople, followUser, listFollowing, openChatWith, Person, unfollowUser } from '../../api/people';
+import { DISCOVER_PAGE_SIZE, discoverPeople, openChatWith, Person } from '../../api/people';
+import { countryName } from '../../data/countries';
 import { usePresence } from '../../realtime/presence';
-import { flagOf } from '../profile/flag';
 import { useTheme } from '../../theme';
-import { Avatar, Button, Chip, Flag, GenderAgeBadge, GlassCard, Icon } from '../../ui';
+import { Icon } from '../../ui';
+import { CountryPage, FilterPage, HomeFilters, LanguagePage, NO_FILTERS } from './FilterPages';
+import { nameOf, PersonCard } from './PersonCard';
 
 interface Props {
   api: ApiClient;
   onOpenChat?: (conversationId: number, name: string, userId: number) => void;
   onOpenProfile?: (id: number) => void;
+  onFullScreen?: (full: boolean) => void;
 }
 
-const initialsOf = (p: Person) => p.avatar?.initials ?? nameOf(p).slice(0, 2).toUpperCase();
-const SEGMENTS = ['Language swap', 'Interests', 'Random'];
-const nameOf = (p: Person) => p.displayName || p.username;
+type Page = 'home' | 'filter' | 'language' | 'country';
 
-export function HomeScreen({ api, onOpenChat, onOpenProfile }: Props) {
+const GENDER_LABEL = { female: 'Female', male: 'Male', other: 'Other' } as const;
+
+export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Props) {
   const { colors, spacing } = useTheme();
+  const [page, setPage] = useState<Page>('home');
+  const [applied, setApplied] = useState<HomeFilters>(NO_FILTERS);
+  const [draft, setDraft] = useState<HomeFilters>(NO_FILTERS);
   const [people, setPeople] = useState<Person[] | null>(null);
-  const [followed, setFollowed] = useState<Person[]>([]);
   const [failed, setFailed] = useState(false);
+  const [more, setMore] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const next = useRef(0);
+  const busy = useRef(false);
+  const run = useRef(0);
 
   useEffect(() => {
-    discoverPeople(api).then((l) => setPeople(Array.isArray(l) ? l.filter((x) => x && x.username) : []), () => setFailed(true));
-    listFollowing(api).then(setFollowed, () => {});
-  }, [api]);
+    onFullScreen?.(page !== 'home');
+  }, [page, onFullScreen]);
 
-  const isOnline = usePresence(api, [...(people ?? []).map((p) => p.id), ...followed.map((p) => p.id)]);
+  useEffect(() => () => onFullScreen?.(false), [onFullScreen]);
 
-  const isFollowed = (id: number) => followed.some((p) => p.id === id);
+  const fetchPage = useCallback(
+    (f: HomeFilters, n: number, id: number) => {
+      busy.current = true;
+      discoverPeople(api, { gender: f.gender === 'all' ? undefined : f.gender, lang: f.lang, country: f.country, recentActive: f.recent }, n).then(
+        (l) => {
+          if (id !== run.current) return;
+          const rows = Array.isArray(l) ? l.filter((x) => x && x.username) : [];
+          setPeople((cur) => (n === 0 ? rows : [...(cur ?? []), ...rows.filter((r) => !(cur ?? []).some((c) => c.id === r.id))]));
+          setMore(Array.isArray(l) && l.length >= DISCOVER_PAGE_SIZE);
+          next.current = n + 1;
+          busy.current = false;
+        },
+        () => {
+          if (id !== run.current) return;
+          setFailed(true);
+          busy.current = false;
+        },
+      );
+    },
+    [api],
+  );
 
-  async function toggleFollow(p: Person) {
-    setActionError(null);
-    try {
-      if (isFollowed(p.id)) {
-        await unfollowUser(api, p.id);
-        setFollowed((f) => f.filter((x) => x.id !== p.id));
-      } else {
-        await followUser(api, p.id);
-        setFollowed((f) => [...f, p]);
-      }
-    } catch {
-      setActionError('Could not update follow. Try again.');
-    }
-  }
+  useEffect(() => {
+    run.current += 1;
+    setPeople(null);
+    setFailed(false);
+    setMore(false);
+    next.current = 0;
+    fetchPage(applied, 0, run.current);
+  }, [applied, fetchPage]);
+
+  const loadMore = () => {
+    if (!more || busy.current || people === null) return;
+    fetchPage(applied, next.current, run.current);
+  };
+
+  const isOnline = usePresence(api, (people ?? []).map((p) => p.id));
 
   async function sayHi(p: Person) {
     setActionError(null);
@@ -58,79 +87,113 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile }: Props) {
     }
   }
 
-  return (
-    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: 100 }}>
+  const chips: { key: string; label: string; clear: Partial<HomeFilters> }[] = [];
+  if (applied.gender !== 'all') chips.push({ key: 'gender', label: GENDER_LABEL[applied.gender], clear: { gender: 'all' } });
+  if (applied.lang) chips.push({ key: 'lang', label: applied.lang.toUpperCase(), clear: { lang: '' } });
+  if (applied.country) chips.push({ key: 'country', label: countryName(applied.country) || applied.country, clear: { country: '' } });
+  if (applied.recent) chips.push({ key: 'recent', label: 'Recent active', clear: { recent: false } });
+
+  const openFilter = () => {
+    setDraft(applied);
+    setPage('filter');
+  };
+
+  if (page === 'filter') {
+    return (
+      <FilterPage
+        value={draft}
+        onChange={setDraft}
+        onBack={() => setPage('home')}
+        onApply={() => {
+          setApplied(draft);
+          setPage('home');
+        }}
+        onReset={() => setDraft(NO_FILTERS)}
+        onPickLanguage={() => setPage('language')}
+        onPickCountry={() => setPage('country')}
+      />
+    );
+  }
+  if (page === 'language') {
+    return (
+      <LanguagePage
+        selected={draft.lang}
+        onBack={() => setPage('filter')}
+        onPick={(lang) => {
+          setDraft((d) => ({ ...d, lang }));
+          setPage('filter');
+        }}
+      />
+    );
+  }
+  if (page === 'country') {
+    return (
+      <CountryPage
+        selected={draft.country}
+        onBack={() => setPage('filter')}
+        onPick={(country) => {
+          setDraft((d) => ({ ...d, country }));
+          setPage('filter');
+        }}
+      />
+    );
+  }
+
+  const header = (
+    <View>
       <View style={[styles.bar, { margin: spacing.md }]}>
         <Text style={[styles.title, { color: colors.text }]}>Home</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Notifications" style={[styles.bell, { backgroundColor: colors.chipBg }]}>
-          <Icon name="notifications-outline" size={18} />
-        </Pressable>
+        <View style={styles.icons}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Filters" onPress={openFilter} style={[styles.round, { backgroundColor: colors.chipBg }]}>
+            <Icon name="filter-outline" size={18} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Notifications" style={[styles.round, { backgroundColor: colors.chipBg }]}>
+            <Icon name="notifications-outline" size={18} />
+          </Pressable>
+        </View>
       </View>
-
-      {followed.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="stories-row" contentContainerStyle={{ paddingHorizontal: spacing.md, gap: spacing.md }}>
-          {followed.map((p) => (
-            <Pressable key={p.id} style={styles.story} testID="story" accessibilityRole="button" accessibilityLabel={`${nameOf(p)} story`} onPress={() => onOpenProfile?.(p.id)}>
-              <Avatar initials={initialsOf(p)} color={p.avatar?.color} size={52} storyRing online={isOnline(p.id)} />
-              <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 11, maxWidth: 64 }}>{nameOf(p)}</Text>
+      {chips.length > 0 ? (
+        <View testID="filter-chips" style={[styles.chips, { paddingHorizontal: spacing.md, paddingBottom: spacing.sm }]}>
+          {chips.map((c) => (
+            <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={`Remove ${c.label}`} onPress={() => setApplied((a) => ({ ...a, ...c.clear }))} style={[styles.chip, { backgroundColor: colors.chipBg }]}>
+              <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>{c.label}</Text>
+              <Icon name="close" size={12} color={colors.textMuted} />
             </Pressable>
           ))}
-        </ScrollView>
+        </View>
       ) : null}
-
-      <View style={[styles.seg, { backgroundColor: colors.chipBg, margin: spacing.md }]} testID="segmented">
-        {SEGMENTS.map((label, i) => (
-          <View key={label} style={[styles.segItem, i === 0 && { backgroundColor: colors.surface }]} accessibilityState={{ selected: i === 0 }}>
-            <Text style={{ color: i === 0 ? colors.text : colors.textMuted, fontSize: 12, fontWeight: '600' }}>{label}</Text>
-          </View>
-        ))}
-      </View>
-
       {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load people.</Text> : null}
       {actionError ? <Text style={{ color: colors.danger, margin: spacing.md }}>{actionError}</Text> : null}
       {people && people.length === 0 ? (
-        <Text style={{ color: colors.textMuted, margin: spacing.md }}>No people to show yet. Add a language you are learning.</Text>
+        <Text style={{ color: colors.textMuted, margin: spacing.md }}>
+          {chips.length > 0 ? 'No people match these filters.' : 'No people to show yet. Add a language you are learning.'}
+        </Text>
       ) : null}
+    </View>
+  );
 
-      {(people ?? []).map((p) => (
-        <GlassCard key={p.id} style={{ margin: spacing.md, padding: spacing.md }}>
-          <View testID="person-card">
-            <Pressable accessibilityRole="button" accessibilityLabel={`Open ${nameOf(p)} profile`} onPress={() => onOpenProfile?.(p.id)} style={styles.head}>
-              <Avatar initials={initialsOf(p)} color={p.avatar?.color} online={isOnline(p.id)} flag={flagOf(p.country)} />
-              <View style={styles.mid}>
-                <View style={styles.nameLine}>
-                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{nameOf(p)}</Text>
-                  <GenderAgeBadge gender={p.gender} age={p.age} />
-                </View>
-                <Flag country={p.country} style={{ color: colors.textMuted, fontSize: 11 }} />
-              </View>
-            </Pressable>
-            {p.intro ? <Text style={{ color: colors.text, fontSize: 14, marginVertical: spacing.sm }}>{p.intro}</Text> : null}
-            <View style={styles.chips}>
-              {p.nativeLang ? <Chip kind="speak" label={p.nativeLang} /> : null}
-              {p.learningLangs?.map((l) => <Chip key={l} kind="learning" label={l} />)}
-            </View>
-            <View style={[styles.actions, { marginTop: spacing.sm }]}>
-              <Button title="Say Hi" onPress={() => sayHi(p)} />
-              <Button variant="glass" title={isFollowed(p.id) ? 'Following' : 'Follow'} onPress={() => toggleFollow(p)} />
-            </View>
-          </View>
-        </GlassCard>
-      ))}
-    </ScrollView>
+  return (
+    <FlatList
+      testID="people-list"
+      style={{ backgroundColor: colors.surface }}
+      contentContainerStyle={{ paddingBottom: 100 }}
+      data={people ?? []}
+      keyExtractor={(p) => String(p.id)}
+      ListHeaderComponent={header}
+      renderItem={({ item }) => (
+        <PersonCard person={item} online={item.online === true || isOnline(item.id)} onOpenProfile={() => onOpenProfile?.(item.id)} onHi={() => sayHi(item)} />
+      )}
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.5}
+    />
   );
 }
 
 const styles = StyleSheet.create({
   title: { fontSize: 30, fontWeight: '700' },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  bell: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  seg: { flexDirection: 'row', borderRadius: 9, padding: 2 },
-  segItem: { flex: 1, alignItems: 'center', paddingVertical: 5, borderRadius: 7 },
-  story: { alignItems: 'center', gap: 4 },
-  head: { flexDirection: 'row', alignItems: 'center' },
-  nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  mid: { flex: 1, marginLeft: 12 },
+  icons: { flexDirection: 'row', gap: 8 },
+  round: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  actions: { flexDirection: 'row', gap: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999 },
 });

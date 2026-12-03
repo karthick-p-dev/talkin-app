@@ -1,0 +1,80 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Person } from '../../api/people';
+import { countryName } from '../../data/countries';
+import { useTheme } from '../../theme';
+import { Avatar, GenderAgeBadge } from '../../ui';
+import { codeOf, flagOf } from '../profile/flag';
+
+export const nameOf = (p: Person) => p.displayName || p.username;
+const initialsOf = (p: Person) => p.avatar?.initials ?? nameOf(p).slice(0, 2).toUpperCase();
+
+interface Props {
+  person: Person;
+  online: boolean;
+  onOpenProfile: () => void;
+  onHi: () => void;
+}
+
+export function PersonCard({ person: p, online, onOpenProfile, onHi }: Props) {
+  const { colors, spacing } = useTheme();
+  const cover = p.avatar?.color ?? colors.avatarFrom;
+  const country = p.country ? countryName(codeOf(p.country)) || p.country : '';
+  const langs = [p.nativeLang, ...(p.learningLangs ?? [])].filter(Boolean) as string[];
+  return (
+    <View testID="person-card" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.glassBorder, marginHorizontal: spacing.md }]}>
+      <Pressable accessible={false} onPress={onOpenProfile} style={[styles.cover, { backgroundColor: cover }]}>
+        <View pointerEvents="none" style={styles.shade} />
+        <Text style={styles.initials}>{initialsOf(p)}</Text>
+      </Pressable>
+      <View style={styles.info}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Open ${nameOf(p)} profile`} onPress={onOpenProfile} style={styles.left}>
+          <View style={[styles.avatar, { borderColor: colors.surface }]}>
+            <Avatar initials={initialsOf(p)} color={p.avatar?.color} size={46} online={online} flag={flagOf(p.country)} />
+          </View>
+          <View style={styles.mid}>
+            <View style={styles.nameLine}>
+              <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 16, flexShrink: 1 }}>{nameOf(p)}</Text>
+              <GenderAgeBadge gender={p.gender} age={p.age} />
+            </View>
+            {country ? <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 1 }}>{country}</Text> : null}
+            <View style={styles.tags}>
+              {langs.length > 0 ? (
+                <View testID="langs-tag" style={[styles.langs, { backgroundColor: colors.chipBg }]}>
+                  {langs.map((l, i) => (
+                    <Text key={`${l}${i}`} style={{ color: i === 0 && p.nativeLang ? colors.speakText : colors.text, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 }}>
+                      {l.toUpperCase()}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
+              {p.recentActive ? (
+                <View testID="recent-tag" style={[styles.recent, { backgroundColor: colors.speakBg }]}>
+                  <Text style={{ color: colors.speakText, fontSize: 11, fontWeight: '700' }}>Recent active</Text>
+                </View>
+              ) : null}
+            </View>
+          </View>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Say Hi to ${nameOf(p)}`} onPress={onHi} style={[styles.hi, { backgroundColor: colors.accent }]}>
+          <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 14 }}>Hi</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginBottom: 12 },
+  cover: { height: 132, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 66, backgroundColor: 'rgba(0,0,0,0.18)' },
+  initials: { color: 'rgba(255,255,255,0.92)', fontSize: 40, fontWeight: '800', letterSpacing: 0.8 },
+  info: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 12, paddingTop: 10, gap: 10 },
+  left: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  avatar: { marginTop: -30, borderWidth: 3, borderRadius: 30 },
+  mid: { flex: 1, minWidth: 0 },
+  nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 6 },
+  langs: { flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  recent: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  hi: { paddingHorizontal: 18, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+});

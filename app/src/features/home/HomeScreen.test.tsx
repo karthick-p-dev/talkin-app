@@ -2,20 +2,21 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import App from '../../../App';
 import { ApiClient } from '../../api/client';
 import { MemoryTokenStore } from '../../api/tokenStore';
+import { COUNTRIES } from '../../data/countries';
+import { LANGUAGES } from '../../data/languages';
 
-const ana = { id: 2, displayName: 'Ana Lima', username: 'ana', avatar: { initials: 'AL', color: '#123456' }, country: 'BR', age: 29, nativeLang: 'pt', learningLangs: ['en'], intro: 'Hello there' };
+const ana = { id: 2, displayName: 'Ana Lima', username: 'ana', avatar: { initials: 'AL', color: '#123456' }, country: 'MX', age: 29, gender: 'female', nativeLang: 'es', learningLangs: ['en', 'ta'], intro: 'Hello there', online: true, recentActive: true };
+const many = (n: number, from = 10) => Array.from({ length: n }, (_, i) => ({ ...ana, id: from + i, displayName: `P${from + i}`, username: `p${from + i}`, recentActive: false }));
 
-async function openHome(opts: { discover?: unknown; discoverStatus?: number; postStatus?: number; following?: unknown } = {}) {
+async function openHome(opts: { discover?: (url: string) => unknown; discoverStatus?: number; postStatus?: number } = {}) {
   const store = new MemoryTokenStore();
   await store.set({ accessToken: 'a', refreshToken: 'r' });
   const profile = { id: 1, username: 'me', nativeLang: 'ta' };
   const fetchFn = jest.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith('/api/users/me')) return new Response(JSON.stringify(profile));
-    if (/\/api\/users\/2$/.test(url)) return new Response(JSON.stringify({ ...ana, followersCount: 0, followingCount: 0, isFollowing: true }));
-    if (url.endsWith('/api/users/me/following')) return new Response(JSON.stringify(opts.following ?? [ana]));
-    if (url.endsWith('/api/users/discover')) return new Response(JSON.stringify(opts.discover ?? [ana]), { status: opts.discoverStatus ?? 200 });
+    if (/\/api\/users\/2$/.test(url)) return new Response(JSON.stringify({ ...ana, followersCount: 0, followingCount: 0 }));
+    if (url.includes('/api/users/discover')) return new Response(JSON.stringify(opts.discover ? opts.discover(url) : [ana]), { status: opts.discoverStatus ?? 200 });
     if (init?.method === 'POST' && url.endsWith('/api/conversations')) return new Response(JSON.stringify({ id: 7 }), { status: opts.postStatus ?? 201 });
-    if (url.endsWith('/follow')) return new Response(JSON.stringify({ userId: 2, following: init?.method === 'POST' }));
     return new Response('[]');
   }) as unknown as jest.Mock;
   const api = new ApiClient(store, 'http://x', fetchFn as unknown as typeof fetch);
@@ -23,85 +24,120 @@ async function openHome(opts: { discover?: unknown; discoverStatus?: number; pos
   return fetchFn;
 }
 
-test('shows people cards from discover', async () => {
+const discoverCalls = (f: jest.Mock) => f.mock.calls.map((c) => c[0] as string).filter((u) => u.includes('/api/users/discover'));
+
+test('static lists are big enough and have the pairs the design shows', () => {
+  expect(LANGUAGES.length).toBeGreaterThanOrEqual(60);
+  expect(COUNTRIES.length).toBeGreaterThanOrEqual(240);
+  expect(LANGUAGES.find((l) => l.code === 'es')).toMatchObject({ native: 'Español', english: 'Spanish' });
+  expect(COUNTRIES.find((c) => c.code === 'DE')).toMatchObject({ english: 'Germany', native: 'Deutschland' });
+});
+
+test('Home shows cover cards with Hi, no stories, no Follow, no old tabs', async () => {
   const fetchFn = await openHome();
-  expect(await screen.findByText('Hello there')).toBeTruthy();
-  expect(fetchFn.mock.calls.map((c) => c[0])).toContain('http://x/api/users/discover');
-  expect(screen.getByText('Hello there')).toBeTruthy();
-  expect(screen.getAllByText('Home').length).toBeGreaterThan(1);
-  expect(screen.getByLabelText('Notifications')).toBeTruthy();
-  expect(screen.getByText('Language swap')).toBeTruthy();
-  expect(screen.getByText('Interests')).toBeTruthy();
-  expect(screen.getByText('Random')).toBeTruthy();
-  expect(screen.getAllByText('Ana Lima').length).toBeGreaterThan(0);
-  expect(screen.getByTestId('gender-age-badge')).toBeTruthy();
+  expect(await screen.findByText('Ana Lima')).toBeTruthy();
+  expect(discoverCalls(fetchFn)[0]).toBe('http://x/api/users/discover?page=0&limit=20');
+  expect(screen.getByText('Mexico')).toBeTruthy();
+  expect(screen.getByText('Hi')).toBeTruthy();
   expect(screen.getByText('29')).toBeTruthy();
-  expect(screen.getAllByTestId('story')).toHaveLength(1);
-});
-
-test('follow button toggles to Following', async () => {
-  const fetchFn = await openHome({ following: [] });
-  await fireEvent.press(await screen.findByText('Follow'));
-  expect(screen.getByText('Following')).toBeTruthy();
-  expect(fetchFn.mock.calls.some((c) => c[0] === 'http://x/api/users/2/follow' && c[1].method === 'POST')).toBe(true);
-  expect(screen.getAllByTestId('story')).toHaveLength(1);
-});
-
-test('stories row shows only people I follow, and their Follow button starts as Following', async () => {
-  const bo = { ...ana, id: 3, displayName: 'Bo Kim', username: 'bo' };
-  await openHome({ discover: [ana, bo], following: [ana] });
-  expect(await screen.findByText(/Bo Kim/)).toBeTruthy();
-  expect(screen.getAllByTestId('story')).toHaveLength(1);
-  expect(screen.getByLabelText('Ana Lima story')).toBeTruthy();
-  expect(screen.getAllByText('Following')).toHaveLength(1);
-  expect(screen.getAllByText('Follow')).toHaveLength(1);
-});
-
-test('no stories row when I follow nobody', async () => {
-  await openHome({ following: [] });
-  expect(await screen.findByText(/Ana Lima/)).toBeTruthy();
+  expect(screen.getByTestId('gender-age-badge')).toBeTruthy();
+  expect(screen.getByTestId('langs-tag')).toHaveTextContent(/^ES\s*EN\s*TA$/);
+  expect(screen.getByTestId('recent-tag')).toBeTruthy();
+  expect(screen.getByTestId('avatar-online')).toBeTruthy();
+  expect(screen.getByTestId('avatar-flag')).toBeTruthy();
+  expect(screen.getByLabelText('Filters')).toBeTruthy();
+  expect(screen.getByLabelText('Notifications')).toBeTruthy();
+  expect(screen.queryByText('Follow')).toBeNull();
   expect(screen.queryByTestId('stories-row')).toBeNull();
+  expect(screen.queryByTestId('story')).toBeNull();
+  for (const t of ['Language swap', 'Interests', 'Random']) expect(screen.queryByText(t)).toBeNull();
+  expect(screen.queryByTestId('filter-chips')).toBeNull();
 });
 
-test('Say Hi creates the chat and opens it', async () => {
+test('Hi creates the chat and opens it', async () => {
   const fetchFn = await openHome();
-  await fireEvent.press(await screen.findByText('Say Hi'));
+  await fireEvent.press(await screen.findByText('Hi'));
   await waitFor(() => expect(screen.getByTestId('chat-sheet')).toBeTruthy());
   const post = fetchFn.mock.calls.find((c) => c[1]?.method === 'POST' && c[0] === 'http://x/api/conversations');
   expect(JSON.parse(post[1].body)).toEqual({ userId: 2 });
 });
 
-test('Say Hi failure shows an error and stays on Home', async () => {
+test('Hi failure shows an error and stays on Home', async () => {
   await openHome({ postStatus: 500 });
-  await fireEvent.press(await screen.findByText('Say Hi'));
+  await fireEvent.press(await screen.findByText('Hi'));
   expect(await screen.findByText('Could not open the chat. Try again.')).toBeTruthy();
 });
 
-test('empty state', async () => {
-  await openHome({ discover: [] });
+test('empty and error states', async () => {
+  await openHome({ discover: () => [] });
   expect(await screen.findByText(/No people to show yet/)).toBeTruthy();
 });
 
 test('error state', async () => {
-  await openHome({ discover: { error: 'x' }, discoverStatus: 500 });
+  await openHome({ discover: () => ({ error: 'x' }), discoverStatus: 500 });
   expect(await screen.findByText('Could not load people.')).toBeTruthy();
 });
 
-test('tapping a card or a story opens the profile and Back returns Home', async () => {
+test('tapping a card opens the profile and Back returns Home', async () => {
   await openHome();
   await fireEvent.press(await screen.findByLabelText('Open Ana Lima profile'));
   expect(await screen.findByText(/@ana/)).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Back'));
-  expect(await screen.findByText('Language swap')).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText('Ana Lima story'));
-  expect(await screen.findByText(/@ana/)).toBeTruthy();
+  expect(await screen.findByLabelText('Filters')).toBeTruthy();
 });
 
-test('closing the chat sheet returns to Home', async () => {
+test('filter flow: pick gender, language, country, recent, apply, then remove a chip', async () => {
+  const fetchFn = await openHome();
+  await fireEvent.press(await screen.findByLabelText('Filters'));
+  expect(screen.queryByLabelText('Home')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Female'));
+  await fireEvent.press(screen.getByLabelText('Language'));
+  expect(screen.getByText('Any language')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Search languages'), 'esp');
+  expect(screen.getByText('Español')).toBeTruthy();
+  expect(screen.getByText('Spanish')).toBeTruthy();
+  expect(screen.queryByText('French')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Español'));
+  expect(screen.getByText('Spanish')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Country'));
+  await fireEvent.changeText(screen.getByLabelText('Search countries'), 'spa');
+  await fireEvent.press(screen.getByLabelText('Spain'));
+  await fireEvent(screen.getByLabelText('Recent active only'), 'valueChange', true);
+  await fireEvent.press(screen.getByLabelText('Show people'));
+  await waitFor(() => expect(discoverCalls(fetchFn).pop()).toBe('http://x/api/users/discover?gender=female&lang=es&country=ES&recentActive=true&page=0&limit=20'));
+  const chips = await screen.findByTestId('filter-chips');
+  for (const t of ['Female', 'ES', 'Spain', 'Recent active']) expect(chips).toHaveTextContent(new RegExp(t));
+  await fireEvent.press(screen.getByLabelText('Remove Spain'));
+  await waitFor(() => expect(discoverCalls(fetchFn).pop()).toBe('http://x/api/users/discover?gender=female&lang=es&recentActive=true&page=0&limit=20'));
+  expect(screen.queryByLabelText('Remove Spain')).toBeNull();
+});
+
+test('Reset clears the filter page, Back keeps the old filters', async () => {
+  const fetchFn = await openHome();
+  await fireEvent.press(await screen.findByLabelText('Filters'));
+  await fireEvent.press(screen.getByLabelText('Male'));
+  await fireEvent.press(screen.getByLabelText('Reset'));
+  await fireEvent.press(screen.getByLabelText('Show people'));
+  await waitFor(() => expect(screen.getByLabelText('Filters')).toBeTruthy());
+  expect(screen.queryByTestId('filter-chips')).toBeNull();
+  expect(discoverCalls(fetchFn).every((u) => !u.includes('gender'))).toBe(true);
+});
+
+test('country page shows flag, English and native names, and Any country', async () => {
   await openHome();
-  await fireEvent.press(await screen.findByText('Say Hi'));
-  await waitFor(() => expect(screen.getByTestId('chat-sheet')).toBeTruthy());
-  await fireEvent.press(screen.getByLabelText('Back'));
-  await waitFor(() => expect(screen.queryByTestId('chat-sheet')).toBeNull());
-  expect(screen.getByText('Language swap')).toBeTruthy();
+  await fireEvent.press(await screen.findByLabelText('Filters'));
+  await fireEvent.press(screen.getByLabelText('Country'));
+  expect(screen.getByText('Any country')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Search countries'), 'deutsch');
+  expect(screen.getByText('Germany')).toBeTruthy();
+  expect(screen.getByText('Deutschland')).toBeTruthy();
+});
+
+test('loads 20 at a time and more on scroll', async () => {
+  const fetchFn = await openHome({ discover: (u) => (u.includes('page=0') ? many(20) : many(5, 100)) });
+  expect(await screen.findByText('P10')).toBeTruthy();
+  await fireEvent(screen.getByTestId('people-list'), 'endReached');
+  await waitFor(() => expect(discoverCalls(fetchFn)).toContain('http://x/api/users/discover?page=1&limit=20'));
+  await fireEvent(screen.getByTestId('people-list'), 'endReached');
+  expect(discoverCalls(fetchFn)).toHaveLength(2);
 });

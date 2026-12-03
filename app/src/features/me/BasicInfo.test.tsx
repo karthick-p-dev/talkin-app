@@ -27,7 +27,7 @@ async function open(me: Record<string, unknown> = base) {
     }
     if (url.endsWith('/api/users/me')) return new Response(JSON.stringify(current));
     if (url.endsWith('/api/users/1')) return new Response(JSON.stringify({ ...current, followersCount: 0, followingCount: 0 }));
-    if (url.endsWith('/api/users/discover'))
+    if (url.includes('/api/users/discover'))
       return new Response(JSON.stringify([{ id: 2, username: 'luna', displayName: 'Luna', avatar: { initials: 'LU', color: '#fff' }, country: 'ES', nativeLang: 'es', learningLangs: [], gender: 'female', age: 27 }, { id: 3, username: 'x', displayName: 'Ex', avatar: { initials: 'EX', color: '#fff' }, nativeLang: 'es', learningLangs: [] }]));
     return new Response('[]');
   }) as unknown as jest.Mock;
