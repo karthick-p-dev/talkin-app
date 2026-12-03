@@ -224,17 +224,17 @@ Same rule as the polish round: every app task walks its flows on the web build, 
 
 ## Stranger message limit (Karthick, 2026-12-03: "if both users don't know each other we can restrict up to 5 messages only, if both started conversation we should not restrict, to avoid spam")
 
-55. [review] Backend: 5-message limit until the other person replies
+55. [done] Backend: 5-message limit until the other person replies
     Done when: in a chat, a sender may send at most 5 messages while the other person has never sent a message in that chat; the 6th POST /api/conversations/{id}/messages returns 403 {code: "WAITING_FOR_REPLY", limit: 5}. The limit is gone for both people, for good, once the other person sends any message in the chat, or if the other person follows the sender (they chose to know them). Deleted-for-everyone messages still count. Duplicate clientId retries do not count twice. Conversation JSON (list and single) gains `sendLimit`: {remaining: 0-5} for me when I am limited, else null. The limit number is one config value (talkin.chat.stranger-limit, default 5). Integration tests: 5 pass and the 6th fails; a reply from B lifts it for A and B; B following A lifts it; A following B does not; retry with the same clientId does not use a slot; B is never limited when A started the chat (B's first message is a reply).
 
-56. [todo] App: show the stranger limit in the chat
+56. [in-progress] App: show the stranger limit in the chat
     Done when: when sendLimit is set, a small note above the composer says "You can send 3 more messages until Maria replies" (count from remaining, updated after each send); at 0 the composer is replaced by a grey note "Wait for Maria to reply" and the send button is off; a WAITING_FOR_REPLY error from the server shows the same state (no red failed bubble); when Maria replies (socket message.new) or follows back, the note goes away at once. Matches design/apple.html, light and dark, no console errors.
     Flows: two tabs, Karthick and a new user who do not follow each other. Karthick sends 5 messages -> the note counts down 4, 3, 2, 1, then "Wait for … to reply" and send is off. The other user replies -> Karthick's note is gone and he can send again. Second pair: B follows A, A sends 6 messages with no limit.
     Depends: 55
 
 ## Pin people in Chats (Karthick, 2026-12-03: "pin chats upto 10", then "pin chat users not chat")
 
-57. [in-progress] Backend: pin up to 10 people
+57. [review] Backend: pin up to 10 people
     Done when: new PinnedUser table (owner_id, user_id, pinned_at, position); GET /api/users/me/pins returns my pinned people in order, each {id, displayName, avatar, country, online, conversationId or null, unreadCount}; POST /api/users/me/pins {userId} and DELETE /api/users/me/pins/{userId}; an 11th pin returns 409 {code: "PIN_LIMIT", limit: 10} (config talkin.chat.pin-limit, default 10); pinning twice is a no-op; cannot pin myself or a blocked user (400); blocking someone removes the pin; the pin stays when the chat is hidden or has no messages yet. Integration tests for each rule.
     Depends: 53
 
