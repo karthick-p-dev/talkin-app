@@ -2,7 +2,7 @@ import { Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native'
 import { useTheme } from '../theme';
 import { Icon, IconName } from './Icon';
 
-export type ButtonVariant = 'primary' | 'glass' | 'danger';
+export type ButtonVariant = 'primary' | 'glass' | 'danger' | 'dangerText';
 
 interface Props {
   title: string;
@@ -20,6 +20,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, icon, si
     primary: { bg: colors.accent, fg: colors.onAccent, border: 'transparent' },
     glass: { bg: colors.glass, fg: colors.text, border: colors.glassBorder },
     danger: { bg: colors.danger, fg: '#FFFFFF', border: 'transparent' },
+    dangerText: { bg: 'transparent', fg: colors.danger, border: 'transparent' },
   }[variant];
   return (
     <Pressable
