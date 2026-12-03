@@ -98,13 +98,40 @@ Every app screen follows `agents/app-design.md` (look, parts, folders). Visual r
     Done when: screen 5 loads GET /api/conversations/{id}/messages, the send box posts a message and shows it at once, and each message from the other person shows its translation line from GET /api/messages/{id}/translation, or the original text when `isTranslated` is false (Jest tests).
     Depends: 20
 
-22. [in-progress] Search, other profile, follow, block and report
+22. [done] Search, other profile, follow, block and report
     Done when: Search (screen 8) calls GET /api/users/search with a 300 ms debounce; the other-user profile (screen 6) has Say Hi, Follow/Unfollow, and a menu with Report (screen 10) and Block calling the matching endpoints and showing errors (Jest tests).
     Depends: 20
 
-26. [todo] Me and settings screens
+26. [done] Me and settings screens
     Done when: Me (screen 7) shows own profile, counts, language chips and a profile-progress bar; Settings (screen 9) has the listed rows, a Block list, and Log out that calls POST /api/auth/logout and clears tokens (Jest tests).
     Depends: 19, 20
 
-27. [review] Start a chat and list who I follow (backend)
+27. [done] Start a chat and list who I follow (backend)
     Done when: POST /api/conversations with {"userId": N} returns the existing one-to-one conversation with that user or creates it (201 new, 200 existing), returns 403 BLOCKED if either side blocked the other and 400 for yourself; GET /api/users/me/following returns the users the caller follows (id, username, displayName, avatar, online=false for now), newest follow first; both behind the JWT filter (integration test).
+
+## App polish round (match design/apple.html, walk every flow)
+
+Every app task below: walk each listed flow on the web build with the seeded demo data, light and dark, no console errors, screens match `design/apple.html`. Any gap = BLOCKER in the result note.
+
+28. [priority] Full user profile, counts, interests, blocked list (backend)
+    Done when: GET /api/users/{id} returns displayName, username, avatar, country, nativeLang, learningLangs, interests, intro, followersCount, followingCount, isFollowing, isBlockedByMe (404 USER_NOT_FOUND, 403 BLOCKED if they blocked the caller); GET /api/users/me adds interests, followersCount, followingCount; PUT /api/users/me saves interests (list, max 10); GET /api/users/me/blocked lists blocked users; GET /api/messages/{id}/translation with no lang uses the caller's nativeLang; all behind the JWT filter (integration tests).
+
+29. [todo] Chat screen redo (screen 5)
+    Done when: chat opens as a full-screen sheet with the tab bar hidden; glass header with back arrow icon, avatar, real name and "Spanish ⇄ English" line, phone icon; bubbles as in the template with the translation line (globe icon) under each message from the other person, using GET /api/messages/{id}/translation?lang=<my nativeLang>; composer pinned at the bottom with plus icon, rounded field and round send-arrow button, never under the tab bar; empty chat shows "Say hi to <name>"; new message scrolls to the bottom.
+    Flows: Chats -> tap Maria -> header says Maria García, 5 messages, translation lines -> type "Hola" -> send -> bubble appears at bottom -> back arrow -> Chats list. Home -> Say Hi on Sofía -> header says Sofía Ruiz -> empty state -> send works.
+    Depends: 28
+
+30. [todo] Home redo (screen 3): open profile, Say Hi opens chat drawer
+    Done when: Home matches screen 3: large "Home" title, bell icon, stories row (rings), segmented control (Language swap / Interests / Random, only Language swap active in MVP), glass people cards with country, age if known, speak/learning chips and intro; tapping a card or a story opens that person's profile (task 31 screen); Say Hi opens the chat sheet from task 29 over Home and closing it returns to Home; Follow toggles to Following.
+    Flows: Home -> tap Luna card -> Luna profile -> back -> Home. Home -> tap Maria story -> Maria profile. Home -> Say Hi on Kenji -> chat sheet with Kenji -> close -> Home. Home -> Follow on Sofía -> button shows Following.
+    Depends: 29
+
+31. [todo] Other user profile redo (screen 6)
+    Done when: profile matches screen 6: grey hero header with glass back and more icons, big avatar, name, @username, country and age; Following / Followers / Likes counts; About card with intro and Translate link; speak and learning chips; interests chips; Say Hi (opens chat sheet) and Follow / Following buttons at the bottom; more icon opens a sheet with Report and Block; data from GET /api/users/{id}.
+    Flows: Search "lu" -> tap Luna -> full profile with languages, interests, intro, counts -> Follow -> Followers count +1 -> Say Hi -> chat sheet. Profile -> more -> Report -> pick reason -> Submit -> back on profile with "Reported". Profile -> more -> Block -> confirm -> Say Hi hidden.
+    Depends: 28, 30
+
+32. [todo] Restyle Chats, Search, Me, Settings, Sign in and setup to the template
+    Done when: Chats (screen 4: large title, search field, rows with avatar, flag, last message, time, unread badge), Search (screen 8: recent chips, rows with inline Follow), Me (screen 7: avatar, profile progress bar, real counts, chips), Settings (screen 9: inset grouped rows with icons, Blocked list from GET /api/users/me/blocked, red Log Out), Sign in (screen 0) and setup (screens 1, 2 with interests saved) all match the template in light and dark; all icons through ui/Icon.
+    Flows: Sign in with email -> Home. Me -> real counts -> gear -> Settings -> Blocked -> list -> back -> Log Out -> Sign in screen. New user signup -> setup step 1 -> step 2 with interests -> Done -> Home; Me shows the interests.
+    Depends: 28

@@ -41,6 +41,17 @@ public class UserController {
         return profiles.update(userId, body);
     }
 
+    @GetMapping("/{id}")
+    public OtherProfileResponse view(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
+                                     @PathVariable Long id) {
+        return profiles.view(userId, id);
+    }
+
+    @GetMapping("/me/blocked")
+    public List<UserSummary> blocked(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId) {
+        return profiles.blocked(userId);
+    }
+
     @GetMapping("/discover")
     public List<DiscoverResponse> discover(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId) {
         return discover.discover(userId);
@@ -80,6 +91,12 @@ public class UserController {
     public ResponseEntity<Map<String, String>> handleNotFound(UserNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("error", ex.getMessage(), "code", "USER_NOT_FOUND"));
+    }
+
+    @ExceptionHandler(BlockedException.class)
+    public ResponseEntity<Map<String, String>> handleBlocked(BlockedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("error", ex.getMessage(), "code", "BLOCKED"));
     }
 
     @ExceptionHandler(InvalidProfileException.class)

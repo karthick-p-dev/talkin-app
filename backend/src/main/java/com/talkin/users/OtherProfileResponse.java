@@ -1,0 +1,8 @@
+package com.talkin.users;
+
+import java.util.List;
+
+public record OtherProfileResponse(Long id, String username, String displayName, Avatar avatar, String country,
+                                   String nativeLang, List<String> learningLangs, List<String> interests,
+                                   String intro, long followersCount, long followingCount,
+                                   boolean isFollowing, boolean isBlockedByMe) {}
