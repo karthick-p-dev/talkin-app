@@ -19,7 +19,9 @@ public class ConversationListService {
     public record OtherUser(Long id, String username, String displayName, String country, Avatar avatar, boolean online) {}
 
     public record ConversationSummary(Long id, OtherUser otherUser, LastMessage lastMessage, Instant updatedAt,
-                                      long unreadCount) {}
+                                      long unreadCount, SendLimit sendLimit) {}
+
+    public record SendLimit(int remaining) {}
 
     public record Cursor(Instant updatedAt, Long id) {}
 
@@ -31,13 +33,16 @@ public class ConversationListService {
     private final UserRepository users;
     private final AvatarProvider avatars;
     private final PresenceService presence;
+    private final ChatService chat;
 
     public ConversationListService(ConversationParticipantRepository participants,
                                    ConversationRepository conversations,
                                    MessageRepository messages,
                                    UserRepository users,
                                    AvatarProvider avatars,
-                                   PresenceService presence) {
+                                   PresenceService presence,
+                                   ChatService chat) {
+        this.chat = chat;
         this.presence = presence;
         this.avatars = avatars;
         this.participants = participants;
@@ -68,6 +73,12 @@ public class ConversationListService {
         return new Page(items, next);
     }
 
+    public ConversationSummary get(Long userId, Long conversationId) {
+        ConversationParticipant mine = participants.findById(new ConversationParticipant.Key(conversationId, userId))
+                .orElseThrow(ChatService.NotParticipantException::new);
+        return summarize(userId, mine);
+    }
+
     private ConversationSummary summarize(Long userId, ConversationParticipant mine) {
         Long conversationId = mine.getConversationId();
         Optional<Message> last = messages.findFirstByConversationIdOrderBySentAtDescIdDesc(conversationId);
@@ -86,7 +97,9 @@ public class ConversationListService {
         long unread = readAt == null
                 ? messages.countByConversationIdAndSenderIdNot(conversationId, userId)
                 : messages.countByConversationIdAndSenderIdNotAndSentAtAfter(conversationId, userId, readAt);
-        return new ConversationSummary(conversationId, other, lm, updated, unread);
+        Integer left = chat.sendLimitRemaining(userId, conversationId);
+        return new ConversationSummary(conversationId, other, lm, updated, unread,
+                left == null ? null : new SendLimit(left));
     }
 
     private OtherUser toOther(Long viewerId, User u) {

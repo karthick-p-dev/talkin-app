@@ -17,6 +17,12 @@ public class ChatExceptionAdvice {
         return ResponseEntity.status(ex.getStatus()).body(Map.of("error", ex.getMessage(), "code", ex.getCode()));
     }
 
+    @ExceptionHandler(ChatService.WaitingForReplyException.class)
+    public ResponseEntity<Map<String, Object>> waiting(ChatService.WaitingForReplyException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("error", ex.getMessage(), "code", "WAITING_FOR_REPLY", "limit", ex.getLimit()));
+    }
+
     @ExceptionHandler(ChatService.NotParticipantException.class)
     public ResponseEntity<Map<String, String>> notParticipant(ChatService.NotParticipantException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", ex.getMessage(), "code", "NOT_PARTICIPANT"));
