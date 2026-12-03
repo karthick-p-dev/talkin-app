@@ -116,6 +116,14 @@ public class ChatService {
         m.setReplyToId(replyToId);
         m.setClientId(clientId);
         m = messages.save(m);
+        for (Long id : others) {
+            participants.findById(new ConversationParticipant.Key(conversationId, id)).ifPresent(p -> {
+                if (p.getHiddenAt() != null) {
+                    p.setHiddenAt(null);
+                    participants.save(p);
+                }
+            });
+        }
         presence.touch(userId);
         publish(ChatEvent.MESSAGE_NEW, conversationId, userId, others, Map.of("messageId", m.getId()));
         return new SendResult(m, true);
@@ -307,6 +315,13 @@ public class ChatService {
         if (othersIn(userId, conversationId).stream().anyMatch(id -> moderation.isBlocked(id, userId))) {
             throw new BlockedException();
         }
+    }
+
+    @Transactional
+    public void setHidden(Long userId, Long conversationId, boolean hide) {
+        ConversationParticipant p = requireMine(userId, conversationId);
+        p.setHiddenAt(hide ? clock.instant() : null);
+        participants.save(p);
     }
 
     private ConversationParticipant requireMine(Long userId, Long conversationId) {

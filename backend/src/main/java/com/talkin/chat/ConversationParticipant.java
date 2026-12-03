@@ -27,6 +27,9 @@ public class ConversationParticipant {
     @Column(name = "read_up_to")
     private Long readUpTo;
 
+    @Column(name = "hidden_at")
+    private java.time.Instant hiddenAt;
+
     protected ConversationParticipant() {}
 
     public ConversationParticipant(Long conversationId, Long userId) {
@@ -38,6 +41,9 @@ public class ConversationParticipant {
     public Long getUserId()         { return userId; }
     public java.time.Instant getLastReadAt() { return lastReadAt; }
     public void setLastReadAt(java.time.Instant v) { this.lastReadAt = v; }
+
+    public java.time.Instant getHiddenAt() { return hiddenAt; }
+    public void setHiddenAt(java.time.Instant v) { this.hiddenAt = v; }
 
     public Long getDeliveredUpTo() { return deliveredUpTo; }
     public Long getReadUpTo()      { return readUpTo; }

@@ -21,9 +21,28 @@ public class ConversationListController {
     }
 
     @GetMapping
-    public List<ConversationListService.ConversationSummary> list(
-            @RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId) {
-        return service.list(userId);
+    public Object list(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
+                       @RequestParam(defaultValue = "false") boolean hidden,
+                       @RequestParam(defaultValue = "false") boolean paged,
+                       @RequestParam(required = false) Integer limit,
+                       @RequestParam(required = false) java.time.Instant before,
+                       @RequestParam(required = false) Long beforeId) {
+        if (!paged && limit == null && before == null) return service.list(userId, hidden);
+        return service.page(userId, hidden, limit, before, beforeId, paged);
+    }
+
+    @PostMapping("/{conversationId}/hide")
+    public ResponseEntity<Void> hide(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
+                                     @PathVariable Long conversationId) {
+        chat.setHidden(userId, conversationId, true);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{conversationId}/unhide")
+    public ResponseEntity<Void> unhide(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
+                                       @PathVariable Long conversationId) {
+        chat.setHidden(userId, conversationId, false);
+        return ResponseEntity.noContent().build();
     }
 
     public record UpToRequest(Long upToId) {}
