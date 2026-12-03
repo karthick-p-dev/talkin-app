@@ -29,6 +29,11 @@ public class LocalDiskMediaStore implements MediaStore {
         return Files.isRegularFile(p) ? Optional.of(Files.readAllBytes(p)) : Optional.empty();
     }
 
+    @Override
+    public void delete(String id) throws IOException {
+        Files.deleteIfExists(path(id));
+    }
+
     private Path path(String id) {
         if (!MediaService.VALID_ID.matcher(id).matches()) throw new IllegalArgumentException("bad id");
         return dir.resolve(id + ".jpg");

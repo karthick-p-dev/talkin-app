@@ -25,12 +25,14 @@ public class AccountCleanupService {
     private final BlockRepository blocks;
     private final FeedbackRepository feedback;
     private final PinnedUserRepository pins;
+    private final com.talkin.moments.MomentCleanup moments;
 
     public AccountCleanupService(Clock clock, UserRepository users, UserAuthRepository auths,
                                  RefreshTokenRepository tokens, FollowRepository follows,
                                  ProfileLikeRepository likes, ProfileVisitRepository visits,
                                  ReviewRepository reviews, BlockRepository blocks, FeedbackRepository feedback,
-                                 PinnedUserRepository pins) {
+                                 PinnedUserRepository pins, com.talkin.moments.MomentCleanup moments) {
+        this.moments = moments;
         this.pins = pins;
         this.clock = clock;
         this.users = users;
@@ -59,6 +61,7 @@ public class AccountCleanupService {
             reviews.deleteAllInvolving(id);
             blocks.deleteAllInvolving(id);
             pins.deleteAllInvolving(id);
+            moments.purgeUser(id);
             feedback.deleteAllByUser(id);
             users.delete(u);
         }

@@ -98,7 +98,7 @@ public class DiscoverService {
     }
 
     /** Same (seed, viewer, person) always gives the same 0..4, so pages stay steady. */
-    static int randomPart(long seed, long viewer, long person) {
+    public static int randomPart(long seed, long viewer, long person) {
         long h = seed * 0x9E3779B97F4A7C15L ^ viewer * 0xC2B2AE3D27D4EB4FL ^ person * 0x165667B19E3779F9L;
         h ^= (h >>> 33);
         h *= 0xFF51AFD7ED558CCDL;
