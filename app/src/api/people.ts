@@ -58,6 +58,7 @@ export interface Review {
   text: string;
   createdAt: string;
   updatedAt?: string;
+  hidden?: boolean | null;
 }
 
 export interface OtherProfile {
@@ -79,6 +80,8 @@ export interface OtherProfile {
   averageStars?: number | null;
   canReview?: boolean;
   myReview?: Review | null;
+  likesCount?: number;
+  isLikedByMe?: boolean;
 }
 
 export interface FollowUser {
@@ -99,3 +102,28 @@ export const listFollowers = (api: ApiClient, id: number) =>
   api.get<FollowUser[]>(`/api/users/${id}/followers?size=100`).then(asUsers);
 export const listFollowingOf = (api: ApiClient, id: number) =>
   api.get<FollowUser[]>(`/api/users/${id}/following?size=100`).then(asUsers);
+
+export interface TimedUser {
+  id: number;
+  username: string;
+  displayName: string | null;
+  avatar?: Avatar;
+  country?: string | null;
+  at?: string | null;
+}
+
+export interface LikeState {
+  userId: number;
+  isLikedByMe: boolean;
+  likesCount: number;
+}
+
+export const likeUser = (api: ApiClient, id: number) => api.put<LikeState>(`/api/users/${id}/like`);
+export const unlikeUser = (api: ApiClient, id: number) => api.delete<LikeState>(`/api/users/${id}/like`);
+const asTimed = (l: unknown) => (Array.isArray(l) ? (l as TimedUser[]).filter((u) => u && u.username) : []);
+export const listLikers = (api: ApiClient) => api.get<TimedUser[]>('/api/users/me/likes?size=100').then(asTimed);
+export const listVisitors = (api: ApiClient) => api.get<TimedUser[]>('/api/users/me/visitors?size=100').then(asTimed);
+export const listVisited = (api: ApiClient) => api.get<TimedUser[]>('/api/users/me/visited?size=100').then(asTimed);
+export const hideReview = (api: ApiClient, reviewId: number) => api.put<unknown>(`/api/users/me/reviews/${reviewId}/hidden`);
+export const unhideReview = (api: ApiClient, reviewId: number) => api.delete<unknown>(`/api/users/me/reviews/${reviewId}/hidden`);
+export const deleteReview = (api: ApiClient, id: number) => api.delete<unknown>(`/api/users/${id}/review`);

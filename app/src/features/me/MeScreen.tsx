@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
-import { getUser, OtherProfile } from '../../api/people';
+import { getUser, hideReview, OtherProfile, unhideReview } from '../../api/people';
 import { useTheme } from '../../theme';
 import { Button, Group, Icon } from '../../ui';
 import { ProfileBody } from '../people/ProfileBody';
@@ -44,7 +44,7 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
       {me ? (
         <>
           <ProfileBody
-            p={{ ...me, username: me.username ?? "", followersCount: stats?.followersCount ?? me.followersCount, followingCount: stats?.followingCount ?? me.followingCount, age: stats?.age ?? null }}
+            p={{ ...me, username: me.username ?? "", followersCount: stats?.followersCount ?? me.followersCount, followingCount: stats?.followingCount ?? me.followingCount, age: stats?.age ?? null, likesCount: stats?.likesCount ?? me.likesCount ?? 0, visitorsCount: me.visitorsCount ?? 0 }}
             left={<Text style={[styles.title, { color: colors.text }]}>Me</Text>}
             right={
               <Pressable
@@ -58,6 +58,8 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
             }
             onFollowing={() => setSheet({ kind: 'list', tab: 'Following' })}
             onFollowers={() => setSheet({ kind: 'list', tab: 'Followers' })}
+            onLikes={() => setSheet({ kind: 'likes' })}
+            onVisitors={() => setSheet({ kind: 'visits' })}
             emptyAbout="Tell people about yourself."
           />
           <View style={{ paddingHorizontal: spacing.lg, gap: spacing.lg, marginTop: spacing.lg }}>
@@ -91,6 +93,13 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
               summary={{ count: stats?.reviewCount ?? 0, average: stats?.averageStars ?? null, canReview: false, mine: null }}
               onSeeAll={() => setSheet({ kind: 'reviews' })}
               onWrite={() => {}}
+              onHide={async (r, hide) => {
+                try {
+                  await (hide ? hideReview : unhideReview)(api, r.id);
+                  loadStats();
+                  setVersion((v) => v + 1);
+                } catch {}
+              }}
               onOpenProfile={open}
             />
           ) : null}

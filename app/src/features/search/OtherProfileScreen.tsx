@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
-import { blockUser, followUser, getUser, openChatWith, OtherProfile, reportUser, unfollowUser } from '../../api/people';
+import { blockUser, deleteReview, followUser, getUser, likeUser, unlikeUser, openChatWith, OtherProfile, reportUser, unfollowUser } from '../../api/people';
 import { useTheme } from '../../theme';
 import { Button, Icon, TextField } from '../../ui';
 import { ProfileSheets, SheetFrame, SheetState } from '../people/ProfileSheets';
@@ -67,6 +67,19 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
         cur ? { ...cur, isFollowing: !following, followersCount: Math.max(0, (cur.followersCount ?? 0) + (following ? -1 : 1)) } : cur,
       );
     }, 'Could not update follow. Try again.');
+
+  const toggleLike = () =>
+    run(async () => {
+      const r = await (p?.isLikedByMe ? unlikeUser : likeUser)(api, userId);
+      setP((cur) => (cur ? { ...cur, isLikedByMe: r.isLikedByMe, likesCount: r.likesCount } : cur));
+    }, 'Could not update like. Try again.');
+
+  const removeReview = () =>
+    run(async () => {
+      await deleteReview(api, userId);
+      load();
+      setVersion((v) => v + 1);
+    }, 'Could not delete your review. Try again.');
 
   const block = () =>
     run(async () => {
@@ -149,6 +162,8 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
               summary={{ count: p.reviewCount ?? 0, average: p.averageStars ?? null, canReview: !!p.canReview, mine: p.myReview ?? null }}
               onSeeAll={() => setSheet({ kind: 'reviews' })}
               onWrite={() => setSheet({ kind: 'write' })}
+              onEdit={() => setSheet({ kind: 'write' })}
+              onDelete={removeReview}
               onOpenProfile={(id) => onOpenProfile?.(id)}
             />
 
@@ -166,6 +181,15 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
             {blocked ? null : (
               <View style={styles.actions}>
                 <Button style={styles.grow} title="Say Hi" onPress={sayHi} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={p.isLikedByMe ? 'Unlike' : 'Like'}
+                  accessibilityState={{ selected: !!p.isLikedByMe }}
+                  onPress={toggleLike}
+                  style={[styles.heart, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}
+                >
+                  <Icon name={p.isLikedByMe ? 'heart' : 'heart-outline'} size={22} color={p.isLikedByMe ? colors.danger : colors.text} />
+                </Pressable>
                 <Button style={styles.grow} variant="glass" title={following ? 'Following' : 'Follow'} onPress={toggleFollow} />
               </View>
             )}
@@ -214,4 +238,5 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   actions: { flexDirection: 'row', gap: 8 },
   grow: { flex: 1 },
+  heart: { width: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
 });

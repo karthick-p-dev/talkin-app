@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.Year;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,8 @@ import java.util.stream.Collectors;
 public class ProfileService {
 
     private static final Set<String> ISO_COUNTRIES = Set.of(Locale.getISOCountries());
+
+    private static final Set<String> GENDERS = Set.of("male", "female", "other");
 
     private final UserRepository users;
     private final AvatarProvider avatars;
@@ -68,10 +71,12 @@ public class ProfileService {
         if (learning != null && learning.length() > 100) {
             throw new InvalidProfileException("learningLangs too long");
         }
-        String gender = req.gender() == null || req.gender().isBlank() ? null : req.gender().trim();
-        if (gender != null && gender.length() > 20) throw new InvalidProfileException("gender too long");
+        String gender = req.gender() == null || req.gender().isBlank() ? null : req.gender().trim().toLowerCase(Locale.ROOT);
+        if (gender != null && !GENDERS.contains(gender)) {
+            throw new InvalidProfileException("gender must be male, female or other");
+        }
         Integer year = req.birthYear();
-        if (year != null && (year < 1900 || year > java.time.Year.now().getValue())) {
+        if (year != null && (year < 1900 || year > Year.now().getValue() - 13)) {
             throw new InvalidProfileException("birthYear out of range");
         }
         validateLang(req.appLanguage());
@@ -148,7 +153,11 @@ public class ProfileService {
                 u.getGender(), u.getBirthYear(),
                 u.getGenderChangedAt() == null, u.getBirthYearChangedAt() == null, u.getCountryChangedAt() == null,
                 u.getAppLanguage(), u.getTranslateTo() != null ? u.getTranslateTo() : u.getNativeLang(),
-                u.isAutoTranslate());
+                u.isAutoTranslate(), ageOf(u.getBirthYear()));
+    }
+
+    static Integer ageOf(Integer birthYear) {
+        return birthYear == null ? null : Year.now().getValue() - birthYear;
     }
 
     private static List<String> split(String s) {
@@ -166,7 +175,8 @@ public class ProfileService {
                 u.getIntro(), follows.countByFollowedId(id), follows.countByFollowerId(id),
                 follows.existsByFollowerIdAndFollowedId(me, id), blocks.existsByBlockerIdAndBlockedId(me, id),
                 reviews.count(me, id), reviews.average(me, id), reviews.canReview(me, id), reviews.mine(me, id),
-                likeVisits.likesCount(id), likeVisits.isLikedBy(me, id));
+                likeVisits.likesCount(id), likeVisits.isLikedBy(me, id),
+                u.getGender(), ageOf(u.getBirthYear()));
     }
 
     @Transactional(readOnly = true)
