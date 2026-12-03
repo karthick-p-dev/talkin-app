@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ApiClient } from '../api/client';
 import { TokenStore } from '../api/tokenStore';
+import { listConversations } from '../api/chats';
 import { ChatScreen } from '../features/chat/ChatScreen';
 import { ChatsScreen } from '../features/chats/ChatsScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
@@ -30,10 +31,22 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
   const [open, setOpen] = useState<{ id: number; name: string; userId?: number } | null>(null);
   const [layers, setLayers] = useState<Layer[]>([]);
   const [myId, setMyId] = useState<number | null>(null);
+  const [anyUnread, setAnyUnread] = useState(false);
 
   useEffect(() => {
     getMyProfile(api).then((m) => setMyId(m.id ?? null), () => {});
   }, [api]);
+
+  useEffect(() => {
+    let live = true;
+    listConversations(api).then(
+      (l) => live && setAnyUnread(Array.isArray(l) && l.some((c) => (c.unreadCount ?? 0) > 0)),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, active, open, layers.length]);
 
   const top = layers[layers.length - 1];
   const pop = () => setLayers((l) => l.slice(0, -1));
@@ -87,7 +100,7 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
       ) : null}
       {open || top ? null : (
         <View style={styles.bar}>
-          <TabBar tabs={TABS} activeKey={active} onChange={(k) => { setLayers([]); setActive(k); }} />
+          <TabBar tabs={TABS.map((t) => (t.key === 'chats' ? { ...t, dot: anyUnread } : t))} activeKey={active} onChange={(k) => { setLayers([]); setActive(k); }} />
         </View>
       )}
     </View>

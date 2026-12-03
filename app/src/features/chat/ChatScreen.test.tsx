@@ -58,7 +58,7 @@ test('send posts the message and shows it at once', async () => {
   await fireEvent.changeText(screen.getByLabelText('Message'), 'good morning');
   await fireEvent.press(screen.getByLabelText('Send'));
   expect(await screen.findByText('good morning')).toBeTruthy();
-  const post = fetchFn.mock.calls.find((c) => c[1]?.method === 'POST');
+  const post = fetchFn.mock.calls.find((c) => c[1]?.method === 'POST' && String(c[0]).endsWith('/messages'));
   expect(post[0]).toBe('http://x/api/conversations/7/messages');
   expect(JSON.parse(post[1].body)).toEqual({ body: 'good morning' });
   expect(screen.getByLabelText('Message').props.value).toBe('');

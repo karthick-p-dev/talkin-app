@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { ApiClient } from '../../api/client';
-import { ChatMessage, getTranslation, listMessages, sendMessage } from '../../api/chats';
+import { ChatMessage, getTranslation, listMessages, markRead, sendMessage } from '../../api/chats';
 import { getUser, OtherProfile } from '../../api/people';
 import { getMyProfile } from '../profile/profileApi';
 import { LANGUAGES } from '../profile/languages';
@@ -56,6 +56,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
       },
       () => live && setFailed(true),
     );
+    markRead(api, conversationId).catch(() => {});
     if (userId != null) getUser(api, userId).then((u) => live && setOther(u), () => {});
     return () => {
       live = false;

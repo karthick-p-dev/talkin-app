@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import App from '../../../App';
 import { ApiClient } from '../../api/client';
 import { MemoryTokenStore } from '../../api/tokenStore';
@@ -52,4 +52,30 @@ test('chat rows show the flag and the search field filters by name', async () =>
   await fireEvent.changeText(screen.getByLabelText('Search chats'), 'bo');
   expect(screen.getAllByTestId('chat-row')).toHaveLength(1);
   expect(screen.queryByText('Ana Lima 🇪🇸')).toBeNull();
+});
+
+test('unread flow: badge and tab dot show, opening marks read, badge clears on return', async () => {
+  let unread = 1;
+  const store = new MemoryTokenStore();
+  await store.set({ accessToken: 'a', refreshToken: 'r' });
+  const calls: string[] = [];
+  const fetchFn = jest.fn(async (url: string, init?: { method?: string }) => {
+    calls.push(`${init?.method ?? 'GET'} ${url}`);
+    let body: unknown = [];
+    if (url.endsWith('/api/users/me')) body = { id: 1, username: 'me', nativeLang: 'ta' };
+    else if (url.endsWith('/api/conversations')) body = [{ ...list[0], unreadCount: unread }];
+    else if (url.endsWith('/read')) unread = 0;
+    return new Response(JSON.stringify(body), { status: 200 });
+  });
+  const api = new ApiClient(store, 'http://x', fetchFn as unknown as typeof fetch);
+  await render(<App store={store} api={api} />);
+  await fireEvent.press(await screen.findByLabelText('Chats'));
+  expect(await screen.findByTestId('unread-badge')).toBeTruthy();
+  expect(await screen.findByTestId('tab-dot-chats')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('chat-row'));
+  await waitFor(() => expect(calls).toContain('POST http://x/api/conversations/1/read'));
+  await fireEvent.press(await screen.findByLabelText('Back'));
+  expect(await screen.findByTestId('chat-row')).toBeTruthy();
+  await waitFor(() => expect(screen.queryByTestId('unread-badge')).toBeNull());
+  await waitFor(() => expect(screen.queryByTestId('tab-dot-chats')).toBeNull());
 });
