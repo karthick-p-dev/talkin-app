@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 15:58 UTC
+Last updated: 2026-12-03 17:51 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -62,22 +62,29 @@ Health: ✅
 | 57 | ✅ done | Backend: pin up to 10 people |  |
 | 58 | ✅ done | App: pinned people row on top of Chats |  |
 | 59 | ✅ done | App: Chats header with search and add-user icons |  |
-| 60 | 🔄 in-progress | Backend: discover filters and recent active (built by Kiro directly) |  |
-| 61 | 🔄 running | App: Home redesign (cover cards, filter page, language and country pickers) | task-61-app-home-redesign |
+| 60 | ✅ done | Backend: discover filters and recent active (built by Kiro directly) |  |
+| 61 | ✅ done | App: Home redesign (cover cards, filter page, language and country pickers) |  |
+| 62 | ✅ done | Backend: score and shuffle Discover (built by Kiro on top of task 60) |  |
+| 63 | ✅ done | App: Discover seed and pull to refresh (built by Kiro on top of task 61) |  |
+| 64 | 🔄 running | Backend: photo upload and storage | task-64-backend-photo-upload-and |
+| 65 | ⏳ todo | Backend: moments, comments, likes, reports |  |
+| 66 | ⏳ todo | App: Moments tab, feed and new moment |  |
+| 67 | ⏳ todo | App: Moment comments, comment menu, report and block |  |
+| 68 | ⏳ todo | Home cards show moment photos |  |
 
 ## Last run
 
-Started task 61 (App: Home redesign (cover cards, filter page, language and country pickers)) on `task-61-app-home-redesign` in /home/bkarpand/talkin-worktrees/task-61.
+Started task 64 (Backend: photo upload and storage) on `task-64-backend-photo-upload-and` in /home/bkarpand/talkin-worktrees/task-64.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-61  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-59  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-58  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-56  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-57  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-55  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-54  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-53  tests: 0✅ 0❌
 
 ## Health check
 
