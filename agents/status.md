@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 15:27 UTC
+Last updated: 2026-12-03 15:58 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -61,21 +61,23 @@ Health: ✅
 | 56 | ✅ done | App: show the stranger limit in the chat |  |
 | 57 | ✅ done | Backend: pin up to 10 people |  |
 | 58 | ✅ done | App: pinned people row on top of Chats |  |
-| 59 | 🔄 running | App: Chats header with search and add-user icons | task-59-app-chats-header-with |
+| 59 | ✅ done | App: Chats header with search and add-user icons |  |
+| 60 | 🔄 in-progress | Backend: discover filters and recent active (built by Kiro directly) |  |
+| 61 | 🔄 running | App: Home redesign (cover cards, filter page, language and country pickers) | task-61-app-home-redesign |
 
 ## Last run
 
-Started task 59 (App: Chats header with search and add-user icons) on `task-59-app-chats-header-with` in /home/bkarpand/talkin-worktrees/task-59.
+Started task 61 (App: Home redesign (cover cards, filter page, language and country pickers)) on `task-61-app-home-redesign` in /home/bkarpand/talkin-worktrees/task-61.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-59  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-58  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-56  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-57  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-55  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-54  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-53  tests: 0✅ 0❌
-  2026-12-03  ⬜ empty       —  tests: 0✅ 0❌
 
 ## Health check
 
