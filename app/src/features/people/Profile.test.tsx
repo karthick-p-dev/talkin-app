@@ -128,20 +128,22 @@ test('Following tab lists people and tapping one opens their profile', async () 
   expect(await screen.findByText(/@maria/)).toBeTruthy();
 });
 
-test('Write a review: 5 stars and text, Submit puts it on top and updates the average', async () => {
+test('Write a text review: Submit puts it on top and raises the count, no stars anywhere', async () => {
   const s = await start('Search');
   await searchAndOpen('ma', 'maria');
-  expect(await screen.findByText('4.0')).toBeTruthy();
+  expect(await screen.findByText('4 reviews')).toBeTruthy();
+  expect(screen.queryByText('4.0')).toBeNull();
+  expect(screen.queryByLabelText('5 stars')).toBeNull();
   expect(screen.getAllByTestId('review-row')).toHaveLength(3);
   await fireEvent.press(screen.getByText('Write a review'));
   const submit = await screen.findByRole('button', { name: 'Submit' });
   expect(submit.props.accessibilityState.disabled).toBe(true);
-  await fireEvent.press(screen.getByLabelText('5 stars'));
+  expect(screen.queryByLabelText('5 stars')).toBeNull();
   await fireEvent.changeText(screen.getByLabelText('Your review'), 'Great teacher');
   await fireEvent.press(screen.getByRole('button', { name: 'Submit' }));
   expect(await screen.findByText('Great teacher')).toBeTruthy();
-  expect(s.calls.find((c) => c.method === 'PUT')?.body).toEqual({ stars: 5, text: 'Great teacher' });
-  expect(await screen.findByText('4.2')).toBeTruthy();
+  expect(s.calls.find((c) => c.method === 'PUT')?.body).toEqual({ text: 'Great teacher' });
+  expect(await screen.findByText('5 reviews')).toBeTruthy();
   expect(screen.getAllByTestId('review-row')[0]).toHaveTextContent(/Karthick.*Great teacher/);
   expect(screen.getByText('Edit your review')).toBeTruthy();
 });
