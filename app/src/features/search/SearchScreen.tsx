@@ -4,21 +4,19 @@ import { ApiClient } from '../../api/client';
 import { followUser, listFollowingIds, searchUsers, unfollowUser, UserSummary } from '../../api/people';
 import { useTheme } from '../../theme';
 import { Avatar, Button, Icon, SearchField } from '../../ui';
-import { OtherProfileScreen } from './OtherProfileScreen';
 
 export const SEARCH_DEBOUNCE_MS = 300;
 
 interface Props {
   api: ApiClient;
-  onOpenChat?: (conversationId: number, name: string, userId?: number) => void;
+  onOpenProfile?: (id: number) => void;
 }
 
-export function SearchScreen({ api, onOpenChat }: Props) {
+export function SearchScreen({ api, onOpenProfile }: Props) {
   const { colors, spacing } = useTheme();
   const [q, setQ] = useState('');
   const [results, setResults] = useState<UserSummary[]>([]);
   const [failed, setFailed] = useState(false);
-  const [picked, setPicked] = useState<UserSummary | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [following, setFollowing] = useState<number[]>([]);
   const [followError, setFollowError] = useState(false);
@@ -65,11 +63,7 @@ export function SearchScreen({ api, onOpenChat }: Props) {
 
   function open(u: UserSummary) {
     setRecent((r) => [u.username, ...r.filter((x) => x !== u.username)].slice(0, 5));
-    setPicked(u);
-  }
-
-  if (picked) {
-    return <OtherProfileScreen api={api} user={picked} onBack={() => setPicked(null)} onOpenChat={onOpenChat} />;
+    onOpenProfile?.(u.id);
   }
 
   const label = (t: string) => (

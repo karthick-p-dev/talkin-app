@@ -44,12 +44,58 @@ export const listFollowing = (api: ApiClient) =>
 export const listFollowingIds = (api: ApiClient) =>
   api.get<{ id: number }[]>('/api/users/me/following').then((l) => (Array.isArray(l) ? l.map((u) => u.id) : []));
 
+export interface Avatar {
+  initials: string;
+  color: string;
+}
+
+export interface Review {
+  id: number;
+  reviewerId: number;
+  reviewerName: string;
+  reviewerAvatar?: Avatar;
+  stars: number;
+  text: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
 export interface OtherProfile {
   id: number;
   username: string;
   displayName: string | null;
-  avatar?: { initials: string; color: string };
+  avatar?: Avatar;
+  country?: string | null;
   nativeLang: string | null;
+  learningLangs?: string[] | null;
+  interests?: string[] | null;
+  intro?: string | null;
+  age?: number | null;
+  followersCount?: number;
+  followingCount?: number;
+  isFollowing?: boolean;
+  isBlockedByMe?: boolean;
+  reviewCount?: number;
+  averageStars?: number | null;
+  canReview?: boolean;
+  myReview?: Review | null;
+}
+
+export interface FollowUser {
+  id: number;
+  username: string;
+  displayName: string | null;
+  avatar?: Avatar;
+  country?: string | null;
 }
 
 export const getUser = (api: ApiClient, id: number) => api.get<OtherProfile>(`/api/users/${id}`);
+export const listReviews = (api: ApiClient, id: number, page = 0, size = 20) =>
+  api.get<Review[]>(`/api/users/${id}/reviews?page=${page}&size=${size}`).then((l) => (Array.isArray(l) ? l : []));
+export const putReview = (api: ApiClient, id: number, stars: number, text: string) =>
+  api.put<Review>(`/api/users/${id}/review`, { stars, text });
+const asUsers = (l: unknown) => (Array.isArray(l) ? (l as FollowUser[]).filter((u) => u && u.username) : []);
+export const listFollowers = (api: ApiClient, id: number) =>
+  api.get<FollowUser[]>(`/api/users/${id}/followers?size=100`).then(asUsers);
+export const listFollowingOf = (api: ApiClient, id: number) =>
+  api.get<FollowUser[]>(`/api/users/${id}/following?size=100`).then(asUsers);

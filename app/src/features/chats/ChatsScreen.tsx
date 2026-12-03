@@ -22,7 +22,7 @@ function nameOf(c: ConversationItem) {
   return c.otherUser?.displayName || c.otherUser?.username || 'Unknown';
 }
 
-export function ChatsScreen({ api, onOpen }: { api: ApiClient; onOpen?: (c: ConversationItem, name: string) => void }) {
+export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; onOpen?: (c: ConversationItem, name: string) => void; onOpenProfile?: (id: number) => void }) {
   const { colors, spacing } = useTheme();
   const [items, setItems] = useState<ConversationItem[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -55,7 +55,14 @@ export function ChatsScreen({ api, onOpen }: { api: ApiClient; onOpen?: (c: Conv
           const unread = item.unreadCount ?? 0;
           return (
             <Pressable accessibilityRole="button" onPress={() => onOpen?.(item, name)} style={[styles.row, { paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.lg }]} testID="chat-row">
-              <Avatar initials={initialsOf(name)} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${name} profile`}
+                disabled={!item.otherUser}
+                onPress={() => item.otherUser && onOpenProfile?.(item.otherUser.id)}
+              >
+                <Avatar initials={initialsOf(name)} />
+              </Pressable>
               <View style={styles.mid}>
                 <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{flag ? `${name} ${flag}` : name}</Text>
                 <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 14 }}>
