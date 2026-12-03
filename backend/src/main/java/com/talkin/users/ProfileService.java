@@ -22,9 +22,11 @@ public class ProfileService {
     private final FollowRepository follows;
     private final BlockRepository blocks;
     private final ReviewService reviews;
+    private final LikeVisitService likeVisits;
 
     public ProfileService(UserRepository users, AvatarProvider avatars, GeoLocationProvider geo,
-                          FollowRepository follows, BlockRepository blocks, ReviewService reviews) {
+                          FollowRepository follows, BlockRepository blocks, ReviewService reviews, LikeVisitService likeVisits) {
+        this.likeVisits = likeVisits;
         this.reviews = reviews;
         this.follows = follows;
         this.blocks = blocks;
@@ -88,22 +90,25 @@ public class ProfileService {
         return new ProfileResponse(u.getId(), u.getUsername(), u.getDisplayName(), u.getNativeLang(),
                 learning, u.getCountry(), u.getIntro(), avatars.avatarFor(u),
                 u.getDetectedCountry(), u.getDetectedRegion(), split(u.getInterests()),
-                follows.countByFollowedId(u.getId()), follows.countByFollowerId(u.getId()));
+                follows.countByFollowedId(u.getId()), follows.countByFollowerId(u.getId()),
+                likeVisits.likesCount(u.getId()), likeVisits.visitorsCount(u.getId()));
     }
 
     private static List<String> split(String s) {
         return s == null || s.isBlank() ? List.of() : Arrays.asList(s.split(","));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public OtherProfileResponse view(Long me, Long id) {
         User u = users.findById(id).orElseThrow(() -> new UserNotFoundException(id));
         if (blocks.existsByBlockerIdAndBlockedId(id, me)) throw new BlockedException();
+        likeVisits.recordVisit(me, id);
         return new OtherProfileResponse(u.getId(), u.getUsername(), u.getDisplayName(), avatars.avatarFor(u),
                 u.getCountry(), u.getNativeLang(), split(u.getLearningLangs()), split(u.getInterests()),
                 u.getIntro(), follows.countByFollowedId(id), follows.countByFollowerId(id),
                 follows.existsByFollowerIdAndFollowedId(me, id), blocks.existsByBlockerIdAndBlockedId(me, id),
-                reviews.count(id), reviews.average(id), reviews.canReview(me, id), reviews.mine(me, id));
+                reviews.count(me, id), reviews.average(me, id), reviews.canReview(me, id), reviews.mine(me, id),
+                likeVisits.likesCount(id), likeVisits.isLikedBy(me, id));
     }
 
     @Transactional(readOnly = true)
