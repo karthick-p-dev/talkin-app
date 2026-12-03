@@ -29,9 +29,13 @@ public class ChatService {
 
     private final ModerationService moderation;
     private final UserRepository users;
+    private final MessageReactionRepository reactions;
+
+    public static final java.util.Set<String> REACTION_KINDS = java.util.Set.of("heart", "laugh", "wow", "sad", "thumbs_up");
 
     public ChatService(ConversationParticipantRepository participants, MessageRepository messages,
-                       ModerationService moderation, UserRepository users) {
+                       ModerationService moderation, UserRepository users, MessageReactionRepository reactions) {
+        this.reactions = reactions;
         this.users = users;
         this.participants = participants;
         this.messages = messages;
@@ -54,9 +58,34 @@ public class ChatService {
         return messages.save(new Message(conversationId, userId, body));
     }
 
-    public List<Message> list(Long userId, Long conversationId) {
+    public List<Message> list(Long userId, Long conversationId, Long after) {
         requireParticipant(userId, conversationId);
-        return messages.findByConversationIdOrderBySentAtAscIdAsc(conversationId);
+        List<Message> all = messages.findByConversationIdOrderBySentAtAscIdAsc(conversationId);
+        return after == null ? all : all.stream().filter(m -> m.getId() > after).toList();
+    }
+
+    public java.util.Map<Long, List<MessageReaction>> reactionsFor(List<Message> msgs) {
+        if (msgs.isEmpty()) return java.util.Map.of();
+        return reactions.findByMessageIdIn(msgs.stream().map(Message::getId).toList()).stream()
+                .collect(java.util.stream.Collectors.groupingBy(MessageReaction::getMessageId));
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public void react(Long userId, Long messageId, String kind) {
+        Message m = messages.findById(messageId).orElseThrow(TranslationService.MessageNotFoundException::new);
+        requireParticipant(userId, m.getConversationId());
+        if (kind == null || !REACTION_KINDS.contains(kind)) throw new InvalidMessageException("Unknown reaction");
+        var key = new MessageReaction.Key(messageId, userId);
+        var existing = reactions.findById(key);
+        if (existing.isPresent()) existing.get().setKind(kind);
+        else reactions.save(new MessageReaction(messageId, userId, kind));
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public void unreact(Long userId, Long messageId) {
+        Message m = messages.findById(messageId).orElseThrow(TranslationService.MessageNotFoundException::new);
+        requireParticipant(userId, m.getConversationId());
+        reactions.deleteById(new MessageReaction.Key(messageId, userId));
     }
 
     @org.springframework.transaction.annotation.Transactional
