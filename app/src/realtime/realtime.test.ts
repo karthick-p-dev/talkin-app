@@ -1,6 +1,6 @@
 import { ApiClient } from '../api/client';
 import { MemoryTokenStore } from '../api/tokenStore';
-import { backoffMs, ChatSocket } from './socket';
+import { backoffMs, ChatSocket, normalizeEvent } from './socket';
 import { encodeFrame, parseFrames } from './stomp';
 
 test('stomp frames round trip, heart-beat newlines are ignored', () => {
@@ -75,8 +75,8 @@ test('connects with the token, subscribes to the user queue and forwards events'
   expect(ws.sent[1]).toContain('destination:/user/queue/events');
   expect(h.onConnected).toHaveBeenCalledTimes(1);
   expect(socket.connected).toBe(true);
-  ws.serve('MESSAGE\ndestination:/user/queue/events\n\n{"type":"message.new","conversationId":7,"data":{"messageId":3}}\0');
-  expect(h.onEvent).toHaveBeenCalledWith({ type: 'message.new', conversationId: 7, data: { messageId: 3 } });
+  ws.serve('MESSAGE\ndestination:/user/queue/events\n\n{"type":"message.new","conversationId":7,"payload":{"messageId":3}}\0');
+  expect(h.onEvent).toHaveBeenCalledWith({ type: 'message.new', conversationId: 7, actorId: null, data: { messageId: 3 } });
   socket.stop();
 });
 
@@ -115,4 +115,20 @@ test('a socket that never opens backs off 1 s then 2 s', async () => {
   await jest.advanceTimersByTimeAsync(2);
   expect(FakeWs.all).toHaveLength(3);
   socket.stop();
+});
+
+describe('normalizeEvent (server shape)', () => {
+  test('reads payload as data and userId as actor, as task 50 sends it', () => {
+    const e = normalizeEvent({ payload: { typing: true, userId: 2 }, conversationId: 4, type: 'typing' });
+    expect(e).toEqual({ type: 'typing', conversationId: 4, actorId: 2, data: { typing: true, userId: 2 } });
+  });
+  test('presence without a conversation', () => {
+    const e = normalizeEvent({ type: 'presence', payload: { userId: 7, online: true } });
+    expect(e.conversationId).toBeNull();
+    expect(e.data?.online).toBe(true);
+    expect(e.actorId).toBe(7);
+  });
+  test('keeps an already-normal event as it is', () => {
+    expect(normalizeEvent({ type: 'message.new', conversationId: 1, data: { messageId: 9 } }).data).toEqual({ messageId: 9 });
+  });
 });

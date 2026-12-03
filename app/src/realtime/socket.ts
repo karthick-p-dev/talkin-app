@@ -14,6 +14,19 @@ export interface SocketHandlers {
   onDisconnected: () => void;
 }
 
+// The server sends {type, conversationId, payload}; the app reads `data`. Accept both so typing and presence work.
+export function normalizeEvent(raw: unknown): ChatSocketEvent {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const data = (r.data ?? r.payload ?? {}) as Record<string, unknown>;
+  const actor = r.actorId ?? data.userId ?? null;
+  return {
+    type: String(r.type ?? ''),
+    conversationId: r.conversationId == null ? null : Number(r.conversationId),
+    actorId: actor == null ? null : Number(actor),
+    data,
+  };
+}
+
 export const BACKOFF_MIN_MS = 1000;
 export const BACKOFF_MAX_MS = 30000;
 export const HEARTBEAT_MS = 20000;
@@ -70,7 +83,7 @@ export class ChatSocket {
           this.h.onConnected();
         } else if (f.command === 'MESSAGE') {
           try {
-            this.h.onEvent(JSON.parse(f.body) as ChatSocketEvent);
+            this.h.onEvent(normalizeEvent(JSON.parse(f.body)));
           } catch {
             // a broken event is skipped; the next catch-up repairs the state
           }
