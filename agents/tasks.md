@@ -234,11 +234,11 @@ Same rule as the polish round: every app task walks its flows on the web build, 
 
 ## Pin people in Chats (Karthick, 2026-12-03: "pin chats upto 10", then "pin chat users not chat")
 
-57. [hold] Backend: pin up to 10 people
+57. [todo] Backend: pin up to 10 people
     Done when: new PinnedUser table (owner_id, user_id, pinned_at, position); GET /api/users/me/pins returns my pinned people in order, each {id, displayName, avatar, country, online, conversationId or null, unreadCount}; POST /api/users/me/pins {userId} and DELETE /api/users/me/pins/{userId}; an 11th pin returns 409 {code: "PIN_LIMIT", limit: 10} (config talkin.chat.pin-limit, default 10); pinning twice is a no-op; cannot pin myself or a blocked user (400); blocking someone removes the pin; the pin stays when the chat is hidden or has no messages yet. Integration tests for each rule.
     Depends: 53
 
-58. [hold] App: pinned people row on top of Chats
+58. [todo] App: pinned people row on top of Chats
     Done when: a row of up to 10 round avatars sits under the Chats search bar (name below, online dot, unread dot); tap opens the chat with that person (or starts one); long-press a Chats row or tap the pin icon on a profile -> Pin / Unpin; the 11th pin shows a short note "You can pin up to 10 people"; the row hides when nobody is pinned. Icons only, matches design/apple.html, light and dark, no console errors.
     Flows: long-press Maria -> Pin -> Maria in the top row; open Kenji's profile -> pin -> Kenji in the row; pin up to 10, try an 11th -> note; Maria sends a message -> unread dot on her pinned avatar; unpin Maria -> gone from the row; hide Kenji's chat -> Kenji stays pinned.
     Depends: 57, 54
