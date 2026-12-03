@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 04:42 UTC
+Last updated: 2026-12-03 04:54 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -41,7 +41,7 @@ Health: ✅
 | 33 | ✅ done | Reviews and follower lists (backend) |  |
 | 35 | ✅ done | Appearance setting and smarter profile banner (app) |  |
 | 36 | 🔍 review | Web build ready for everyone (app tooling) | task-36-web-build-ready-for |
-| 37 | ⏳ todo | Age, gender and chat-list facts (backend) |  |
+| 37 | 🔄 running | Age, gender and chat-list facts (backend) | task-37-age-gender-and-chat |
 | 38 | ⏳ todo | Translate intro and daily translation limit (backend) |  |
 | 39 | ⏳ todo | Report reasons and flags (app) |  |
 | 40 | ⏳ todo | Setup with country picker, gender and birth year (app) |  |
@@ -49,22 +49,22 @@ Health: ✅
 | 42 | ⏳ todo | Chat polish: date lines, new messages arrive, reactions (app + small backend) |  |
 | 43 | ⏳ todo | Settings screens: Account, Languages, Notifications, Feedback (app + small backend) |  |
 | 44 | ⏳ todo | Translate button on About (app) |  |
-| 46 | 🔄 running | Likes, visitors, hide review (backend) | task-46-likes-visitors-hide-review |
+| 46 | ✅ done | Likes, visitors, hide review (backend) |  |
 | 47 | ⏳ todo | Likes, visitors and review control (app) |  |
 
 ## Last run
 
-Started task 46 (Likes, visitors, hide review (backend)) on `task-46-likes-visitors-hide-review` in /home/bkarpand/talkin-worktrees/task-46.
+Started task 37 (Age, gender and chat-list facts (backend)) on `task-37-age-gender-and-chat` in /home/bkarpand/talkin-worktrees/task-37.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-46  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-36  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-31  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-35  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-33  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-30  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-32  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-29  tests: 0✅ 0❌
 
 ## Health check
 

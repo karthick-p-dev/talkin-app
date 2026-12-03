@@ -150,7 +150,7 @@ Same rule as the polish round: every app task walks its flows on the web build, 
 36. [review] Web build ready for everyone (app tooling)
     Done when: react-native-web, react-dom and @expo/metro-runtime are in app/package.json at Expo-matched versions; `npm run web:build` runs `expo export --platform web`; `npm run web:serve` serves dist on 127.0.0.1 with /api proxied to EXPO_PUBLIC_API_URL or http://127.0.0.1:8080 (small Node script in app/scripts/, no new server dependency); README in app/ explains the three commands. Tests still pass.
 
-37. [todo] Age, gender and chat-list facts (backend)
+37. [in-progress] Age, gender and chat-list facts (backend)
     Done when: PUT /api/users/me accepts gender (male, female, other, or null) and birthYear (1900 to this year minus 13); GET /api/users/me and GET /api/users/{id} return gender and age (computed from birthYear, null when unknown; birthYear itself only on /me); discover cards include age and country; GET /api/conversations otherUser includes country and avatar, and each row has unreadCount = messages from the other person newer than my lastReadAt; POST /api/conversations/{id}/read sets my lastReadAt to now (participant only, 403 otherwise); GET messages does not change lastReadAt (integration tests).
 
 38. [todo] Translate intro and daily translation limit (backend)
@@ -187,7 +187,7 @@ Same rule as the polish round: every app task walks its flows on the web build, 
 
 ## Likes, visitors and review control (Karthick, 2026-12-03)
 
-46. [in-progress] Likes, visitors, hide review (backend)
+46. [done] Likes, visitors, hide review (backend)
     Done when: ProfileLike (liker, liked, createdAt; one per pair): PUT /api/users/{id}/like and DELETE /api/users/{id}/like (idempotent, 400 for myself, 403 BLOCKED either way); GET /api/users/{id} adds likesCount and isLikedByMe; GET /api/users/me adds likesCount; GET /api/users/me/likes lists who liked me, newest first, paged (only the owner can see who liked them). ProfileVisit (visitor, visited, visitedAt): opening GET /api/users/{id} of someone else records a visit, at most one row per pair per UTC day (later opens that day only bump visitedAt), never for myself or between blocked users; GET /api/users/me/visitors lists who visited me and GET /api/users/me/visited lists whom I visited, newest first, paged, each row with user summary and visitedAt; GET /api/users/me adds visitorsCount (distinct visitors in the last 30 days). Review hide: PUT and DELETE /api/users/me/reviews/{reviewId}/hidden let the reviewed person hide or unhide a review about them (404 if the review is not about me); hidden reviews are left out of GET /api/users/{id}/reviews and reviewCount for everyone except the reviewed person, who sees them with hidden=true; the reviewer still sees their own review (hidden flag not shown to them) and can DELETE /api/users/{id}/review as today. All behind the JWT filter (integration tests). Branch from main; task-45 (text-only reviews) may merge first, so merge main again before finishing.
 
 47. [todo] Likes, visitors and review control (app)
