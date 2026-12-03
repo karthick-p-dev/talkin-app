@@ -4,10 +4,11 @@ import { ApiClient } from '../../api/client';
 import { listReviews, putReview, Review } from '../../api/people';
 import { useTheme } from '../../theme';
 import { Button, Icon, TextField } from '../../ui';
+import { ActivitySheet } from './ActivitySheet';
 import { ReviewRow } from './ReviewsSection';
 import { ListTab, UserListSheet } from './UserListSheet';
 
-export type SheetState = { kind: 'list'; tab: ListTab } | { kind: 'reviews' } | { kind: 'write' } | null;
+export type SheetState = { kind: 'list'; tab: ListTab } | { kind: 'reviews' } | { kind: 'write' } | { kind: 'likes' } | { kind: 'visits' } | null;
 
 export const REVIEW_MAX = 300;
 
@@ -25,6 +26,9 @@ export function ProfileSheets({ api, userId, sheet, mine, onClose, onOpenProfile
   if (!sheet) return null;
   if (sheet.kind === 'list') {
     return <UserListSheet api={api} userId={userId} initialTab={sheet.tab} onClose={onClose} onOpenProfile={onOpenProfile} />;
+  }
+  if (sheet.kind === 'likes' || sheet.kind === 'visits') {
+    return <ActivitySheet api={api} kind={sheet.kind} onClose={onClose} onOpenProfile={onOpenProfile} />;
   }
   if (sheet.kind === 'reviews') {
     return <AllReviewsSheet api={api} userId={userId} onClose={onClose} onOpenProfile={onOpenProfile} />;
