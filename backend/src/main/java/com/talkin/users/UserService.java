@@ -34,7 +34,7 @@ public class UserService {
     public java.util.List<UserSummary> search(String q) {
         String prefix = q.trim();
         if (prefix.isEmpty()) return java.util.List.of();
-        return userRepo.findTop20ByUsernameStartingWithIgnoreCaseOrderByUsernameAsc(prefix).stream()
+        return userRepo.findTop20ByUsernameStartingWithIgnoreCaseAndHibernatedAtIsNullAndDeleteRequestedAtIsNullOrderByUsernameAsc(prefix).stream()
                 .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getDisplayName()))
                 .toList();
     }

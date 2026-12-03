@@ -1,6 +1,8 @@
 package com.talkin.chat;
 
 import com.talkin.users.ModerationService;
+import com.talkin.users.UserNotFoundException;
+import com.talkin.users.UserRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -26,9 +28,11 @@ public class ChatService {
     private final MessageRepository messages;
 
     private final ModerationService moderation;
+    private final UserRepository users;
 
     public ChatService(ConversationParticipantRepository participants, MessageRepository messages,
-                       ModerationService moderation) {
+                       ModerationService moderation, UserRepository users) {
+        this.users = users;
         this.participants = participants;
         this.messages = messages;
         this.moderation = moderation;
@@ -36,10 +40,14 @@ public class ChatService {
 
     public Message send(Long userId, Long conversationId, String body) {
         requireParticipant(userId, conversationId);
-        boolean blocked = participants.findByConversationId(conversationId).stream()
+        List<Long> others = participants.findByConversationId(conversationId).stream()
                 .map(ConversationParticipant::getUserId)
                 .filter(id -> !id.equals(userId))
-                .anyMatch(id -> moderation.isBlocked(id, userId));
+                .toList();
+        for (Long id : others) {
+            if (!users.existsActiveById(id)) throw new UserNotFoundException(id);
+        }
+        boolean blocked = others.stream().anyMatch(id -> moderation.isBlocked(id, userId));
         if (blocked) throw new BlockedException();
         if (body == null || body.isBlank()) throw new InvalidMessageException("Message body is required");
         if (body.length() > MAX_BODY) throw new InvalidMessageException("Message is too long");

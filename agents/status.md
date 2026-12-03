@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 04:54 UTC
+Last updated: 2026-12-03 04:55 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -50,21 +50,21 @@ Health: ✅
 | 43 | ⏳ todo | Settings screens: Account, Languages, Notifications, Feedback (app + small backend) |  |
 | 44 | ⏳ todo | Translate button on About (app) |  |
 | 46 | ✅ done | Likes, visitors, hide review (backend) |  |
-| 47 | ⏳ todo | Likes, visitors and review control (app) |  |
+| 47 | 🔄 running | Likes, visitors and review control (app) | task-47-likes-visitors-and-review |
 
 ## Last run
 
-Started task 37 (Age, gender and chat-list facts (backend)) on `task-37-age-gender-and-chat` in /home/bkarpand/talkin-worktrees/task-37.
+Started task 47 (Likes, visitors and review control (app)) on `task-47-likes-visitors-and-review` in /home/bkarpand/talkin-worktrees/task-47.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-37  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-46  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-36  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-31  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-35  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-33  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-30  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-32  tests: 0✅ 0❌
 
 ## Health check
 
