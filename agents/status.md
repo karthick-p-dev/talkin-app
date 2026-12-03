@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 05:44 UTC
+Last updated: 2026-12-03 05:55 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -43,9 +43,9 @@ Health: ✅
 | 36 | ✅ done | Web build ready for everyone (app tooling) |  |
 | 37 | ✅ done | Age, gender and chat-list facts (backend) |  |
 | 38 | ✅ done | Translate intro and daily translation limit (backend) |  |
-| 39 | 🔍 review | Report reasons and flags (app) | task-39-report-reasons-and-flags |
-| 40 | 🔄 running | Setup, Basic information, gender and age badge (app) | task-40-setup-basic-information-gender |
-| 41 | ⏳ todo | Chats list: unread badge, flags, read on open (app) |  |
+| 39 | ✅ done | Report reasons and flags (app) |  |
+| 40 | 🔍 review | Setup, Basic information, gender and age badge (app) | task-40-setup-basic-information-gender |
+| 41 | 🔄 running | Chats list: unread badge, flags, read on open (app) | task-41-chats-list-unread-badge |
 | 42 | ⏳ todo | Chat polish: date lines, new messages arrive, reactions (app + small backend) |  |
 | 43 | ⏳ todo | Settings: Account, Languages, Notifications, Feedback (app) |  |
 | 44 | ⏳ todo | Translate button on About (app) |  |
@@ -55,17 +55,17 @@ Health: ✅
 
 ## Last run
 
-Started task 40 (Setup, Basic information, gender and age badge (app)) on `task-40-setup-basic-information-gender` in /home/bkarpand/talkin-worktrees/task-40.
+Started task 41 (Chats list: unread badge, flags, read on open (app)) on `task-41-chats-list-unread-badge` in /home/bkarpand/talkin-worktrees/task-41.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-40  tests: 0✅ 0❌
   2026-12-03  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-39  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-38  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-48  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-47  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-37  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-46  tests: 0✅ 0❌
 
 ## Health check
 
