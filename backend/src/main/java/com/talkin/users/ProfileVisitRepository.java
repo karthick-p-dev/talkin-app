@@ -2,6 +2,7 @@ package com.talkin.users;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -25,4 +26,8 @@ public interface ProfileVisitRepository extends JpaRepository<ProfileVisit, Long
             + "where (b.blockerId = :me and b.blockedId = v.visitedId) or (b.blockerId = v.visitedId and b.blockedId = :me)) "
             + "order by v.visitedAt desc, v.id desc")
     List<ProfileVisit> findVisited(@Param("me") Long me, Pageable page);
+
+    @Modifying
+    @Query("delete from ProfileVisit v where v.visitorId = :id or v.visitedId = :id")
+    void deleteAllInvolving(@Param("id") Long id);
 }

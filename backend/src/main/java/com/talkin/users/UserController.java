@@ -41,6 +41,16 @@ public class UserController {
         return profiles.update(userId, body);
     }
 
+    @PostMapping("/me/hibernate")
+    public Map<String, Object> hibernate(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId) {
+        return profiles.hibernate(userId);
+    }
+
+    @DeleteMapping("/me")
+    public Map<String, Object> deleteMe(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId) {
+        return profiles.requestDelete(userId);
+    }
+
     @GetMapping("/{id}")
     public OtherProfileResponse view(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
                                      @PathVariable Long id) {
@@ -126,6 +136,12 @@ public class UserController {
     public ResponseEntity<Map<String, String>> handleBlocked(BlockedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(Map.of("error", ex.getMessage(), "code", "BLOCKED"));
+    }
+
+    @ExceptionHandler(FieldLockedException.class)
+    public ResponseEntity<Map<String, String>> handleLocked(FieldLockedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", ex.getMessage(), "code", "FIELD_LOCKED", "field", ex.getField()));
     }
 
     @ExceptionHandler(InvalidProfileException.class)

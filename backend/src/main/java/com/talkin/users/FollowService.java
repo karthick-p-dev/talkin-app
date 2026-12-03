@@ -34,6 +34,6 @@ public class FollowService {
     }
 
     private void requireUser(Long id) {
-        if (!users.existsById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "user not found");
+        if (!users.existsActiveById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "user not found");
     }
 }
