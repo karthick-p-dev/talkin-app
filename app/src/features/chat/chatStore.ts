@@ -3,6 +3,7 @@ import {
   ChatMessage,
   deleteMessage,
   editMessage,
+  getConversation,
   getPresence,
   listMessages,
   Presence,
@@ -33,6 +34,7 @@ export interface ChatState {
   typing: boolean;
   presence: Presence | null;
   error: string | null;
+  sendLimit: number | null;
 }
 
 const byOrder = (a: ChatMessage, b: ChatMessage) => a.id - b.id;
@@ -57,6 +59,7 @@ export class ChatStore {
     typing: false,
     presence: null,
     error: null,
+    sendLimit: null,
   };
   private listeners = new Set<() => void>();
   private syncing: Promise<void> | null = null;
@@ -100,7 +103,13 @@ export class ChatStore {
     const messages = [...map.values()].sort(byOrder);
     const seen = new Set(fresh.map((m) => m.clientId).filter(Boolean));
     const pending = this.state.pending.filter((p) => !seen.has(p.clientId));
-    this.set({ messages, pending: pending.length === this.state.pending.length ? this.state.pending : pending });
+    const mine = this.myId();
+    const lifted = this.state.sendLimit != null && mine != null && fresh.some((m) => m.senderId !== mine);
+    this.set({
+      messages,
+      pending: pending.length === this.state.pending.length ? this.state.pending : pending,
+      ...(lifted ? { sendLimit: null } : {}),
+    });
   }
 
   async load() {
@@ -111,6 +120,17 @@ export class ChatStore {
       this.set({ failed: true });
     }
     void this.loadPresence();
+    void this.loadLimit();
+  }
+
+  async loadLimit() {
+    try {
+      const c = await getConversation(this.api, this.conversationId);
+      const left = c?.sendLimit?.remaining;
+      this.set({ sendLimit: typeof left === 'number' ? left : null });
+    } catch {
+      // no note shown; the server still enforces the limit
+    }
   }
 
   async loadOlder() {
@@ -181,15 +201,18 @@ export class ChatStore {
     }
     if (e.type === 'message.new') {
       this.set({ typing: false });
+      if (this.state.sendLimit != null && mine != null && e.actorId != null && e.actorId !== mine) this.set({ sendLimit: null });
       void this.sync(false);
       return;
     }
+    if (this.state.sendLimit != null) void this.loadLimit();
     void this.sync(true);
   }
 
   poll(n: number) {
     void this.sync(n % 2 === 0);
     if (n % 5 === 0) void this.loadPresence();
+    if (n % 5 === 0 && this.state.sendLimit != null) void this.loadLimit();
   }
 
   send(body: string, reply: ChatMessage | null, clientId = newClientId()) {
@@ -216,8 +239,13 @@ export class ChatStore {
     try {
       const sent = await sendMessage(this.api, this.conversationId, p.body, p.clientId, p.replyToId);
       this.merge([sent]);
-      this.set({ pending: this.state.pending.filter((x) => x.clientId !== p.clientId) });
-    } catch {
+      const left = this.state.sendLimit;
+      this.set({ pending: this.state.pending.filter((x) => x.clientId !== p.clientId), ...(left != null ? { sendLimit: Math.max(0, left - 1) } : {}) });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 403 && (e.body as { code?: string } | null)?.code === 'WAITING_FOR_REPLY') {
+        this.set({ pending: this.state.pending.filter((x) => x.clientId !== p.clientId), sendLimit: 0 });
+        return;
+      }
       this.setPending(p.clientId, 'failed');
     }
   }
