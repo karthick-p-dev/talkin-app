@@ -199,14 +199,16 @@ public class ProfileService {
     }
 
     private FollowUser toFollowUser(User u) {
-        return new FollowUser(u.getId(), u.getUsername(), u.getDisplayName(), avatars.avatarFor(u), u.getCountry());
+        return new FollowUser(u.getId(), u.getUsername(), u.getDisplayName(), avatars.avatarFor(u), u.getCountry(),
+                u.getGender(), ageOf(u.getBirthYear()));
     }
 
     @Transactional(readOnly = true)
     public List<UserSummary> blocked(Long me) {
         return blocks.findByBlockerIdOrderByCreatedAtDesc(me).stream()
                 .flatMap(b -> users.findById(b.getBlockedId()).stream())
-                .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getDisplayName()))
+                .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getDisplayName(),
+                        u.getGender(), ProfileService.ageOf(u.getBirthYear())))
                 .toList();
     }
 }

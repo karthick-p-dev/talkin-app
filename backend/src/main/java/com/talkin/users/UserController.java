@@ -77,7 +77,8 @@ public class UserController {
                         Math.max(page == null ? 0 : page, 0), Math.min(Math.max(size == null ? 20 : size, 1), 100)));
         return list.stream()
                 .map(u -> new FollowingResponse(u.getId(), u.getUsername(), u.getDisplayName(),
-                        avatars.avatarFor(u), false, u.getCountry()))
+                        avatars.avatarFor(u), false, u.getCountry(),
+                        u.getGender(), ProfileService.ageOf(u.getBirthYear())))
                 .toList();
     }
 

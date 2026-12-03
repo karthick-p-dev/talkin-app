@@ -44,7 +44,7 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
       {me ? (
         <>
           <ProfileBody
-            p={{ ...me, username: me.username ?? "", followersCount: stats?.followersCount ?? me.followersCount, followingCount: stats?.followingCount ?? me.followingCount, age: stats?.age ?? null, likesCount: stats?.likesCount ?? me.likesCount ?? 0, visitorsCount: me.visitorsCount ?? 0 }}
+            p={{ ...me, username: me.username ?? "", followersCount: stats?.followersCount ?? me.followersCount, followingCount: stats?.followingCount ?? me.followingCount, age: me.age ?? stats?.age ?? null, gender: me.gender ?? stats?.gender ?? null, likesCount: stats?.likesCount ?? me.likesCount ?? 0, visitorsCount: me.visitorsCount ?? 0 }}
             left={<Text style={[styles.title, { color: colors.text }]}>Me</Text>}
             right={
               <Pressable

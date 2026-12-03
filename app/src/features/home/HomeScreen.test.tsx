@@ -25,7 +25,7 @@ async function openHome(opts: { discover?: unknown; discoverStatus?: number; pos
 
 test('shows people cards from discover', async () => {
   const fetchFn = await openHome();
-  expect(await screen.findByText('Ana Lima')).toBeTruthy();
+  expect(await screen.findByText('Hello there')).toBeTruthy();
   expect(fetchFn.mock.calls.map((c) => c[0])).toContain('http://x/api/users/discover');
   expect(screen.getByText('Hello there')).toBeTruthy();
   expect(screen.getAllByText('Home').length).toBeGreaterThan(1);
@@ -33,7 +33,9 @@ test('shows people cards from discover', async () => {
   expect(screen.getByText('Language swap')).toBeTruthy();
   expect(screen.getByText('Interests')).toBeTruthy();
   expect(screen.getByText('Random')).toBeTruthy();
-  expect(screen.getByText('Ana Lima, 29')).toBeTruthy();
+  expect(screen.getAllByText('Ana Lima').length).toBeGreaterThan(0);
+  expect(screen.getByTestId('gender-age-badge')).toBeTruthy();
+  expect(screen.getByText('29')).toBeTruthy();
   expect(screen.getAllByTestId('story')).toHaveLength(1);
 });
 
