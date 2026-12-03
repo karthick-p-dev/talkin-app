@@ -32,4 +32,5 @@ public class Block {
 
     public Long getBlockerId() { return blockerId; }
     public Long getBlockedId() { return blockedId; }
+    public Instant getCreatedAt() { return createdAt; }
 }

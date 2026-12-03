@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class ProfileService {
@@ -17,8 +18,13 @@ public class ProfileService {
     private final UserRepository users;
     private final AvatarProvider avatars;
     private final GeoLocationProvider geo;
+    private final FollowRepository follows;
+    private final BlockRepository blocks;
 
-    public ProfileService(UserRepository users, AvatarProvider avatars, GeoLocationProvider geo) {
+    public ProfileService(UserRepository users, AvatarProvider avatars, GeoLocationProvider geo,
+                          FollowRepository follows, BlockRepository blocks) {
+        this.follows = follows;
+        this.blocks = blocks;
         this.users = users;
         this.avatars = avatars;
         this.geo = geo;
@@ -61,6 +67,15 @@ public class ProfileService {
         user.setLearningLangs(learning);
         user.setCountry(country);
         user.setIntro(req.intro());
+        if (req.interests() != null) {
+            if (req.interests().size() > 10) throw new InvalidProfileException("at most 10 interests");
+            for (String i : req.interests()) {
+                if (i == null || i.isBlank() || i.contains(",") || i.length() > 25) {
+                    throw new InvalidProfileException("invalid interest");
+                }
+            }
+            user.setInterests(req.interests().stream().map(String::trim).collect(Collectors.joining(",")));
+        }
         return toResponse(user);
     }
 
@@ -69,6 +84,29 @@ public class ProfileService {
                 ? List.of() : Arrays.asList(u.getLearningLangs().split(","));
         return new ProfileResponse(u.getId(), u.getUsername(), u.getDisplayName(), u.getNativeLang(),
                 learning, u.getCountry(), u.getIntro(), avatars.avatarFor(u),
-                u.getDetectedCountry(), u.getDetectedRegion());
+                u.getDetectedCountry(), u.getDetectedRegion(), split(u.getInterests()),
+                follows.countByFollowedId(u.getId()), follows.countByFollowerId(u.getId()));
+    }
+
+    private static List<String> split(String s) {
+        return s == null || s.isBlank() ? List.of() : Arrays.asList(s.split(","));
+    }
+
+    @Transactional(readOnly = true)
+    public OtherProfileResponse view(Long me, Long id) {
+        User u = users.findById(id).orElseThrow(() -> new UserNotFoundException(id));
+        if (blocks.existsByBlockerIdAndBlockedId(id, me)) throw new BlockedException();
+        return new OtherProfileResponse(u.getId(), u.getUsername(), u.getDisplayName(), avatars.avatarFor(u),
+                u.getCountry(), u.getNativeLang(), split(u.getLearningLangs()), split(u.getInterests()),
+                u.getIntro(), follows.countByFollowedId(id), follows.countByFollowerId(id),
+                follows.existsByFollowerIdAndFollowedId(me, id), blocks.existsByBlockerIdAndBlockedId(me, id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserSummary> blocked(Long me) {
+        return blocks.findByBlockerIdOrderByCreatedAtDesc(me).stream()
+                .flatMap(b -> users.findById(b.getBlockedId()).stream())
+                .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getDisplayName()))
+                .toList();
     }
 }
