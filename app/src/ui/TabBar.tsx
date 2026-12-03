@@ -7,6 +7,7 @@ export interface TabItem {
   key: string;
   label: string;
   icon: IconName;
+  activeIcon?: IconName;
   dot?: boolean;
 }
 
@@ -42,7 +43,7 @@ export function TabBar({ tabs, activeKey, onChange }: Props) {
             style={[styles.tab, active && { backgroundColor: colors.fill }, { borderRadius: radius.tabBar - 6 }]}
           >
             <View>
-              <Icon name={tab.icon} size={22} color={tint} />
+              <Icon name={active && tab.activeIcon ? tab.activeIcon : tab.icon} size={22} color={tint} />
               {tab.dot ? <View testID={`tab-dot-${tab.key}`} style={[styles.dot, { backgroundColor: colors.danger, borderColor: colors.surface }]} /> : null}
             </View>
             <Text style={{ color: tint, fontSize: 10, fontWeight: active ? '600' : '500', marginTop: 2 }}>{tab.label}</Text>

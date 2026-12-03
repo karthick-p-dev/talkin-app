@@ -5,7 +5,13 @@
     "version": "0.1.0",
     "plugins": [
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Talkin needs your photos so you can add pictures to a moment."
+        }
+      ]
     ]
   }
 }
