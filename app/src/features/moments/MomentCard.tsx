@@ -19,11 +19,12 @@ interface Props {
   onLike: (m: Moment) => void;
   onMenu: (m: Moment) => void;
   onOpenPhoto: (m: Moment, index: number) => void;
+  onOpen?: (m: Moment) => void;
 }
 
 const LONG = 240;
 
-export function MomentCard({ api, moment: m, online, myLang, onOpenProfile, onLike, onMenu, onOpenPhoto }: Props) {
+export function MomentCard({ api, moment: m, online, myLang, onOpenProfile, onLike, onMenu, onOpenPhoto, onOpen }: Props) {
   const { colors, spacing } = useTheme();
   const [expanded, setExpanded] = useState(false);
   const [tr, setTr] = useState<{ state: 'idle' | 'busy' | 'done' | 'error'; text?: string; shown?: boolean }>({ state: 'idle' });
@@ -69,14 +70,14 @@ export function MomentCard({ api, moment: m, online, myLang, onOpenProfile, onLi
         </Pressable>
       </View>
       {m.text ? (
-        <View>
+        <Pressable accessibilityLabel="Open moment" disabled={!onOpen} onPress={() => onOpen?.(m)}>
           <Text testID="moment-text" numberOfLines={expanded ? undefined : 6} style={{ color: colors.text, fontSize: 14, lineHeight: 20, marginTop: 8 }}>{body}</Text>
           {long && !expanded ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Show more" onPress={() => setExpanded(true)}>
               <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '600', marginTop: 2 }}>more</Text>
             </Pressable>
           ) : null}
-        </View>
+        </Pressable>
       ) : null}
       <PhotoGrid api={api} photos={m.photos} onOpen={(i) => onOpenPhoto(m, i)} />
       <View style={styles.acts}>
@@ -84,10 +85,10 @@ export function MomentCard({ api, moment: m, online, myLang, onOpenProfile, onLi
           <Icon name={m.likedByMe ? 'heart' : 'heart-outline'} size={20} color={m.likedByMe ? colors.danger : colors.textMuted} />
           <Text testID="like-count" style={{ color: m.likedByMe ? colors.danger : colors.textMuted, fontSize: 13 }}>{m.likeCount}</Text>
         </Pressable>
-        <View style={styles.act}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Comments" disabled={!onOpen} onPress={() => onOpen?.(m)} style={styles.act}>
           <Icon name="chatbubble-outline" size={18} color={colors.textMuted} />
           <Text testID="comment-count" style={{ color: colors.textMuted, fontSize: 13 }}>{m.commentCount}</Text>
-        </View>
+        </Pressable>
         {m.text ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Translate" onPress={translate} style={[styles.act, { marginLeft: 'auto' }]}>
             <Icon name="language-outline" size={18} color={colors.textMuted} />

@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Moment, REPORT_REASONS } from '../../api/moments';
 import { useTheme } from '../../theme';
 import { Icon, IconName } from '../../ui';
+import { ConfirmDelete } from './Sheets';
 
 interface Props {
   moment: Moment;
@@ -16,13 +17,14 @@ const LABEL: Record<string, string> = { spam: 'Spam', rude: 'Rude or abusive', s
 
 export function MomentMenu({ moment, onClose, onReport, onDelete, onToggleComments }: Props) {
   const { colors } = useTheme();
-  const [step, setStep] = useState<'menu' | 'reasons'>('menu');
+  const [step, setStep] = useState<'menu' | 'reasons' | 'confirm'>('menu');
   const row = (icon: IconName, label: string, onPress: () => void, danger?: boolean) => (
     <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.row, { borderColor: colors.glassBorder }]}>
       <Text style={{ color: danger ? colors.danger : colors.text, fontSize: 15 }}>{label}</Text>
       <Icon name={icon} size={18} color={danger ? colors.danger : colors.text} />
     </Pressable>
   );
+  if (step === 'confirm') return <ConfirmDelete what="moment" onConfirm={onDelete} onCancel={onClose} />;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Pressable testID="moment-menu-dim" accessibilityLabel="Close menu" style={styles.dim} onPress={onClose}>
@@ -36,7 +38,7 @@ export function MomentMenu({ moment, onClose, onReport, onDelete, onToggleCommen
             ) : moment.mine ? (
               <>
                 {row('chatbubble-outline', moment.commentsOff ? 'Turn on comments' : 'Turn off comments', onToggleComments)}
-                {row('trash-outline', 'Delete', onDelete, true)}
+                {row('trash-outline', 'Delete', () => setStep('confirm'), true)}
               </>
             ) : (
               row('flag-outline', 'Report', () => setStep('reasons'), true)

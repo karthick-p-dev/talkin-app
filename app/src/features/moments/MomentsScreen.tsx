@@ -8,6 +8,7 @@ import { Icon } from '../../ui';
 import { getMyProfile } from '../profile/profileApi';
 import { MomentCard } from './MomentCard';
 import { MomentMenu } from './MomentMenu';
+import { MomentScreen } from './MomentScreen';
 import { NewMomentScreen } from './NewMomentScreen';
 import { PhotoViewer } from './PhotoViewer';
 
@@ -33,6 +34,7 @@ export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
   const [seed, setSeed] = useState(newSeed);
   const [composing, setComposing] = useState(false);
   const [menu, setMenu] = useState<Moment | null>(null);
+  const [detail, setDetail] = useState<Moment | null>(null);
   const [viewer, setViewer] = useState<{ m: Moment; index: number } | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [myLang, setMyLang] = useState<string | null>(null);
@@ -46,8 +48,8 @@ export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
   }, [api]);
 
   useEffect(() => {
-    onFullScreen?.(composing);
-  }, [composing, onFullScreen]);
+    onFullScreen?.(composing || detail != null);
+  }, [composing, detail, onFullScreen]);
   useEffect(() => () => onFullScreen?.(false), [onFullScreen]);
 
   const fetchPage = useCallback(
@@ -94,19 +96,25 @@ export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
 
   const patch = (id: number, f: (m: Moment) => Moment) => setItems((cur) => (cur ? cur.map((m) => (m.id === id ? f(m) : m)) : cur));
 
+  const patchAll = (id: number, f: (m: Moment) => Moment) => {
+    patch(id, f);
+    setDetail((d) => (d && d.id === id ? f(d) : d));
+  };
+
   async function like(m: Moment) {
     const want = !m.likedByMe;
-    patch(m.id, (x) => ({ ...x, likedByMe: want, likeCount: Math.max(0, x.likeCount + (want ? 1 : -1)) }));
+    patchAll(m.id, (x) => ({ ...x, likedByMe: want, likeCount: Math.max(0, x.likeCount + (want ? 1 : -1)) }));
     try {
       const s = await likeMoment(api, m.id, want);
-      if (s && typeof s.likeCount === 'number') patch(m.id, (x) => ({ ...x, likedByMe: s.likedByMe, likeCount: s.likeCount }));
+      if (s && typeof s.likeCount === 'number') patchAll(m.id, (x) => ({ ...x, likedByMe: s.likedByMe, likeCount: s.likeCount }));
     } catch {
-      patch(m.id, (x) => ({ ...x, likedByMe: m.likedByMe, likeCount: m.likeCount }));
+      patchAll(m.id, (x) => ({ ...x, likedByMe: m.likedByMe, likeCount: m.likeCount }));
     }
   }
 
   async function remove(m: Moment) {
     setMenu(null);
+    setDetail(null);
     try {
       await deleteMoment(api, m.id);
       setItems((cur) => (cur ? cur.filter((x) => x.id !== m.id) : cur));
@@ -119,12 +127,14 @@ export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
     try {
       await setCommentsOff(api, m.id, !m.commentsOff);
       patch(m.id, (x) => ({ ...x, commentsOff: !m.commentsOff }));
+      setDetail((d) => (d && d.id === m.id ? { ...d, commentsOff: !m.commentsOff } : d));
     } catch {
       setNote('Could not change comments. Try again.');
     }
   }
   async function report(m: Moment, reason: string) {
     setMenu(null);
+    setDetail(null);
     try {
       await reportMoment(api, m.id, reason);
       setItems((cur) => (cur ? cur.filter((x) => x.id !== m.id) : cur));
@@ -133,6 +143,11 @@ export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
       setNote('Could not send the report. Try again.');
     }
   }
+
+  const dropAuthor = (uid: number) => {
+    setItems((cur) => (cur ? cur.filter((x) => x.author.id !== uid) : cur));
+    setDetail((d) => (d && d.author.id === uid ? null : d));
+  };
 
   const isOnline = usePresence(api, (items ?? []).map((m) => m.author.id));
 
@@ -172,6 +187,33 @@ export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
     </View>
   );
 
+  const photoViewer = viewer ? <PhotoViewer api={api} photos={viewer.m.photos} start={viewer.index} onClose={() => setViewer(null)} /> : null;
+  const menuView = menu ? (
+    <MomentMenu moment={menu} onClose={() => setMenu(null)} onReport={(r) => report(menu, r)} onDelete={() => remove(menu)} onToggleComments={() => toggleComments(menu)} />
+  ) : null;
+
+  if (detail) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.surface }}>
+        <MomentScreen
+          key={detail.id}
+          api={api}
+          moment={detail}
+          myLang={myLang}
+          onBack={() => setDetail(null)}
+          onMenu={setMenu}
+          onLike={like}
+          onOpenProfile={(id) => onOpenProfile?.(id)}
+          onOpenPhoto={(m, index) => setViewer({ m, index })}
+          onCount={(d) => patchAll(detail.id, (x) => ({ ...x, commentCount: Math.max(0, x.commentCount + d) }))}
+          onBlocked={dropAuthor}
+        />
+        {menuView}
+        {photoViewer}
+      </View>
+    );
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <FlatList
@@ -190,6 +232,7 @@ export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
             onLike={like}
             onMenu={setMenu}
             onOpenPhoto={(m, index) => setViewer({ m, index })}
+            onOpen={setDetail}
           />
         )}
         onEndReached={loadMore}
@@ -199,10 +242,8 @@ export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
       <Pressable accessibilityRole="button" accessibilityLabel="New moment" onPress={() => setComposing(true)} style={[styles.fab, { backgroundColor: colors.accent }]}>
         <Icon name="add" size={28} color={colors.onAccent} />
       </Pressable>
-      {menu ? (
-        <MomentMenu moment={menu} onClose={() => setMenu(null)} onReport={(r) => report(menu, r)} onDelete={() => remove(menu)} onToggleComments={() => toggleComments(menu)} />
-      ) : null}
-      {viewer ? <PhotoViewer api={api} photos={viewer.m.photos} start={viewer.index} onClose={() => setViewer(null)} /> : null}
+      {menuView}
+      {photoViewer}
     </View>
   );
 }
