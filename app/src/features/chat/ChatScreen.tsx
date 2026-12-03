@@ -55,6 +55,13 @@ function withDateLines(msgs: ChatMessage[], pending: Pending[]): Row[] {
   return rows;
 }
 
+// Message time in the phone's own clock style, e.g. "14:05" or "2:05 PM".
+export const clockTime = (iso?: string | null) => {
+  if (!iso) return undefined;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? undefined : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+};
+
 export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenProfile }: Props) {
   const { colors, spacing, radius, blur, scheme } = useTheme();
   const [myId, setMyId] = useState<number | null>(null);
@@ -274,6 +281,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           mine
           quote={p.replyTo ? { name: p.replyTo.senderId === myId ? 'You' : p.replyTo.senderName, body: p.replyTo.body, deleted: p.replyTo.deleted } : null}
           tick={p.state === 'failed' ? 'failed' : 'sending'}
+          time={clockTime(p.sentAt)}
           onPress={p.state === 'failed' ? () => void store.retry(p.clientId) : undefined}
           onTickPress={() => void store.retry(p.clientId)}
         />
@@ -288,6 +296,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           text={m.body}
           deleted={m.deleted}
           edited={!!m.editedAt}
+          time={clockTime(m.sentAt)}
           mine={mine}
           translation={mine ? undefined : translations[m.id]}
           reactions={pillsOf(m)}

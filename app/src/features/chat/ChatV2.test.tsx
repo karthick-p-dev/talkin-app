@@ -293,3 +293,14 @@ test('copy puts the text on the clipboard', async () => {
   expect(Clipboard.setStringAsync).toHaveBeenCalledWith('copy me');
   expect(screen.queryByTestId('message-menu')).toBeNull();
 });
+
+test('every bubble shows its send time, mine and theirs', async () => {
+  const at = '2026-12-03T14:05:00Z';
+  await openChat([
+    { id: 1, body: 'mine', senderId: 1, sentAt: at, canEdit: false, canDelete: false, status: 'read' },
+    { id: 2, body: 'theirs', senderId: 2, sentAt: at },
+  ]);
+  await screen.findByText('theirs');
+  const want = new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  expect(screen.getAllByTestId('bubble-time').map((n) => n.props.children)).toEqual([want, want]);
+});

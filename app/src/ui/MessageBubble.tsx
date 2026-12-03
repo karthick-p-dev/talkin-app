@@ -11,6 +11,8 @@ interface Props {
   reactions?: { glyph: string; count: number; mine: boolean }[];
   quote?: { name: string; body: string | null; deleted: boolean } | null;
   edited?: boolean;
+  /** Short time shown in the corner, e.g. "14:05". */
+  time?: string;
   deleted?: boolean;
   tick?: Tick;
   highlighted?: boolean;
@@ -22,7 +24,7 @@ interface Props {
 
 export const DELETED_TEXT = 'This message was deleted';
 
-export function MessageBubble({ text, mine, translation, reactions, quote, edited, deleted, tick, highlighted, onPress, onLongPress, onQuotePress, onTickPress }: Props) {
+export function MessageBubble({ text, mine, translation, reactions, quote, edited, deleted, tick, time, highlighted, onPress, onLongPress, onQuotePress, onTickPress }: Props) {
   const { colors, radius, spacing, typography } = useTheme();
   const fg = mine ? colors.onAccent : colors.text;
   const sub = mine ? colors.onAccent : colors.textMuted;
@@ -68,9 +70,10 @@ export function MessageBubble({ text, mine, translation, reactions, quote, edite
           <Text style={{ color: sub, opacity: 0.8, fontSize: 12, marginLeft: 4, flexShrink: 1 }}>{translation}</Text>
         </View>
       ) : null}
-      {(edited && !deleted) || tick ? (
+      {(edited && !deleted) || tick || time ? (
         <View style={styles.meta}>
           {edited && !deleted ? <Text style={{ color: sub, opacity: 0.7, fontSize: 11 }}>edited</Text> : null}
+          {time ? <Text testID="bubble-time" style={{ color: sub, opacity: 0.7, fontSize: 11 }}>{time}</Text> : null}
           {tick ? <TickIcon tick={tick} onPress={onTickPress} /> : null}
         </View>
       ) : null}
