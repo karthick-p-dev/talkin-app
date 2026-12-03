@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 06:39 UTC
+Last updated: 2026-12-03 07:03 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -46,26 +46,26 @@ Health: ✅
 | 39 | ✅ done | Report reasons and flags (app) |  |
 | 40 | ✅ done | Setup, Basic information, gender and age badge (app) |  |
 | 41 | ✅ done | Chats list: unread badge, flags, read on open (app) |  |
-| 42 | 🔄 running | Chat polish: date lines, new messages arrive, reactions (app + small backend) | task-42-chat-polish-date-lines |
-| 43 | 🔍 review | Settings: Account, Languages, Notifications, Feedback (app) | task-43-settings-account-languages-notifications |
-| 44 | ⏳ todo | Translate button on About (app) |  |
+| 42 | 🔍 review | Chat polish: date lines, new messages arrive, reactions (app + small backend) | task-42-chat-polish-date-lines |
+| 43 | ✅ done | Settings: Account, Languages, Notifications, Feedback (app) |  |
+| 44 | 🔄 running | Translate button on About (app) | task-44-translate-button-on-about |
 | 46 | ✅ done | Likes, visitors, hide review (backend) |  |
 | 47 | ✅ done | Likes, visitors and review control (app) |  |
 | 48 | ✅ done | Edit-once fields, hibernate, delete, language settings (backend) |  |
 
 ## Last run
 
-Started task 42 (Chat polish: date lines, new messages arrive, reactions (app + small backend)) on `task-42-chat-polish-date-lines` in /home/bkarpand/talkin-worktrees/task-42.
+Started task 44 (Translate button on About (app)) on `task-44-translate-button-on-about` in /home/bkarpand/talkin-worktrees/task-44.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-42  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-43  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-41  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-40  tests: 0✅ 0❌
   2026-12-03  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-39  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-38  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-48  tests: 0✅ 0❌
 
 ## Health check
 
