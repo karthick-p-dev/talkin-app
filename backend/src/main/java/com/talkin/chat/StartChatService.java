@@ -34,7 +34,7 @@ public class StartChatService {
     public Started start(Long me, Long other) {
         if (other == null) throw new UserNotFoundException(null);
         if (me.equals(other)) throw new SelfChatException();
-        if (!users.existsById(other)) throw new UserNotFoundException(other);
+        if (!users.existsActiveById(other)) throw new UserNotFoundException(other);
         if (moderation.isBlocked(me, other) || moderation.isBlocked(other, me)) {
             throw new ChatService.BlockedException();
         }
