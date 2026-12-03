@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 07:03 UTC
+Last updated: 2026-12-03 07:04 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -55,17 +55,17 @@ Health: ✅
 
 ## Last run
 
-Started task 44 (Translate button on About (app)) on `task-44-translate-button-on-about` in /home/bkarpand/talkin-worktrees/task-44.
+Nothing to start: no todo tasks left.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-44  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-42  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-43  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-41  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-40  tests: 0✅ 0❌
   2026-12-03  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-39  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-38  tests: 0✅ 0❌
 
 ## Health check
 
