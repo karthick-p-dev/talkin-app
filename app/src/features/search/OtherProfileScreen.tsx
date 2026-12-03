@@ -22,7 +22,7 @@ type Mode = 'profile' | 'menu' | 'report' | 'confirmBlock';
 const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
 
 export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProfile }: Props) {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, scheme } = useTheme();
   const [p, setP] = useState<OtherProfile | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [mode, setMode] = useState<Mode>('profile');
@@ -94,7 +94,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
   return (
     <View style={[styles.screen, { backgroundColor: colors.surface }]} testID="other-profile">
       <ScrollView style={hidden ? styles.none : undefined} contentContainerStyle={{ paddingBottom: spacing.xl * 2 }}>
-        <View style={[styles.hero, { backgroundColor: colors.avatarFrom }]} testID="profile-hero">
+        <View style={[styles.hero, { backgroundColor: scheme === 'dark' ? '#2C2C2E' : '#E8E8ED' }]} testID="profile-hero">
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}>
             <Icon name="chevron-back" size={20} />
           </Pressable>
