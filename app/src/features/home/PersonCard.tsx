@@ -24,6 +24,7 @@ export function PersonCard({ person: p, online, onOpenProfile, onHi }: Props) {
     <View testID="person-card" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.glassBorder, marginHorizontal: spacing.md }]}>
       <Pressable accessible={false} onPress={onOpenProfile} style={[styles.cover, { backgroundColor: cover }]}>
         <View pointerEvents="none" style={styles.shade} />
+        <View pointerEvents="none" style={styles.shade2} />
         <Text style={styles.initials}>{initialsOf(p)}</Text>
       </Pressable>
       <View style={styles.info}>
@@ -66,10 +67,12 @@ export function PersonCard({ person: p, online, onOpenProfile, onHi }: Props) {
 const styles = StyleSheet.create({
   card: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginBottom: 12 },
   cover: { height: 132, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 66, backgroundColor: 'rgba(0,0,0,0.18)' },
+  // soft light circles instead of a hard two-tone band (no gradient library in the app)
+  shade: { position: 'absolute', right: -40, top: -60, width: 200, height: 200, borderRadius: 100, backgroundColor: 'rgba(255,255,255,0.14)' },
+  shade2: { position: 'absolute', left: -50, bottom: -70, width: 170, height: 170, borderRadius: 85, backgroundColor: 'rgba(0,0,0,0.10)' },
   initials: { color: 'rgba(255,255,255,0.92)', fontSize: 40, fontWeight: '800', letterSpacing: 0.8 },
   info: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 12, paddingTop: 10, gap: 10 },
-  left: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  left: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   avatar: { marginTop: -30, borderWidth: 3, borderRadius: 30 },
   mid: { flex: 1, minWidth: 0 },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
