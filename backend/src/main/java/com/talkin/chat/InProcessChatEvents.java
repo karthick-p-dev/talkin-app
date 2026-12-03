@@ -11,8 +11,14 @@ public class InProcessChatEvents implements ChatEvents {
 
     private final List<Consumer<ChatEvent>> subscribers = new CopyOnWriteArrayList<>();
 
+    private final List<Consumer<ChatEvent>> permanent = new CopyOnWriteArrayList<>();
+
     public void subscribe(Consumer<ChatEvent> subscriber) {
         subscribers.add(subscriber);
+    }
+
+    public void subscribePermanent(Consumer<ChatEvent> subscriber) {
+        permanent.add(subscriber);
     }
 
     public void clearSubscribers() {
@@ -21,7 +27,9 @@ public class InProcessChatEvents implements ChatEvents {
 
     @Override
     public void publish(ChatEvent event) {
-        for (Consumer<ChatEvent> s : subscribers) {
+        List<Consumer<ChatEvent>> all = new java.util.ArrayList<>(permanent);
+        all.addAll(subscribers);
+        for (Consumer<ChatEvent> s : all) {
             try {
                 s.accept(event);
             } catch (RuntimeException ignored) {

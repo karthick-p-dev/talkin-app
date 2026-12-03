@@ -1,5 +1,7 @@
 import { ApiClient } from '../../api/client';
 
+export type LastSeenVisibility = 'everyone' | 'following' | 'nobody';
+
 export interface Profile {
   id?: number;
   nativeLang?: string | null;
@@ -15,6 +17,8 @@ export interface Profile {
   appLanguage?: string | null;
   translateTo?: string | null;
   autoTranslate?: boolean;
+  showReadReceipts?: boolean;
+  lastSeenVisibility?: LastSeenVisibility;
   canChangeGender?: boolean;
   canChangeBirthYear?: boolean;
   canChangeCountry?: boolean;
@@ -34,6 +38,8 @@ export interface ProfileInput {
   appLanguage?: string;
   translateTo?: string;
   autoTranslate?: boolean;
+  showReadReceipts?: boolean;
+  lastSeenVisibility?: LastSeenVisibility;
 }
 
 export const getMyProfile = (api: ApiClient) => api.get<Profile>('/api/users/me');
