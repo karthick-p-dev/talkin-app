@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { ApiClient } from '../api/client';
 import { TokenStore } from '../api/tokenStore';
 import { listConversations } from '../api/chats';
+import { publishNewMessage, publishPresence } from '../realtime/presence';
 import { ChatSocket } from '../realtime/socket';
 import { ChatScreen } from '../features/chat/ChatScreen';
 import { ChatsScreen } from '../features/chats/ChatsScreen';
@@ -42,7 +43,7 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
   // Skipped in Jest, where no real server listens.
   useEffect(() => {
     if (typeof WebSocket === 'undefined' || process.env.JEST_WORKER_ID) return;
-    const presence = new ChatSocket(api, { onEvent: () => {}, onConnected: () => {}, onDisconnected: () => {} });
+    const presence = new ChatSocket(api, { onEvent: (e) => { if (e.type === 'message.new') publishNewMessage(); if (e.type === 'presence' && e.data?.userId != null) publishPresence(Number(e.data.userId), e.data.online === true); }, onConnected: () => {}, onDisconnected: () => {} });
     presence.start();
     return () => presence.stop();
   }, [api]);

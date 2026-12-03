@@ -12,6 +12,22 @@ export function listConversations(api: ApiClient) {
   return api.get<ConversationItem[]>('/api/conversations');
 }
 
+export interface ConversationPage {
+  items: ConversationItem[];
+  nextCursor: { updatedAt: string; id: number } | null;
+}
+
+export async function listConversationPage(api: ApiClient, cursor?: ConversationPage['nextCursor']): Promise<ConversationPage> {
+  const q = cursor ? `&before=${encodeURIComponent(cursor.updatedAt)}&beforeId=${cursor.id}` : '';
+  const r = await api.get<ConversationPage | ConversationItem[]>(`/api/conversations?paged=true${q}`);
+  return Array.isArray(r) ? { items: r, nextCursor: null } : { items: r?.items ?? [], nextCursor: r?.nextCursor ?? null };
+}
+
+export const listHiddenConversations = (api: ApiClient) =>
+  api.get<ConversationItem[]>('/api/conversations?hidden=true').then((l) => (Array.isArray(l) ? l : []));
+export const hideConversation = (api: ApiClient, id: number) => api.post<unknown>(`/api/conversations/${id}/hide`);
+export const unhideConversation = (api: ApiClient, id: number) => api.post<unknown>(`/api/conversations/${id}/unhide`);
+
 export interface ReplyView {
   id: number;
   senderId: number;

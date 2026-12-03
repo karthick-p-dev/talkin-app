@@ -18,7 +18,7 @@ async function openChat(sendStatus = 201, list: typeof msgs = msgs) {
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
   const fetchFn = jest.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith('/api/users/me')) return json({ id: 1, username: 'me', nativeLang: 'en' });
-    if (url.endsWith('/api/conversations')) return json(convs);
+    if (url.endsWith('/api/conversations?paged=true')) return json(convs);
     if (url.endsWith('/messages') && init?.method === 'POST') {
       return json({ id: 99, body: JSON.parse(init.body as string).body, senderId: 1, sentAt: '2020-01-01T11:00:00Z' }, sendStatus);
     }
