@@ -70,7 +70,7 @@ export function FilterPage({ value, onChange, onBack, onApply, onReset, onPickLa
           <Cell label="Country" value={country ? country.english : 'Any'} chevron onPress={onPickCountry} />
           <View style={[styles.toggle, { padding: spacing.lg }]}>
             <Text style={{ color: colors.text, fontSize: 17 }}>Recent active only</Text>
-            <Switch accessibilityLabel="Recent active only" value={value.recent} onValueChange={(v) => onChange({ ...value, recent: v })} trackColor={{ true: colors.onlineDot }} />
+            <Switch accessibilityLabel="Recent active only" value={value.recent} onValueChange={(v) => onChange({ ...value, recent: v })} trackColor={{ false: colors.fill, true: colors.onlineDot }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} />
           </View>
         </Group>
         <Pressable accessibilityRole="button" accessibilityLabel="Show people" onPress={onApply} style={[styles.show, { backgroundColor: colors.accent }]}>
