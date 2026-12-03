@@ -11,7 +11,7 @@ import java.util.Map;
 @RequestMapping("/api/messages/{messageId}/translation")
 public class TranslationController {
 
-    public record TranslationResponse(String translated, boolean isTranslated) {}
+    public record TranslationResponse(String translated, boolean isTranslated, String reason) {}
 
     private final TranslationService service;
 
@@ -24,7 +24,7 @@ public class TranslationController {
                                    @PathVariable Long messageId,
                                    @RequestParam(required = false) String lang) {
         var r = service.translate(userId, messageId, lang);
-        return new TranslationResponse(r.text(), r.translated());
+        return new TranslationResponse(r.text(), r.translated(), r.reason());
     }
 
     @ExceptionHandler(ChatService.NotParticipantException.class)

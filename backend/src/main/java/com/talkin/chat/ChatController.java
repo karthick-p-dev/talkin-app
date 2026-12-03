@@ -1,6 +1,8 @@
 package com.talkin.chat;
 
 import com.talkin.auth.JwtAuthFilter;
+import com.talkin.users.UserNotFoundException;
+import com.talkin.users.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,16 +16,21 @@ import java.util.Map;
 public class ChatController {
 
     public record SendRequest(String body) {}
-    public record MessageResponse(Long id, String body, Long senderId, Instant sentAt) {
-        static MessageResponse of(Message m) {
-            return new MessageResponse(m.getId(), m.getBody(), m.getSenderId(), m.getSentAt());
-        }
-    }
+    public record MessageResponse(Long id, String body, Long senderId, Instant sentAt, String senderName) {}
 
     private final ChatService service;
+    private final UserRepository users;
 
-    public ChatController(ChatService service) {
+    public ChatController(ChatService service, UserRepository users) {
         this.service = service;
+        this.users = users;
+    }
+
+    private MessageResponse of(Message m) {
+        String name = users.findById(m.getSenderId())
+                .map(u -> u.getDisplayName() == null || u.getDisplayName().isBlank() ? u.getUsername() : u.getDisplayName())
+                .orElse("Deleted user");
+        return new MessageResponse(m.getId(), m.getBody(), m.getSenderId(), m.getSentAt(), name);
     }
 
     @PostMapping
@@ -31,19 +38,25 @@ public class ChatController {
                                                 @PathVariable Long conversationId,
                                                 @RequestBody SendRequest request) {
         Message m = service.send(userId, conversationId, request.body());
-        return ResponseEntity.status(HttpStatus.CREATED).body(MessageResponse.of(m));
+        return ResponseEntity.status(HttpStatus.CREATED).body(of(m));
     }
 
     @GetMapping
     public List<MessageResponse> list(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
                                       @PathVariable Long conversationId) {
-        return service.list(userId, conversationId).stream().map(MessageResponse::of).toList();
+        return service.list(userId, conversationId).stream().map(this::of).toList();
     }
 
     @ExceptionHandler(ChatService.NotParticipantException.class)
     public ResponseEntity<Map<String, String>> handleForbidden(ChatService.NotParticipantException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(Map.of("error", ex.getMessage(), "code", "NOT_PARTICIPANT"));
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleGone(UserNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", ex.getMessage(), "code", "USER_NOT_FOUND"));
     }
 
     @ExceptionHandler(ChatService.BlockedException.class)

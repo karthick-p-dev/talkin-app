@@ -43,6 +43,6 @@ public class ModerationService {
 
     private void validate(Long actorId, Long targetId) {
         if (actorId.equals(targetId)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cannot target yourself");
-        if (!users.existsById(targetId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "user not found");
+        if (!users.existsActiveById(targetId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "user not found");
     }
 }

@@ -59,6 +59,30 @@ public class User {
     @Column(name = "is_vip", nullable = false)
     private boolean vip = false;
 
+    @Column(name = "gender_changed_at")
+    private java.time.Instant genderChangedAt;
+
+    @Column(name = "birth_year_changed_at")
+    private java.time.Instant birthYearChangedAt;
+
+    @Column(name = "country_changed_at")
+    private java.time.Instant countryChangedAt;
+
+    @Column(name = "hibernated_at")
+    private java.time.Instant hibernatedAt;
+
+    @Column(name = "delete_requested_at")
+    private java.time.Instant deleteRequestedAt;
+
+    @Column(name = "app_language", length = 10)
+    private String appLanguage;
+
+    @Column(name = "translate_to", length = 10)
+    private String translateTo;
+
+    @Column(name = "auto_translate", nullable = false)
+    private boolean autoTranslate = true;
+
     protected User() {}
 
     public User(String username, String email) {
@@ -95,4 +119,23 @@ public class User {
     public void setDetectedRegion(String v)  { this.detectedRegion  = v; }
     public void setLocationUpdatedAt(java.time.Instant v) { this.locationUpdatedAt = v; }
     public void setAvatarUrl(String v)    { this.avatarUrl    = v; }
+
+    public java.time.Instant getGenderChangedAt()    { return genderChangedAt; }
+    public java.time.Instant getBirthYearChangedAt() { return birthYearChangedAt; }
+    public java.time.Instant getCountryChangedAt()   { return countryChangedAt; }
+    public java.time.Instant getHibernatedAt()       { return hibernatedAt; }
+    public java.time.Instant getDeleteRequestedAt()  { return deleteRequestedAt; }
+    public String  getAppLanguage()  { return appLanguage; }
+    public String  getTranslateTo()  { return translateTo; }
+    public boolean isAutoTranslate() { return autoTranslate; }
+    public boolean isInactive()      { return hibernatedAt != null || deleteRequestedAt != null; }
+
+    public void setGenderChangedAt(java.time.Instant v)    { this.genderChangedAt = v; }
+    public void setBirthYearChangedAt(java.time.Instant v) { this.birthYearChangedAt = v; }
+    public void setCountryChangedAt(java.time.Instant v)   { this.countryChangedAt = v; }
+    public void setHibernatedAt(java.time.Instant v)       { this.hibernatedAt = v; }
+    public void setDeleteRequestedAt(java.time.Instant v)  { this.deleteRequestedAt = v; }
+    public void setAppLanguage(String v)  { this.appLanguage = v; }
+    public void setTranslateTo(String v)  { this.translateTo = v; }
+    public void setAutoTranslate(boolean v) { this.autoTranslate = v; }
 }

@@ -54,8 +54,8 @@ public class ConversationListService {
                 .map(ConversationParticipant::getUserId)
                 .filter(id -> !id.equals(userId))
                 .findFirst()
-                .flatMap(users::findById)
-                .map(this::toOther)
+                .map(id -> users.findById(id).map(this::toOther)
+                        .orElseGet(() -> new OtherUser(id, "deleted", "Deleted user", null, null)))
                 .orElse(null);
         Instant updated = last.map(Message::getSentAt)
                 .orElseGet(() -> conversations.findById(conversationId).orElseThrow().getCreatedAt());
