@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 09:08 UTC
+Last updated: 2026-12-03 09:30 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -53,22 +53,22 @@ Health: ✅
 | 47 | ✅ done | Likes, visitors and review control (app) |  |
 | 48 | ✅ done | Edit-once fields, hibernate, delete, language settings (backend) |  |
 | 49 | ✅ done | Chat v2 backend: reply, edit, delete, ticks, typing, presence (REST and rules) |  |
-| 50 | 🔄 running | Chat v2 backend: WebSocket (STOMP) push | task-50-chat-v2-backend-websocket |
-| 51 | 🔄 running | Chat v2 app: reply, edit, delete, ticks, typing, presence | task-51-chat-v2-app-reply |
+| 50 | 🔍 review | Chat v2 backend: WebSocket (STOMP) push | task-50-chat-v2-backend-websocket |
+| 51 | 🔍 review | Chat v2 app: reply, edit, delete, ticks, typing, presence | task-51-chat-v2-app-reply |
 
 ## Last run
 
-Started task 51 (Chat v2 app: reply, edit, delete, ticks, typing, presence) on `task-51-chat-v2-app-reply` in /home/bkarpand/talkin-worktrees/task-51.
+Nothing to start: no todo tasks left.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-51  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-50  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-49  tests: 0✅ 0❌
   2026-12-03  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-03  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-44  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-42  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-43  tests: 0✅ 0❌
 
 ## Health check
 
