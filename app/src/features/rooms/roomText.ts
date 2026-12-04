@@ -15,6 +15,7 @@ export function minutesText(iso: string, now = Date.now()) {
 
 export function roomSubtitle(room: RoomDetail, watching: boolean) {
   const seats = `${room.seatCount}/${SEATS}`;
+  if (watching && room.voice) return `${langLabel(room.language)} · ${seats} · you are waiting`;
   if (watching) return `${langLabel(room.language)} · ${seats}${room.seatCount >= SEATS ? ' full' : ''} · you are watching`;
   return `${langLabel(room.language)} · ${seats} · ${minutesText(room.createdAt)}`;
 }

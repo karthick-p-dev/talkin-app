@@ -23,11 +23,13 @@ export class MicError extends Error {
 export interface MicHandle {
   setMuted(muted: boolean): void;
   stop(): void;
+  onLevel?(cb: (level: number) => void): () => void;
 }
 
 export interface PeerHandlers {
   onIce(candidate: unknown): void;
   onState(state: LinkState): void;
+  onLevel?(level: number): void;
 }
 
 export interface PeerHandle {
@@ -54,6 +56,8 @@ export interface WebRtcApi {
   mediaDevices: { getUserMedia(c: unknown): Promise<any> };
   attachRemote?(stream: any): () => void;
   setSpeaker?(on: boolean): void;
+  // Audio level 0..1 about every 200 ms: web reads the stream, phones read the peer connection stats.
+  watchLevel?(src: { stream?: any; pc?: any }, cb: (level: number) => void): () => void;
 }
 
 const mapState = (s: string): LinkState =>
@@ -73,6 +77,7 @@ export function createRtc(api: WebRtcApi, speaker: boolean): Rtc {
       return {
         setMuted: (m) => stream.getAudioTracks().forEach((t: any) => (t.enabled = !m)),
         stop: () => stream.getTracks().forEach((t: any) => t.stop()),
+        onLevel: (cb: (level: number) => void) => api.watchLevel?.({ stream }, cb) ?? (() => {}),
         stream,
       } as MicHandle;
     },
@@ -81,8 +86,10 @@ export function createRtc(api: WebRtcApi, speaker: boolean): Rtc {
       const stream = (mic as unknown as { stream: any }).stream;
       stream.getTracks().forEach((t: any) => pc.addTrack(t, stream));
       let detach: (() => void) | undefined;
+      let stopLevel: (() => void) | undefined;
       pc.ontrack = (e: any) => {
         const remote = e.streams?.[0];
+        if (remote && h.onLevel && api.watchLevel && !stopLevel) stopLevel = api.watchLevel({ stream: remote, pc }, h.onLevel);
         if (remote && api.attachRemote) {
           detach?.();
           detach = api.attachRemote(remote);
@@ -113,6 +120,7 @@ export function createRtc(api: WebRtcApi, speaker: boolean): Rtc {
         },
         close() {
           detach?.();
+          stopLevel?.();
           try {
             pc.close();
           } catch {
@@ -131,6 +139,45 @@ function webApi(): WebRtcApi | null {
   return {
     RTCPeerConnection: g.RTCPeerConnection,
     mediaDevices: g.navigator.mediaDevices,
+    watchLevel({ stream }, cb) {
+      const Ctx = g.AudioContext ?? g.webkitAudioContext;
+      if (!Ctx || !stream) return () => {};
+      let ctx: any;
+      let analyser: any;
+      let buf: Uint8Array | null = null;
+      let stopped = false;
+      let peak = 0;
+      let ticks = 0;
+      // Built on the first tick, not at once: a context made before audio flows can read silence for good.
+      const timer = setInterval(() => {
+        if (stopped) return;
+        if (!ctx) {
+          try {
+            ctx = new Ctx();
+            ctx.resume?.();
+            analyser = ctx.createAnalyser();
+            analyser.fftSize = 512;
+            ctx.createMediaStreamSource(stream).connect(analyser);
+            buf = new Uint8Array(analyser.fftSize);
+          } catch {
+            stopped = true;
+          }
+          return;
+        }
+        if (ctx.state === 'suspended') ctx.resume?.();
+        analyser.getByteTimeDomainData(buf);
+        for (let i = 0; i < buf!.length; i++) peak = Math.max(peak, Math.abs(buf![i] - 128));
+        if (++ticks < 4) return;
+        cb(peak / 128);
+        peak = 0;
+        ticks = 0;
+      }, 50);
+      return () => {
+        stopped = true;
+        clearInterval(timer);
+        ctx?.close?.().catch?.(() => {});
+      };
+    },
     attachRemote(stream) {
       const el = g.document.createElement('audio');
       el.autoplay = true;

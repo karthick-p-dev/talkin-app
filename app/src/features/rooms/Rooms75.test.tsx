@@ -183,7 +183,8 @@ test('tap-a-person sheet: host gets co-host, remove, report; a member gets profi
   expect(screen.getByLabelText('Report')).toBeTruthy();
   expect(screen.queryByLabelText('Block')).toBeNull();
   expect(screen.queryByLabelText('Make listener')).toBeNull();
-  expect(screen.queryByLabelText('Mute Maria')).toBeNull();
+  expect(screen.getByLabelText('Mute Maria')).toBeTruthy();
+  expect(screen.queryByLabelText(/Mute and lock/)).toBeNull();
   await fireEvent.press(screen.getByLabelText('Remove from room'));
   await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/members/2/remove'));
 });
@@ -258,12 +259,12 @@ test('Start a room: topic, language, who can join, then the room opens with me a
   await openRooms(w);
   await fireEvent.press(await screen.findByLabelText('Start a room'));
   expect(await screen.findByTestId('new-room')).toBeTruthy();
-  expect(screen.queryByText('Voice + chat')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Chat only'));
   expect(screen.getByLabelText('Start room').props.accessibilityState.disabled).toBe(true);
   await fireEvent.changeText(screen.getByLabelText('Topic'), 'Coffee chat');
   await fireEvent.press(screen.getByLabelText('People I follow'));
   await fireEvent.press(screen.getByLabelText('Start room'));
-  await waitFor(() => expect(w.bodies['POST /api/rooms']).toEqual({ topic: 'Coffee chat', language: 'es', joinPolicy: 'FOLLOWING' }));
+  await waitFor(() => expect(w.bodies['POST /api/rooms']).toEqual({ topic: 'Coffee chat', language: 'es', joinPolicy: 'FOLLOWING', voice: false }));
   expect(await screen.findByTestId('room-screen')).toBeTruthy();
   expect(screen.getByLabelText('End room')).toBeTruthy();
 });

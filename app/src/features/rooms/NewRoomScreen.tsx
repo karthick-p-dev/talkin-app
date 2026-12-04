@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { ApiClient } from '../../api/client';
-import { createRoom, errorText, JoinPolicy, SEATS, TOPIC_MAX, WATCHERS } from '../../api/rooms';
+import { createRoom, errorText, setAutoAccept, JoinPolicy, SEATS, TOPIC_MAX, WATCHERS } from '../../api/rooms';
 import { LANGUAGES, languageByCode } from '../../data/languages';
 import { useTheme } from '../../theme';
+import { Icon } from '../../ui';
 import { getMyProfile } from '../profile/profileApi';
 import { PickerSheet } from '../profile/PickerSheet';
 
 const WHO: [JoinPolicy, string][] = [
-  ['EVERYONE', 'Everyone'],
+  ['EVERYONE', 'Everyone · chat only'],
   ['FOLLOWING', 'People I follow'],
   ['INVITE', 'Invite only'],
 ];
@@ -21,7 +22,9 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
   const [topic, setTopic] = useState('');
   const [lang, setLang] = useState('en');
   const [mine, setMine] = useState<string[]>(['en', 'es']);
-  const [policy, setPolicy] = useState<JoinPolicy>('EVERYONE');
+  const [policy, setPolicy] = useState<JoinPolicy>('FOLLOWING');
+  const [voice, setVoice] = useState(true);
+  const [auto, setAuto] = useState(false);
   const [picker, setPicker] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +56,8 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
     setBusy(true);
     setError(null);
     try {
-      const room = await createRoom(api, topic.trim(), lang, policy);
+      const room = await createRoom(api, topic.trim(), lang, policy, voice);
+      if (voice && auto) await setAutoAccept(api, room.id, true).catch(() => {});
       onCreated(room.id, room.topic);
     } catch (e) {
       setError(errorText(e, 'Could not start the room. Try again.'));
@@ -104,14 +108,34 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
           ))}
           <Choice label="+ More" on={false} onPress={() => setPicker(true)} />
         </View>
+        <Label text="ROOM TYPE" />
+        <View style={styles.chips}>
+          <Choice label="Voice + chat" on={voice} onPress={() => { setVoice(true); if (policy === 'EVERYONE') setPolicy('FOLLOWING'); }} />
+          <Choice label="Chat only" on={!voice} onPress={() => setVoice(false)} />
+        </View>
         <Label text="WHO CAN JOIN" />
         <View style={styles.chips}>
           {WHO.map(([k, label]) => (
-            <Choice key={k} label={label} on={policy === k} onPress={() => setPolicy(k)} />
+            <Choice key={k} label={label} on={policy === k} disabled={voice && k === 'EVERYONE'} onPress={() => setPolicy(k)} />
           ))}
         </View>
         <Line left="Max people" right={String(SEATS)} />
+        {voice ? <Line left="People who can talk" right={`up to ${SEATS}`} /> : null}
+        {voice ? (
+          <View style={[styles.line, { borderBottomColor: colors.glassBorder, alignItems: 'center' }]}>
+            <Text style={{ color: colors.text, fontSize: 14 }}>Let people in without asking</Text>
+            <Switch accessibilityLabel="Let people in without asking" value={auto} onValueChange={setAuto} trackColor={{ true: colors.onlineDot }} />
+          </View>
+        ) : null}
         <Line left="Waiting list" right={String(WATCHERS)} />
+        {voice ? (
+          <View testID="network-note" style={[styles.note, { backgroundColor: colors.fill }]}>
+            <Icon name="lock-closed-outline" size={14} color={colors.textMuted} />
+            <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17, flex: 1 }}>
+              Voice rooms show your network address to the others in the room. Use "People I follow" or "Invite only" for voice.
+            </Text>
+          </View>
+        ) : null}
         {error ? <Text accessibilityRole="alert" style={{ color: colors.danger, marginTop: spacing.md, fontSize: 13 }}>{error}</Text> : null}
       </ScrollView>
       <Pressable
@@ -133,15 +157,16 @@ function Label({ text }: { text: string }) {
   return <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.5, marginTop: 14, marginBottom: 6 }}>{text}</Text>;
 }
 
-function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+function Choice({ label, on, onPress, disabled }: { label: string; on: boolean; onPress: () => void; disabled?: boolean }) {
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected: on }}
+      accessibilityState={{ selected: on, disabled: !!disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={[styles.chip, { backgroundColor: on ? colors.accent : colors.fill }]}
+      style={[styles.chip, { backgroundColor: on ? colors.accent : colors.fill, opacity: disabled ? 0.4 : 1 }]}
     >
       <Text style={{ color: on ? colors.onAccent : colors.text, fontSize: 12, fontWeight: '600' }}>{label}</Text>
     </Pressable>
@@ -166,5 +191,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999 },
   line: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, marginTop: 4 },
+  note: { flexDirection: 'row', gap: 8, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginTop: 14, alignItems: 'flex-start' },
   cta: { height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });

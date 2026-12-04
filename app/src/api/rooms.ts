@@ -24,6 +24,14 @@ export interface RoomMember {
   role: RoomRole;
   handRaised: boolean;
   joinedAt: string;
+  muted?: boolean;
+  muteLocked?: boolean;
+}
+
+export interface IceServerInfo {
+  urls: string[];
+  username?: string;
+  credential?: string;
 }
 
 export interface RoomDetail {
@@ -33,8 +41,11 @@ export interface RoomDetail {
   joinPolicy: JoinPolicy;
   state: 'LIVE' | 'ENDED';
   autoAccept: boolean;
+  voice?: boolean;
   host: Face;
   members: RoomMember[];
+  seated?: { userId: number; joinedAt: string }[];
+  iceServers?: IceServerInfo[];
   myRole: RoomRole | null;
   seatCount: number;
   watcherCount: number;
@@ -49,6 +60,7 @@ export interface RoomItem {
   seatCount: number;
   watcherCount: number;
   joinPolicy: JoinPolicy;
+  voice?: boolean;
   firstFaces: Face[];
 }
 
@@ -75,15 +87,18 @@ export interface RoomMessagePage {
 
 export const listRooms = (api: ApiClient, page = 0) => api.get<RoomPage>(`/api/rooms?paged=true&page=${page}`);
 export const getRoom = (api: ApiClient, id: number) => api.get<RoomDetail>(`/api/rooms/${id}`);
-export const createRoom = (api: ApiClient, topic: string, language: string, joinPolicy: JoinPolicy) =>
-  api.post<RoomDetail>('/api/rooms', { topic, language, joinPolicy });
+export const createRoom = (api: ApiClient, topic: string, language: string, joinPolicy: JoinPolicy, voice = false) =>
+  api.post<RoomDetail>('/api/rooms', { topic, language, joinPolicy, voice });
+export const muteMe = (api: ApiClient, id: number, mute: boolean) => api.post<void>(`/api/rooms/${id}/me/${mute ? 'mute' : 'unmute'}`);
+export const muteMember = (api: ApiClient, id: number, userId: number, lock: boolean) =>
+  api.post<void>(`/api/rooms/${id}/members/${userId}/mute`, { lock });
 export const joinRoom = (api: ApiClient, id: number) => api.post<RoomDetail>(`/api/rooms/${id}/join`);
 export const leaveRoom = (api: ApiClient, id: number) => api.post<void>(`/api/rooms/${id}/leave`);
 export const endRoom = (api: ApiClient, id: number) => api.post<void>(`/api/rooms/${id}/end`);
 export const raiseHand = (api: ApiClient, id: number) => api.post<void>(`/api/rooms/${id}/raise-hand`);
 export const lowerHand = (api: ApiClient, id: number) => api.post<void>(`/api/rooms/${id}/lower-hand`);
 export const setAutoAccept = (api: ApiClient, id: number, enabled: boolean) => api.post<void>(`/api/rooms/${id}/auto-accept`, { enabled });
-export type MemberAction = 'accept' | 'decline' | 'remove' | 'cohost' | 'uncohost';
+export type MemberAction = 'accept' | 'decline' | 'remove' | 'cohost' | 'uncohost' | 'unmute';
 export const memberAction = (api: ApiClient, id: number, userId: number, action: MemberAction) =>
   api.post<void>(`/api/rooms/${id}/members/${userId}/${action}`);
 export const sendRoomMessage = (api: ApiClient, id: number, body: string, clientId: string) =>
