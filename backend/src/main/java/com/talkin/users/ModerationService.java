@@ -14,9 +14,12 @@ public class ModerationService {
     private final ReportRepository reports;
     private final UserRepository users;
     private final PinnedUserRepository pins;
+    private final org.springframework.context.ApplicationEventPublisher publisher;
 
     public ModerationService(BlockRepository blocks, ReportRepository reports, UserRepository users,
-                             PinnedUserRepository pins) {
+                             PinnedUserRepository pins,
+                             org.springframework.context.ApplicationEventPublisher publisher) {
+        this.publisher = publisher;
         this.pins = pins;
         this.blocks = blocks;
         this.reports = reports;
@@ -31,6 +34,7 @@ public class ModerationService {
         }
         pins.deletePin(blockerId, targetId);
         pins.deletePin(targetId, blockerId);
+        publisher.publishEvent(new RelationEnded(blockerId, targetId));
     }
 
     @Transactional

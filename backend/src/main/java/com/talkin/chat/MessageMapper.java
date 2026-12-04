@@ -17,10 +17,11 @@ public class MessageMapper {
     public record ReactionView(Long userId, String kind) {}
     public record ReplyView(Long id, Long senderId, String senderName, String body, boolean deleted) {}
     public record VoiceView(String url, int durationMs) {}
+    public record CallView(String endReason, long durationMs, boolean outgoing) {}
     public record MessageResponse(Long id, String body, Long senderId, Instant sentAt, String senderName,
                                   List<ReactionView> reactions, String clientId, ReplyView replyTo,
                                   Instant editedAt, boolean deleted, String status,
-                                  boolean canEdit, boolean canDelete, VoiceView voice) {}
+                                  boolean canEdit, boolean canDelete, VoiceView voice, CallView call) {}
 
     private static final int QUOTE_CHARS = 100;
 
@@ -78,7 +79,7 @@ public class MessageMapper {
         List<MessageResponse> out = new ArrayList<>(msgs.size());
         for (Message m : msgs) {
             boolean mine = m.getSenderId().equals(viewerId);
-            boolean open = mine && !m.isDeleted() && ChatService.withinWindow(m, now);
+            boolean open = mine && !m.isCall() && !m.isDeleted() && ChatService.withinWindow(m, now);
             String status = null;
             if (mine) {
                 ConversationParticipant other = otherByConv.get(m.getConversationId());
@@ -103,7 +104,9 @@ public class MessageMapper {
                     rs.getOrDefault(m.getId(), List.of()).stream()
                             .map(r -> new ReactionView(r.getUserId(), r.getKind())).toList(),
                     m.getClientId(), reply, m.getEditedAt(), m.isDeleted(), status,
-                    open && "text".equals(m.getType()), open, voice));
+                    open && "text".equals(m.getType()), open, voice,
+                    m.isCall() ? new CallView(m.getCallEndReason(),
+                            m.getCallDurationMs() == null ? 0 : m.getCallDurationMs(), mine) : null));
         }
         return out;
     }
