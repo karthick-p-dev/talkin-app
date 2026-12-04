@@ -1,5 +1,8 @@
 package com.talkin.chat;
 
+import com.talkin.media.Media;
+import com.talkin.media.MediaRepository;
+import com.talkin.media.MediaStore;
 import com.talkin.users.FollowRepository;
 import com.talkin.users.ModerationService;
 import com.talkin.users.UserNotFoundException;
@@ -67,6 +70,8 @@ public class ChatService {
     private final Clock clock;
     private final FollowRepository follows;
     private final int strangerLimit;
+    private final MediaRepository mediaRows;
+    private final MediaStore mediaStore;
 
     public static final java.util.Set<String> REACTION_KINDS = java.util.Set.of("heart", "laugh", "wow", "sad", "thumbs_up");
 
@@ -74,7 +79,10 @@ public class ChatService {
                        ModerationService moderation, UserRepository users, MessageReactionRepository reactions,
                        MessageHiddenRepository hidden, TranslationCacheRepository translations,
                        PresenceService presence, ChatEvents events, Clock clock,
-                       FollowRepository follows, @Value("${talkin.chat.stranger-limit:5}") int strangerLimit) {
+                       FollowRepository follows, @Value("${talkin.chat.stranger-limit:5}") int strangerLimit,
+                       MediaRepository mediaRows, MediaStore mediaStore) {
+        this.mediaRows = mediaRows;
+        this.mediaStore = mediaStore;
         this.follows = follows;
         this.strangerLimit = strangerLimit;
         this.reactions = reactions;
@@ -113,11 +121,20 @@ public class ChatService {
     }
 
     public Message send(Long userId, Long conversationId, String body) {
-        return send(userId, conversationId, body, null, null).message();
+        return send(userId, conversationId, body, null, null, null).message();
     }
 
     public SendResult send(Long userId, Long conversationId, String body, Long replyToId, String clientId) {
+        return send(userId, conversationId, body, replyToId, clientId, null);
+    }
+
+    public SendResult send(Long userId, Long conversationId, String body, Long replyToId, String clientId,
+                           String voiceId) {
         requireParticipant(userId, conversationId);
+        boolean voice = voiceId != null && !voiceId.isBlank();
+        if (voice && body != null && !body.isBlank()) {
+            throw new InvalidMessageException("A message is either text or a voice note, not both");
+        }
         if (clientId != null && clientId.length() > MAX_CLIENT_ID) throw new InvalidMessageException("clientId too long");
         if (clientId != null) {
             var dup = messages.findFirstByConversationIdAndSenderIdAndClientId(conversationId, userId, clientId);
@@ -128,8 +145,16 @@ public class ChatService {
             if (!users.existsActiveById(id)) throw new UserNotFoundException(id);
         }
         if (others.stream().anyMatch(id -> moderation.isBlocked(id, userId))) throw new BlockedException();
-        if (body == null || body.isBlank()) throw new InvalidMessageException("Message body is required");
-        if (body.length() > MAX_BODY) throw new InvalidMessageException("Message is too long");
+        if (!voice && (body == null || body.isBlank())) throw new InvalidMessageException("Message body is required");
+        if (!voice && body.length() > MAX_BODY) throw new InvalidMessageException("Message is too long");
+        Media upload = null;
+        if (voice) {
+            upload = mediaRows.findById(voiceId).orElse(null);
+            if (upload == null || !userId.equals(upload.getOwnerId()) || upload.getAttachedTo() != null
+                    || upload.getKind() != Media.Kind.AUDIO) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "INVALID_VOICE", "Not one of your unused voice uploads");
+            }
+        }
         Integer left = sendLimitRemaining(userId, conversationId);
         if (left != null && left <= 0) {
             throw new WaitingForReplyException(strangerLimit);
@@ -141,11 +166,19 @@ public class ChatService {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REPLY", "Cannot reply to that message");
             }
         }
-        Message m = new Message(conversationId, userId, body);
+        Message m = new Message(conversationId, userId, voice ? null : body);
+        if (voice) {
+            m.setType("voice");
+            m.setVoiceId(voiceId);
+        }
         m.setSentAt(clock.instant());
         m.setReplyToId(replyToId);
         m.setClientId(clientId);
         m = messages.save(m);
+        if (upload != null) {
+            upload.setAttachedTo(m.getId());
+            mediaRows.save(upload);
+        }
         for (Long id : others) {
             participants.findById(new ConversationParticipant.Key(conversationId, id)).ifPresent(p -> {
                 if (p.getHiddenAt() != null) {
@@ -181,6 +214,9 @@ public class ChatService {
         Message m = requireMessage(messageId);
         requireParticipant(userId, m.getConversationId());
         requireSender(userId, m);
+        if ("voice".equals(m.getType())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_EDITABLE", "Voice messages cannot be edited");
+        }
         if (m.isDeleted() || !"text".equals(m.getType())) throw new InvalidMessageException("Message cannot be edited");
         requireNotBlocked(userId, m.getConversationId());
         Instant now = clock.instant();
@@ -215,9 +251,22 @@ public class ChatService {
         }
         m.setBody(null);
         m.setDeletedAt(now);
+        removeVoice(m);
         translations.deleteByMessageId(messageId);
         publish(ChatEvent.MESSAGE_DELETED, m.getConversationId(), userId,
                 othersIn(userId, m.getConversationId()), Map.of("messageId", messageId));
+    }
+
+    private void removeVoice(Message m) {
+        String id = m.getVoiceId();
+        if (id == null) return;
+        m.setVoiceId(null);
+        mediaRows.deleteById(id);
+        try {
+            mediaStore.delete(id);
+        } catch (java.io.IOException e) {
+            org.slf4j.LoggerFactory.getLogger(ChatService.class).warn("could not delete voice file {}", id, e);
+        }
     }
 
     public java.util.Map<Long, List<MessageReaction>> reactionsFor(List<Message> msgs) {

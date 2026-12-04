@@ -27,7 +27,27 @@ public class Media {
     @Column(name = "attached_to")
     private Long attachedTo;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Kind kind = Kind.IMAGE;
+
+    @Column(name = "content_type", length = 40)
+    private String contentType;
+
+    @Column(name = "duration_ms")
+    private Integer durationMs;
+
+    public enum Kind { IMAGE, AUDIO }
+
     protected Media() {}
+
+    public static Media audio(String id, Long ownerId, Instant createdAt, String contentType, int durationMs) {
+        Media m = new Media(id, ownerId, createdAt, 0, 0);
+        m.kind = Kind.AUDIO;
+        m.contentType = contentType;
+        m.durationMs = durationMs;
+        return m;
+    }
 
     public Media(String id, Long ownerId, Instant createdAt, int width, int height) {
         this.id = id;
@@ -42,6 +62,9 @@ public class Media {
     public Instant getCreatedAt() { return createdAt; }
     public int getWidth() { return width; }
     public int getHeight() { return height; }
+    public Kind getKind() { return kind; }
+    public String getContentType() { return contentType; }
+    public Integer getDurationMs() { return durationMs; }
     public Long getAttachedTo() { return attachedTo; }
     public void setAttachedTo(Long attachedTo) { this.attachedTo = attachedTo; }
 }

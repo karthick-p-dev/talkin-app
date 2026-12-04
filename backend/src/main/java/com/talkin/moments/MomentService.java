@@ -85,7 +85,8 @@ public class MomentService {
         for (Media m : media.findAllById(ids)) found.put(m.getId(), m);
         for (String id : ids) {
             Media m = found.get(id);
-            if (m == null || !me.equals(m.getOwnerId()) || m.getAttachedTo() != null) {
+            if (m == null || !me.equals(m.getOwnerId()) || m.getAttachedTo() != null
+                    || m.getKind() != Media.Kind.IMAGE) {
                 throw bad("INVALID_MEDIA", "Photo is not one of your unused uploads");
             }
         }

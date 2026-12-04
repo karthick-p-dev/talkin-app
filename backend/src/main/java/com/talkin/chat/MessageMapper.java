@@ -1,5 +1,7 @@
 package com.talkin.chat;
 
+import com.talkin.media.Media;
+import com.talkin.media.MediaRepository;
 import com.talkin.users.User;
 import com.talkin.users.UserRepository;
 import org.springframework.stereotype.Component;
@@ -14,10 +16,11 @@ public class MessageMapper {
 
     public record ReactionView(Long userId, String kind) {}
     public record ReplyView(Long id, Long senderId, String senderName, String body, boolean deleted) {}
+    public record VoiceView(String url, int durationMs) {}
     public record MessageResponse(Long id, String body, Long senderId, Instant sentAt, String senderName,
                                   List<ReactionView> reactions, String clientId, ReplyView replyTo,
                                   Instant editedAt, boolean deleted, String status,
-                                  boolean canEdit, boolean canDelete) {}
+                                  boolean canEdit, boolean canDelete, VoiceView voice) {}
 
     private static final int QUOTE_CHARS = 100;
 
@@ -25,10 +28,12 @@ public class MessageMapper {
     private final MessageRepository messages;
     private final MessageReactionRepository reactions;
     private final ConversationParticipantRepository participants;
+    private final MediaRepository mediaRows;
     private final Clock clock;
 
     public MessageMapper(UserRepository users, MessageRepository messages, MessageReactionRepository reactions,
-                         ConversationParticipantRepository participants, Clock clock) {
+                         ConversationParticipantRepository participants, MediaRepository mediaRows, Clock clock) {
+        this.mediaRows = mediaRows;
         this.users = users;
         this.messages = messages;
         this.reactions = reactions;
@@ -50,6 +55,10 @@ public class MessageMapper {
         userIds.add(viewerId);
         Map<Long, User> byId = new HashMap<>();
         users.findAllById(userIds).forEach(u -> byId.put(u.getId(), u));
+
+        Map<String, Media> voices = new HashMap<>();
+        List<String> voiceIds = msgs.stream().map(Message::getVoiceId).filter(Objects::nonNull).toList();
+        if (!voiceIds.isEmpty()) mediaRows.findAllById(voiceIds).forEach(v -> voices.put(v.getId(), v));
 
         Map<Long, List<MessageReaction>> rs = reactions
                 .findByMessageIdIn(msgs.stream().map(Message::getId).toList()).stream()
@@ -86,12 +95,15 @@ public class MessageMapper {
                             body, r.isDeleted());
                 }
             }
+            Media vm = m.isDeleted() || m.getVoiceId() == null ? null : voices.get(m.getVoiceId());
+            VoiceView voice = vm == null ? null
+                    : new VoiceView("/api/media/" + vm.getId(), vm.getDurationMs() == null ? 0 : vm.getDurationMs());
             out.add(new MessageResponse(m.getId(), m.isDeleted() ? null : m.getBody(), m.getSenderId(),
                     m.getSentAt(), nameOf(byId.get(m.getSenderId())),
                     rs.getOrDefault(m.getId(), List.of()).stream()
                             .map(r -> new ReactionView(r.getUserId(), r.getKind())).toList(),
                     m.getClientId(), reply, m.getEditedAt(), m.isDeleted(), status,
-                    open && "text".equals(m.getType()), open));
+                    open && "text".equals(m.getType()), open, voice));
         }
         return out;
     }
