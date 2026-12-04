@@ -44,7 +44,7 @@ export function RoomEndState({ kind, topic, onBack }: { kind: 'removed' | 'ended
   );
 }
 
-// Screen 12: before you join. No network address note, because rooms are chat only.
+// Screen 15: before you join. Voice rooms add the network address note and say you join as a listener.
 export function RoomPreview({ api, room, onBack, onJoined }: { api: ApiClient; room: RoomItem; onBack: () => void; onJoined: (id: number) => void }) {
   const { colors, spacing } = useTheme();
   const [error, setError] = useState<string | null>(null);
@@ -71,13 +71,25 @@ export function RoomPreview({ api, room, onBack, onJoined }: { api: ApiClient; r
         <Avatar size={64} initials={initialsOfFace(room.host)} color={room.host.avatar?.color} />
         <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700', textAlign: 'center' }}>{room.topic}</Text>
         <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 19 }}>
-          {`Chat room · hosted by ${nameOfFace(room.host)}\n${policyText(room.joinPolicy, room.host)} · ${room.seatCount}/${SEATS}`}
+          {room.voice
+            ? `Voice room · ${policyText(room.joinPolicy, room.host)}\nhosted by ${nameOfFace(room.host)} · ${room.seatCount}/${SEATS} · ${room.seatCount} can talk`
+            : `Chat room · hosted by ${nameOfFace(room.host)}\n${policyText(room.joinPolicy, room.host)} · ${room.seatCount}/${SEATS}`}
         </Text>
-        <View style={[styles.note, { backgroundColor: colors.fill }]}>
-          <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17 }}>
-            {kind === 'join' ? 'Everyone in the room can type. You can leave any time.' : 'The room is full. You can watch the chat and raise a hand to get a seat.'}
-          </Text>
-        </View>
+        {room.voice ? (
+          <>
+            <View testID="network-note" style={[styles.note, { backgroundColor: colors.fill, flexDirection: 'row', gap: 8 }]}>
+              <Icon name="lock-closed-outline" size={14} color={colors.textMuted} />
+              <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17, flex: 1 }}>Others in the room can see your network address in a voice room.</Text>
+            </View>
+            <Text testID="listener-note" style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center' }}>You join as a listener. Raise a hand to talk.</Text>
+          </>
+        ) : (
+          <View style={[styles.note, { backgroundColor: colors.fill }]}>
+            <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17 }}>
+              {kind === 'join' ? 'Everyone in the room can type. You can leave any time.' : 'The room is full. You can watch the chat and raise a hand to get a seat.'}
+            </Text>
+          </View>
+        )}
         {error ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 13, textAlign: 'center' }}>{error}</Text> : null}
       </View>
       <Pressable

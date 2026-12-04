@@ -5,7 +5,7 @@ import { TokenStore } from '../api/tokenStore';
 import { listConversations } from '../api/chats';
 import { publishNewMessage, publishPresence } from '../realtime/presence';
 import { publishRoomEvent, ROOM_RESYNC } from '../realtime/roomEvents';
-import { RoomItem } from '../api/rooms';
+import { initialsOfFace, leaveRoom, RoomItem } from '../api/rooms';
 import { ChatSocket } from '../realtime/socket';
 import { CallController } from '../features/calls/callController';
 import { barVisible, CallOverlay } from '../features/calls/CallOverlay';
@@ -24,6 +24,9 @@ import { NewRoomScreen } from '../features/rooms/NewRoomScreen';
 import { RoomsList } from '../features/rooms/RoomsList';
 import { RoomScreen } from '../features/rooms/RoomScreen';
 import { RoomPreview } from '../features/rooms/RoomStates';
+import { RoomVoice } from '../features/rooms/voice/RoomVoice';
+import { useRoomVoice } from '../features/rooms/voice/useRoomVoice';
+import { RoomBar } from '../features/rooms/voice/VoiceParts';
 import { OtherProfileScreen } from '../features/search/OtherProfileScreen';
 import { useTheme } from '../theme';
 import { TabBar, TabItem } from '../ui';
@@ -39,7 +42,6 @@ export const TABS: TabItem[] = [
 type Layer =
   | { kind: 'profile'; id: number }
   | { kind: 'chat'; id: number; name: string; userId?: number }
-  | { kind: 'room'; id: number; topic?: string }
   | { kind: 'newroom' }
   | { kind: 'preview'; room: RoomItem };
 
@@ -53,8 +55,11 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
   const [anyUnread, setAnyUnread] = useState(false);
   const [homeFull, setHomeFull] = useState(false);
   const [roomsKey, setRoomsKey] = useState(0);
+  const [session, setSession] = useState<{ id: number; topic?: string } | null>(null);
+  const [roomShown, setRoomShown] = useState(false);
   const socket = useRef<ChatSocket | null>(null);
   const rtc = useMemo(() => defaultRtc(), []);
+  const roomVoice = useMemo(() => new RoomVoice({ api, rtc, send: (d, b) => socket.current?.send(d, b) ?? false }), [api, rtc]);
   const calls = useMemo(() => new CallController({ api, rtc, send: (d, b) => socket.current?.send(d, b) ?? false }), [api, rtc]);
 
   useEffect(() => {
@@ -98,16 +103,23 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
   }, [api, active, open, layers.length]);
 
   const top = layers[layers.length - 1];
-  const roomLayer = layers.find((x): x is Extract<Layer, { kind: 'room' }> => x.kind === 'room');
   const pop = () => {
     setLayers((l) => l.slice(0, -1));
   };
-  const openRoom = (id: number, topic?: string) =>
+  const openRoom = (id: number, topic?: string) => {
     setLayers((l) => {
       const t = l[l.length - 1];
-      const base = t && (t.kind === 'preview' || t.kind === 'newroom') ? l.slice(0, -1) : l;
-      return [...base, { kind: 'room', id, topic }];
+      return t && (t.kind === 'preview' || t.kind === 'newroom') ? l.slice(0, -1) : l;
     });
+    if (session && session.id !== id) void leaveRoom(api, session.id).catch(() => {});
+    setSession({ id, topic });
+    setRoomShown(true);
+  };
+  const closeRoom = () => {
+    setSession(null);
+    setRoomShown(false);
+    setRoomsKey((k) => k + 1);
+  };
   const openChatSheet = (id: number, name: string, userId?: number) => setLayers((l) => [...l, { kind: 'chat', id, name, userId }]);
   const openProfile = (id: number) => {
     if (myId != null && id === myId) {
@@ -134,7 +146,7 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
     <CallsProvider controller={calls}>
     <CallsShell speakerOk={rtc.supportsSpeaker}>
     <View style={styles.root}>
-      <View style={[styles.body, top ? styles.hidden : null]}>
+      <View style={[styles.body, top || roomShown ? styles.hidden : null]}>
         {active === 'home' ? <HomeScreen api={api} onOpenProfile={openProfile} onOpenChat={openChatSheet} onFullScreen={setHomeFull} /> : null}
         {active === 'moments' ? <MomentsScreen api={api} onOpenProfile={openProfile} onFullScreen={setHomeFull} /> : null}
         {active === 'rooms' ? (
@@ -156,9 +168,20 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
           <SettingsScreen api={api} store={store} onBack={() => setSettings(false)} onLoggedOut={onLoggedOut} />
         ) : null}
       </View>
-      {roomLayer ? (
-        <View style={[StyleSheet.absoluteFill, top !== roomLayer ? styles.hidden : null]} testID="room-sheet">
-          <RoomScreen key={roomLayer.id} api={api} roomId={roomLayer.id} myId={myId} topic={roomLayer.topic} onBack={() => { setLayers((l) => l.filter((x) => x !== roomLayer)); setRoomsKey((k) => k + 1); }} onOpenProfile={openProfile} />
+      {session ? (
+        <View style={[StyleSheet.absoluteFill, roomShown && !top ? null : styles.hidden]} testID="room-sheet">
+          <RoomScreen
+            key={session.id}
+            api={api}
+            roomId={session.id}
+            myId={myId}
+            topic={session.topic}
+            voice={roomVoice}
+            onBack={closeRoom}
+            onMinimize={() => setRoomShown(false)}
+            onGone={() => setRoomShown(true)}
+            onOpenProfile={openProfile}
+          />
         </View>
       ) : null}
       {top?.kind === 'newroom' ? (
@@ -181,7 +204,12 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
           <ChatScreen api={api} conversationId={top.id} title={top.name} userId={top.userId} onOpenProfile={openProfile} onBack={pop} />
         </View>
       ) : null}
-      {open || top || ((active === 'home' || active === 'moments') && homeFull) ? null : (
+      {session && !roomShown && !top ? (
+        <View style={[styles.roomBar, { bottom: open || ((active === 'home' || active === 'moments') && homeFull) ? 14 : 92 }]}>
+          <RoomBarHost voice={roomVoice} topic={session.topic} onOpen={() => setRoomShown(true)} onLeave={async () => { await leaveRoom(api, session.id).catch(() => {}); closeRoom(); }} />
+        </View>
+      ) : null}
+      {open || top || roomShown || ((active === 'home' || active === 'moments') && homeFull) ? null : (
         <View style={styles.bar}>
           <TabBar tabs={TABS.map((t) => (t.key === 'chats' ? { ...t, dot: anyUnread } : t))} activeKey={active} onChange={(k) => { setLayers([]); setActive(k); }} />
         </View>
@@ -189,6 +217,28 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
     </View>
     </CallsShell>
     </CallsProvider>
+  );
+}
+
+function RoomBarHost({ voice, topic, onOpen, onLeave }: { voice: RoomVoice; topic?: string; onOpen: () => void; onLeave: () => void }) {
+  const vs = useRoomVoice(voice);
+  const room = vs.room;
+  const seated = (room?.members ?? []).filter((m) => m.role !== 'WATCHER');
+  const names = voice.talkingNames;
+  const talking = vs.talking.includes(vs.myId ?? -1) ? ['You', ...names] : names;
+  const line = talking.length ? `${talking.slice(0, 2).join(', ')} ${talking.length > 1 ? 'are' : 'is'} talking` : room?.voice && room.myRole === 'WATCHER' ? 'Waiting for the host' : `${seated.length}/10 in the room`;
+  return (
+    <RoomBar
+      topic={room?.topic ?? topic ?? 'Room'}
+      faces={seated.map((m) => ({ initials: initialsOfFace(m.user), color: m.user.avatar?.color }))}
+      line={line}
+      voice={room?.voice === true && room.myRole != null && room.myRole !== 'WATCHER'}
+      muted={vs.muted}
+      locked={vs.locked}
+      onOpen={onOpen}
+      onMic={() => void voice.toggleMute()}
+      onLeave={onLeave}
+    />
   );
 }
 
@@ -220,4 +270,5 @@ const styles = StyleSheet.create({
   hidden: { display: 'none' },
   underBar: { paddingTop: 54 },
   bar: { position: 'absolute', left: 0, right: 0, bottom: 14 },
+  roomBar: { position: 'absolute', left: 0, right: 0 },
 });
