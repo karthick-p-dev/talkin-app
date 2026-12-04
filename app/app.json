@@ -11,7 +11,23 @@
         {
           "photosPermission": "Talkin needs your photos so you can add pictures to a moment."
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "So you can send voice notes and practise how words sound."
+        }
       ]
-    ]
+    ],
+    "ios": {
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "So you can send voice notes and practise how words sound."
+      }
+    },
+    "android": {
+      "permissions": [
+        "RECORD_AUDIO"
+      ]
+    }
   }
 }

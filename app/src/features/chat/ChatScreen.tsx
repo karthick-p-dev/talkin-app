@@ -14,6 +14,10 @@ import { canDeleteNow, canEditNow, ChatStore, Pending } from './chatStore';
 import { lastSeenLabel } from './chatText';
 import { DeleteSheet, MessageMenu, REACTIONS } from './MessageMenu';
 import { SwipeToReply } from './SwipeToReply';
+import { DeniedCard, HoldHint, LockedBar, LockHandle, MicSlot, RecordingBar } from './voice/VoiceComposer';
+import { useVoiceRecorder } from './voice/useVoiceRecorder';
+import { VoiceBubble } from './voice/VoiceBubble';
+import { hashBars, levelsToBars } from './voice/voiceUtil';
 
 interface Props {
   api: ApiClient;
@@ -72,6 +76,8 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
   const [menuFor, setMenuFor] = useState<ChatMessage | null>(null);
   const [deleting, setDeleting] = useState<ChatMessage | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const replyToRef = useRef<ChatMessage | null>(null);
+  replyToRef.current = replyTo;
   const [editing, setEditing] = useState<ChatMessage | null>(null);
   const [flash, setFlash] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -89,6 +95,12 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
 
   const store = useMemo(() => new ChatStore(api, conversationId, () => myIdRef.current, userId), [api, conversationId, userId]);
   const st = useSyncExternalStore(store.subscribe, store.getState);
+  const rec = useVoiceRecorder((r) => {
+    const reply = replyToRef.current;
+    setReplyTo(null);
+    void store.sendVoice(r, reply);
+    setTimeout(toEnd, 0);
+  });
   const rows = useMemo(() => withDateLines(st.messages, st.pending), [st.messages, st.pending]);
   const data = useMemo(() => [...rows].reverse(), [rows]);
 
@@ -277,6 +289,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
         <MessageBubble
           text={p.body}
           mine
+          voice={p.voice ? <VoiceBubble id={p.clientId} uri={p.voice.uri} durationMs={p.voice.durationMs} mine bars={store.levels.has(p.clientId) ? levelsToBars(store.levels.get(p.clientId) ?? []) : hashBars(p.clientId)} /> : undefined}
           quote={p.replyTo ? { name: p.replyTo.senderId === myId ? 'You' : p.replyTo.senderName, body: p.replyTo.body, deleted: p.replyTo.deleted } : null}
           tick={p.state === 'failed' ? 'failed' : 'sending'}
           time={clockTime(p.sentAt)}
@@ -292,6 +305,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
       <SwipeToReply onReply={() => !m.deleted && startReply(m)}>
         <MessageBubble
           text={m.body}
+          voice={m.voice && !m.deleted ? <VoiceBubble id={`m${m.id}`} uri={api.url(m.voice.url)} durationMs={m.voice.durationMs} mine={mine} bars={mine && m.clientId && store.levels.has(m.clientId) ? levelsToBars(store.levels.get(m.clientId) ?? []) : hashBars(m.voice.url.split('/').pop() ?? String(m.id))} /> : undefined}
           deleted={m.deleted}
           edited={!!m.editedAt}
           time={clockTime(m.sentAt)}
@@ -405,7 +419,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           <Icon name="arrow-undo-outline" size={16} color={colors.textMuted} />
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>Replying to {quoteName(replyTo)}</Text>
-            <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12 }}>{replyTo.body}</Text>
+            <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12 }}>{replyTo.body ?? 'Voice message'}</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Cancel reply" onPress={() => setReplyTo(null)} hitSlop={8}>
             <Icon name="close" size={18} />
@@ -431,31 +445,46 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           <Text style={{ color: colors.textMuted, fontSize: 14 }}>Wait for {first} to reply</Text>
         </View>
       ) : null}
+      {rec.denied ? <DeniedCard onClose={rec.dismissDenied} /> : null}
       {blocked ? null : (
       <View style={[styles.composer, { paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: spacing.sm }]}>
-        <View style={[styles.round, { backgroundColor: colors.fill }]}>
-          <Icon name="add" size={20} />
-        </View>
-        <TextInput
-          accessibilityLabel="Message"
-          placeholder="Message"
-          placeholderTextColor={colors.textMuted}
-          value={draft}
-          onChangeText={onChange}
-          onBlur={() => typing(false)}
-          onSubmitEditing={send}
-          style={[styles.field, { backgroundColor: colors.fill, color: colors.text, borderRadius: radius.input + 6 }]}
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={editing ? 'Save edit' : 'Send'}
-          accessibilityState={{ disabled: !canSend }}
-          disabled={!canSend}
-          onPress={send}
-          style={[styles.round, { backgroundColor: colors.accent, opacity: canSend ? 1 : 0.4 }]}
-        >
-          <Icon name={editing ? 'checkmark' : 'arrow-up'} size={20} color={colors.onAccent} />
-        </Pressable>
+        {rec.phase === 'holding' ? <LockHandle /> : null}
+        {rec.hint ? <HoldHint /> : null}
+        {rec.phase === 'holding' ? (
+          <RecordingBar rec={rec} />
+        ) : rec.phase === 'locked' || rec.phase === 'ready' ? (
+          <LockedBar rec={rec} />
+        ) : (
+          <>
+            <View style={[styles.round, { backgroundColor: colors.fill }]}>
+              <Icon name="add" size={20} />
+            </View>
+            <TextInput
+              accessibilityLabel="Message"
+              placeholder="Message"
+              placeholderTextColor={colors.textMuted}
+              value={draft}
+              onChangeText={onChange}
+              onBlur={() => typing(false)}
+              onSubmitEditing={send}
+              style={[styles.field, { backgroundColor: colors.fill, color: colors.text, borderRadius: radius.input + 6 }]}
+            />
+          </>
+        )}
+        {draft.length === 0 && !editing ? (
+          <MicSlot rec={rec} />
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={editing ? 'Save edit' : 'Send'}
+            accessibilityState={{ disabled: !canSend }}
+            disabled={!canSend}
+            onPress={send}
+            style={[styles.round, { backgroundColor: colors.accent, opacity: canSend ? 1 : 0.4 }]}
+          >
+            <Icon name={editing ? 'checkmark' : 'arrow-up'} size={20} color={colors.onAccent} />
+          </Pressable>
+        )}
       </View>
       )}
     </KeyboardAvoidingView>
