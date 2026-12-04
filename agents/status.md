@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-04 09:00 UTC
+Last updated: 2026-12-04 09:31 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -84,17 +84,17 @@ Health: ✅
 
 ## Last run
 
-Started task 77 (App: voice in rooms, wait-first joining, mic, host mute) on `task-77-app-voice-in-rooms` in /home/bkarpand/talkin-worktrees/task-77.
+Nothing to start: no todo tasks left.
 
 ## Last 7 runs
 
+  2026-12-04  ✅ success     task-77  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-76  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-78  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-75  tests: 0✅ 0❌
   2026-12-04  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-74  tests: 0✅ 0❌
-  2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
 
 ## Health check
 
