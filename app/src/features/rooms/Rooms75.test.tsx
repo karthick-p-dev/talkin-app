@@ -64,13 +64,12 @@ async function openRooms(w: World) {
   });
   const api = new ApiClient(store, 'http://x', fetchFn as unknown as typeof fetch);
   await render(<App store={store} api={api} />);
-  await fireEvent.press(await screen.findByLabelText('Chats'));
-  await fireEvent.press(await screen.findByLabelText('Rooms tab'));
+  await fireEvent.press(await screen.findByLabelText('Rooms'));
 }
 
 const world = (over: Partial<World> = {}): World => ({ rooms: [item(7)], room: detail(), messages: [], calls: [], bodies: {}, ...over });
 
-test('Chats tab has a Chats | Rooms switch; Rooms shows cards with Join, Watch and Full, and a Start a room button', async () => {
+test('Rooms tab shows cards with Join, Watch and Full, and a Start a room button', async () => {
   await openRooms(world({ rooms: [item(7), item(8, { seatCount: 10, watcherCount: 2 }), item(9, { seatCount: 10, watcherCount: 10 })] }));
   expect(await screen.findByText('Room 7')).toBeTruthy();
   expect(screen.getByLabelText('Join Room 7')).toBeTruthy();
@@ -78,8 +77,10 @@ test('Chats tab has a Chats | Rooms switch; Rooms shows cards with Join, Watch a
   expect(screen.getByLabelText('Full Room 9')).toBeTruthy();
   expect(screen.getByText('3/10')).toBeTruthy();
   expect(screen.getByLabelText('Start a room')).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText('Chats tab'));
+  await fireEvent.press(screen.getByLabelText('Chats'));
   expect(await screen.findByLabelText('New chat')).toBeTruthy();
+  expect(screen.queryByTestId('rooms-switch')).toBeNull();
+  expect(screen.queryByLabelText('Start a room')).toBeNull();
 });
 
 test('the Rooms list loads 20 at a time and fetches the next page on scroll', async () => {

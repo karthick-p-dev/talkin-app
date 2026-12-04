@@ -83,18 +83,21 @@ async function start(tab?: string, translate?: (body: any) => any) {
 }
 
 async function searchAndOpen(term: string, username: string) {
-  await fireEvent.changeText(await screen.findByLabelText('Search people'), term);
+  await fireEvent.press(await screen.findByLabelText('New chat'));
+  await fireEvent.changeText(await screen.findByLabelText('Username'), term);
   await act(async () => {
     jest.advanceTimersByTime(300);
   });
-  await fireEvent.press(await screen.findByLabelText(`Open ${username}`));
+  const name = username[0].toUpperCase() + username.slice(1);
+  await fireEvent.press(await screen.findByLabelText(`Chat with ${name}`));
+  await fireEvent.press(await screen.findByLabelText(`Open ${name} profile`));
 }
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
 test('Luna profile shows flag, age, languages, interests, About card, counts and reviews', async () => {
-  await start('Search');
+  await start('Chats');
   await searchAndOpen('lu', 'luna');
   expect(await screen.findByText('@luna')).toBeTruthy();
   expect(screen.getByTestId('profile-facts').props.children).toMatch(/🇪🇸 ES/);
@@ -111,7 +114,7 @@ test('Luna profile shows flag, age, languages, interests, About card, counts and
 });
 
 test('Follow raises Followers by one, the list shows Karthick, tapping Karthick opens Me', async () => {
-  await start('Search');
+  await start('Chats');
   await searchAndOpen('lu', 'luna');
   await fireEvent.press(await screen.findByText('Follow'));
   await waitFor(() => expect(screen.getByTestId('followers-count').props.children).toBe(4));
@@ -123,7 +126,7 @@ test('Follow raises Followers by one, the list shows Karthick, tapping Karthick 
 });
 
 test('Following tab lists people and tapping one opens their profile', async () => {
-  await start('Search');
+  await start('Chats');
   await searchAndOpen('lu', 'luna');
   await fireEvent.press(await screen.findByLabelText('Following list'));
   await fireEvent.press(await screen.findByLabelText('Open Maria profile'));
@@ -131,7 +134,7 @@ test('Following tab lists people and tapping one opens their profile', async () 
 });
 
 test('Write a text review: Submit puts it on top and raises the count, no stars anywhere', async () => {
-  const s = await start('Search');
+  const s = await start('Chats');
   await searchAndOpen('ma', 'maria');
   expect(await screen.findByText('4 reviews')).toBeTruthy();
   expect(screen.queryByText('4.0')).toBeNull();
@@ -151,7 +154,7 @@ test('Write a text review: Submit puts it on top and raises the count, no stars 
 });
 
 test('review text stops at 300 characters', async () => {
-  await start('Search');
+  await start('Chats');
   await searchAndOpen('ma', 'maria');
   await fireEvent.press(await screen.findByText('Write a review'));
   await fireEvent.changeText(await screen.findByLabelText('Your review'), 'x'.repeat(400));
@@ -159,7 +162,7 @@ test('review text stops at 300 characters', async () => {
 });
 
 test('See all opens the full review list', async () => {
-  await start('Search');
+  await start('Chats');
   await searchAndOpen('ma', 'maria');
   await fireEvent.press(await screen.findByLabelText('See all reviews'));
   expect(await screen.findByTestId('all-reviews-sheet')).toBeTruthy();
@@ -167,7 +170,7 @@ test('See all opens the full review list', async () => {
 });
 
 test('tapping a reviewer opens that profile', async () => {
-  await start('Search');
+  await start('Chats');
   await searchAndOpen('ma', 'maria');
   await fireEvent.press((await screen.findAllByLabelText('Open Kenji profile'))[0]);
   expect(await screen.findByText(/@kenji/)).toBeTruthy();
@@ -188,7 +191,7 @@ test('Chat with Maria: tapping the header name opens the Maria profile', async (
 });
 
 test('more -> Report -> reason -> Submit shows Reported', async () => {
-  const s = await start('Search');
+  const s = await start('Chats');
   await searchAndOpen('lu', 'luna');
   await fireEvent.press(await screen.findByLabelText('More'));
   await fireEvent.press(screen.getByLabelText('Report'));
@@ -200,7 +203,7 @@ test('more -> Report -> reason -> Submit shows Reported', async () => {
 });
 
 test('Report without a reason asks for one and sends nothing', async () => {
-  const s = await start('Search');
+  const s = await start('Chats');
   await searchAndOpen('lu', 'luna');
   await fireEvent.press(await screen.findByLabelText('More'));
   await fireEvent.press(screen.getByLabelText('Report'));
@@ -210,7 +213,7 @@ test('Report without a reason asks for one and sends nothing', async () => {
 });
 
 test('Report sheet: Block Luna asks to confirm, then hides Say Hi', async () => {
-  const s = await start('Search');
+  const s = await start('Chats');
   await searchAndOpen('lu', 'luna');
   await fireEvent.press(await screen.findByLabelText('More'));
   await fireEvent.press(screen.getByLabelText('Report'));
@@ -221,7 +224,7 @@ test('Report sheet: Block Luna asks to confirm, then hides Say Hi', async () => 
 });
 
 test('more -> Block -> confirm hides Say Hi', async () => {
-  const s = await start('Search');
+  const s = await start('Chats');
   await searchAndOpen('lu', 'luna');
   await fireEvent.press(await screen.findByLabelText('More'));
   await fireEvent.press(screen.getByLabelText('Block'));
@@ -232,7 +235,7 @@ test('more -> Block -> confirm hides Say Hi', async () => {
 });
 
 test('Say Hi opens the chat sheet and Back returns to the profile', async () => {
-  await start('Search');
+  await start('Chats');
   await searchAndOpen('lu', 'luna');
   await fireEvent.press(await screen.findByText('Say Hi'));
   expect(await screen.findByTestId('chat-sheet')).toBeTruthy();
@@ -252,7 +255,7 @@ test('Me shows follower lists and my reviews', async () => {
 });
 
 test('About: Translate calls the API with my language, shows the line under the text, Show original hides it', async () => {
-  const s = await start('Search');
+  const s = await start('Chats');
   await searchAndOpen('lu', 'luna');
   await fireEvent.press(await screen.findByLabelText('Translate'));
   expect(await screen.findByText('EN: Hola, I love cats')).toBeTruthy();
@@ -267,14 +270,14 @@ test('About: Translate calls the API with my language, shows the line under the 
 });
 
 test('About: DAILY_LIMIT shows the limit message', async () => {
-  await start('Search', (b) => ({ translated: b.text, isTranslated: false, reason: 'DAILY_LIMIT' }));
+  await start('Chats', (b) => ({ translated: b.text, isTranslated: false, reason: 'DAILY_LIMIT' }));
   await searchAndOpen('lu', 'luna');
   await fireEvent.press(await screen.findByLabelText('Translate'));
   expect(await screen.findByText('Daily translation limit reached')).toBeTruthy();
 });
 
 test('profile avatar shows the green online dot while the person is online', async () => {
-  await start('Search');
+  await start('Chats');
   await searchAndOpen('lu', 'luna');
   expect(await screen.findByTestId('avatar-online')).toBeTruthy();
 });

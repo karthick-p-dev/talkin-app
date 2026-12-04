@@ -6,29 +6,6 @@ import { useTheme } from '../../theme';
 import { Avatar, Icon } from '../../ui';
 import { joinKind, joinLabel, langLabel, policyText } from './roomText';
 
-export type ChatsTab = 'chats' | 'rooms';
-
-// Design screen 1: the "Chats | Rooms" switch.
-export function RoomsSwitch({ tab, onChange }: { tab: ChatsTab; onChange: (t: ChatsTab) => void }) {
-  const { colors, spacing } = useTheme();
-  return (
-    <View testID="rooms-switch" style={[styles.seg, { backgroundColor: colors.fill, marginHorizontal: spacing.lg, marginBottom: spacing.sm }]}>
-      {(['chats', 'rooms'] as const).map((t) => (
-        <Pressable
-          key={t}
-          accessibilityRole="tab"
-          accessibilityLabel={t === 'chats' ? 'Chats tab' : 'Rooms tab'}
-          accessibilityState={{ selected: tab === t }}
-          onPress={() => onChange(t)}
-          style={[styles.segItem, tab === t ? { backgroundColor: colors.surface } : null]}
-        >
-          <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600' }}>{t === 'chats' ? 'Chats' : 'Rooms'}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
 interface Props {
   api: ApiClient;
   reloadKey?: number;
@@ -172,8 +149,6 @@ function RoomCard({ room, note, onPress, onJoin }: { room: RoomItem; note?: stri
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  seg: { flexDirection: 'row', borderRadius: 10, padding: 2 },
-  segItem: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 8 },
   card: { borderWidth: 1, borderRadius: 20, padding: 12, marginBottom: 10 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3, marginBottom: 8 },
   live: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
