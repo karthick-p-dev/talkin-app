@@ -60,6 +60,12 @@ export class ChatSocket {
     this.teardown();
   }
 
+  send(destination: string, body: unknown): boolean {
+    if (!this.up || !this.ws || this.ws.readyState !== 1) return false;
+    this.ws.send(encodeFrame('SEND', { destination, 'content-type': 'application/json' }, JSON.stringify(body)));
+    return true;
+  }
+
   private async open() {
     if (this.stopped) return;
     const token = await this.api.accessToken();

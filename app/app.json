@@ -13,6 +13,12 @@
         }
       ],
       [
+        "@config-plugins/react-native-webrtc",
+        {
+          "microphonePermission": "Talkin needs the microphone for voice calls."
+        }
+      ],
+      [
         "expo-audio",
         {
           "microphonePermission": "So you can send voice notes and practise how words sound."

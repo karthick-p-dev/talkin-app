@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ApiClient } from '../api/client';
 import { TokenStore } from '../api/tokenStore';
 import { listConversations } from '../api/chats';
 import { publishNewMessage, publishPresence } from '../realtime/presence';
 import { ChatSocket } from '../realtime/socket';
+import { CallController } from '../features/calls/callController';
+import { barVisible, CallOverlay } from '../features/calls/CallOverlay';
+import { CallsProvider, useCalls } from '../features/calls/CallsProvider';
+import { defaultRtc } from '../features/calls/rtc';
 import { ChatScreen } from '../features/chat/ChatScreen';
 import { ChatsScreen } from '../features/chats/ChatsScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
@@ -37,6 +41,9 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
   const [myId, setMyId] = useState<number | null>(null);
   const [anyUnread, setAnyUnread] = useState(false);
   const [homeFull, setHomeFull] = useState(false);
+  const socket = useRef<ChatSocket | null>(null);
+  const rtc = useMemo(() => defaultRtc(), []);
+  const calls = useMemo(() => new CallController({ api, rtc, send: (d, b) => socket.current?.send(d, b) ?? false }), [api, rtc]);
 
   useEffect(() => {
     getMyProfile(api).then((m) => setMyId(m.id ?? null), () => {});
@@ -46,10 +53,22 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
   // Skipped in Jest, where no real server listens.
   useEffect(() => {
     if (typeof WebSocket === 'undefined' || process.env.JEST_WORKER_ID) return;
-    const presence = new ChatSocket(api, { onEvent: (e) => { if (e.type === 'message.new') publishNewMessage(); if (e.type === 'presence' && e.data?.userId != null) publishPresence(Number(e.data.userId), e.data.online === true); }, onConnected: () => {}, onDisconnected: () => {} });
+    const presence = new ChatSocket(api, {
+      onEvent: (e) => {
+        if (e.type === 'message.new') publishNewMessage();
+        if (e.type === 'presence' && e.data?.userId != null) publishPresence(Number(e.data.userId), e.data.online === true);
+        if (e.type.startsWith('call.')) calls.handleEvent(e);
+      },
+      onConnected: () => void calls.reconcile(),
+      onDisconnected: () => {},
+    });
+    socket.current = presence;
     presence.start();
-    return () => presence.stop();
-  }, [api]);
+    return () => {
+      presence.stop();
+      socket.current = null;
+    };
+  }, [api, calls]);
 
   useEffect(() => {
     let live = true;
@@ -87,6 +106,8 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
     );
   }
   return (
+    <CallsProvider controller={calls}>
+    <CallsShell speakerOk={rtc.supportsSpeaker}>
     <View style={styles.root}>
       <View style={[styles.body, top ? styles.hidden : null]}>
         {active === 'home' ? <HomeScreen api={api} onOpenProfile={openProfile} onOpenChat={openChatSheet} onFullScreen={setHomeFull} /> : null}
@@ -119,6 +140,19 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
         </View>
       )}
     </View>
+    </CallsShell>
+    </CallsProvider>
+  );
+}
+
+// Pushes the app down under the green bar and draws the call screens above everything else.
+function CallsShell({ speakerOk, children }: { speakerOk: boolean; children: ReactNode }) {
+  const { state } = useCalls();
+  return (
+    <View style={styles.root}>
+      <View style={[styles.root, barVisible(state) ? styles.underBar : null]}>{children}</View>
+      <CallOverlay speakerOk={speakerOk} />
+    </View>
   );
 }
 
@@ -126,5 +160,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   body: { flex: 1 },
   hidden: { display: 'none' },
+  underBar: { paddingTop: 54 },
   bar: { position: 'absolute', left: 0, right: 0, bottom: 14 },
 });
