@@ -14,6 +14,13 @@ Format:
 
 ---
 
+## 2026-12-04 14:37 UTC | 20261204-1437 | blocked
+
+- Nothing to start: task 86 waits for 84, 85 to be merged.
+- pulled main ab6a19e -> 8f7b1cd
+- task 82 merged -> done
+
+
 ## 2026-12-04 14:32 UTC | 20261204-1432 | success
 
 - Started task 85 (App: translate in chat) on `task-85-app-translate-in-chat` in /home/bkarpand/talkin-worktrees/task-85.
