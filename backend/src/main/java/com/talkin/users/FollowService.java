@@ -11,7 +11,11 @@ public class FollowService {
     private final FollowRepository follows;
     private final UserRepository users;
 
-    public FollowService(FollowRepository follows, UserRepository users) {
+    private final org.springframework.context.ApplicationEventPublisher publisher;
+
+    public FollowService(FollowRepository follows, UserRepository users,
+                         org.springframework.context.ApplicationEventPublisher publisher) {
+        this.publisher = publisher;
         this.follows = follows;
         this.users = users;
     }
@@ -30,6 +34,7 @@ public class FollowService {
     public FollowResponse unfollow(Long followerId, Long targetId) {
         requireUser(targetId);
         follows.deleteByFollowerIdAndFollowedId(followerId, targetId);
+        publisher.publishEvent(new RelationEnded(followerId, targetId));
         return new FollowResponse(targetId, false, follows.countByFollowedId(targetId));
     }
 

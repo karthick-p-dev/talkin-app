@@ -61,6 +61,10 @@ public class PresenceService {
         }
     }
 
+    public boolean hasSocket(Long userId) {
+        return sockets.containsKey(userId);
+    }
+
     @Transactional(readOnly = true)
     public Presence view(Long viewerId, Long targetId) {
         User target = users.findById(targetId).filter(u -> !u.isInactive())

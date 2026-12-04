@@ -30,6 +30,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     public static final String EVENTS_DESTINATION = "/user/queue/events";
     public static final String TYPING_DESTINATION = "/app/typing";
+    public static final String CALL_SIGNAL_DESTINATION = "/app/call.signal";
+    static final int MAX_FRAME_BYTES = 64 * 1024;
     static final long HEARTBEAT_MS = 20_000;
 
     private final JwtUtil jwt;
@@ -53,6 +55,13 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         return s;
     }
 
+    @Bean
+    org.springframework.boot.web.server.WebServerFactoryCustomizer<
+            org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory> wsBufferCustomizer() {
+        return factory -> factory.addContextCustomizers(ctx ->
+                ctx.addParameter("org.apache.tomcat.websocket.textBufferSize", String.valueOf(MAX_FRAME_BYTES)));
+    }
+
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws").setAllowedOriginPatterns("*");
@@ -69,7 +78,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureWebSocketTransport(WebSocketTransportRegistration registry) {
-        registry.setMessageSizeLimit(16 * 1024);
+        registry.setMessageSizeLimit(MAX_FRAME_BYTES);
     }
 
     @Override
@@ -99,7 +108,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                         throw new MessageDeliveryException("Destination not allowed");
                     }
                 } else if (StompCommand.SEND.equals(cmd)) {
-                    if (!TYPING_DESTINATION.equals(acc.getDestination())) {
+                    if (!TYPING_DESTINATION.equals(acc.getDestination())
+                            && !CALL_SIGNAL_DESTINATION.equals(acc.getDestination())) {
                         throw new MessageDeliveryException("Destination not allowed");
                     }
                 }
