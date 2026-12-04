@@ -234,8 +234,16 @@ test('a join the server refuses shows its text on the card', async () => {
   expect(screen.queryByTestId('room-screen')).toBeNull();
 });
 
+test('tapping a card for a room I am already in opens the room, not the join screen', async () => {
+  const w = world({ room: detail({ myRole: 'HOST' }) });
+  await openRooms(w);
+  await fireEvent.press(await screen.findByLabelText('Open room Room 7'));
+  expect(await screen.findByTestId('room-screen')).toBeTruthy();
+  expect(screen.queryByTestId('room-preview')).toBeNull();
+});
+
 test('tapping a card opens the before-you-join screen without a network address note', async () => {
-  const w = world();
+  const w = world({ room: detail({ myRole: null }) });
   await openRooms(w);
   await fireEvent.press(await screen.findByLabelText('Open room Room 7'));
   expect(await screen.findByTestId('room-preview')).toBeTruthy();

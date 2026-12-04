@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
-import { listRooms, nameOfFace, initialsOfFace, RoomItem, SEATS, tryJoin } from '../../api/rooms';
+import { getRoom, listRooms, nameOfFace, initialsOfFace, RoomItem, SEATS, tryJoin } from '../../api/rooms';
 import { useTheme } from '../../theme';
 import { Avatar, Icon } from '../../ui';
 import { joinKind, joinLabel, langLabel, policyText } from './roomText';
@@ -79,6 +79,17 @@ export function RoomsList({ api, reloadKey = 0, onNewRoom, onPreview, onOpenRoom
     );
   }
 
+  // A room I am already in opens straight away; otherwise show the "before you join" page.
+  async function openCard(r: RoomItem) {
+    try {
+      const d = await getRoom(api, r.id);
+      if (d.myRole) return onOpenRoom?.(r.id, r.topic);
+    } catch {
+      // fall through to the preview
+    }
+    onPreview?.(r);
+  }
+
   async function join(r: RoomItem) {
     setNotes((n) => ({ ...n, [r.id]: '' }));
     const res = await tryJoin(api, r.id);
@@ -98,7 +109,7 @@ export function RoomsList({ api, reloadKey = 0, onNewRoom, onPreview, onOpenRoom
         initialNumToRender={20}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
-        renderItem={({ item }) => <RoomCard room={item} note={notes[item.id]} onPress={() => onPreview?.(item)} onJoin={() => join(item)} />}
+        renderItem={({ item }) => <RoomCard room={item} note={notes[item.id]} onPress={() => openCard(item)} onJoin={() => join(item)} />}
       />
       <Pressable
         accessibilityRole="button"
