@@ -11,6 +11,12 @@ interface Props {
   voice?: ReactNode;
   mine?: boolean;
   translation?: string;
+  /** Open translation block, shown inside the bubble instead of `translation`. */
+  extra?: ReactNode;
+  /** Small button beside the bubble, e.g. translate. */
+  side?: ReactNode;
+  /** What I typed before it was translated. */
+  youWrote?: string;
   reactions?: { glyph: string; count: number; mine: boolean }[];
   quote?: { name: string; body: string | null; deleted: boolean } | null;
   edited?: boolean;
@@ -27,13 +33,14 @@ interface Props {
 
 export const DELETED_TEXT = 'This message was deleted';
 
-export function MessageBubble({ text, voice, mine, translation, reactions, quote, edited, deleted, tick, time, highlighted, onPress, onLongPress, onQuotePress, onTickPress }: Props) {
+export function MessageBubble({ text, voice, mine, translation, extra, side, youWrote, reactions, quote, edited, deleted, tick, time, highlighted, onPress, onLongPress, onQuotePress, onTickPress }: Props) {
   const { colors, radius, spacing, typography } = useTheme();
   const fg = mine ? colors.onAccent : colors.text;
   const sub = mine ? colors.onAccent : colors.textMuted;
   const shown = deleted ? DELETED_TEXT : text ?? '';
   return (
     <View style={[styles.base, { alignSelf: mine ? 'flex-end' : 'flex-start' }]}>
+    <View style={side ? styles.sideRow : undefined}>
     <Pressable
       testID={mine ? 'bubble-mine' : 'bubble-theirs'}
       accessibilityLabel={voice && !deleted ? 'Voice message' : `Message: ${shown}`}
@@ -41,6 +48,7 @@ export function MessageBubble({ text, voice, mine, translation, reactions, quote
       onLongPress={onLongPress}
       delayLongPress={350}
       style={[
+        side ? { flexShrink: 1 } : null,
         {
           backgroundColor: mine ? colors.accent : colors.bubbleTheirs,
           paddingVertical: spacing.sm + 1,
@@ -69,11 +77,15 @@ export function MessageBubble({ text, voice, mine, translation, reactions, quote
       {voice && !deleted ? voice : (
         <Text style={{ color: fg, fontSize: typography.body.fontSize, fontStyle: deleted ? 'italic' : 'normal', opacity: deleted ? 0.7 : 1 }}>{shown}</Text>
       )}
-      {translation && !deleted ? (
+      {extra && !deleted ? extra : null}
+      {translation && !extra && !deleted ? (
         <View testID="bubble-translation" style={[styles.tr, { borderTopColor: mine ? 'rgba(255,255,255,0.25)' : colors.glassBorder, marginTop: spacing.xs, paddingTop: spacing.xs }]}>
           <Icon name="globe-outline" size={11} color={sub} />
           <Text style={{ color: sub, opacity: 0.8, fontSize: 12, marginLeft: 4, flexShrink: 1 }}>{translation}</Text>
         </View>
+      ) : null}
+      {youWrote && !deleted ? (
+        <Text testID="you-wrote" style={{ color: sub, opacity: 0.65, fontSize: 11, marginTop: 5 }}>You wrote: {youWrote}</Text>
       ) : null}
       {(edited && !deleted) || tick || time ? (
         <View style={styles.meta}>
@@ -83,6 +95,8 @@ export function MessageBubble({ text, voice, mine, translation, reactions, quote
         </View>
       ) : null}
     </Pressable>
+    {side && !deleted ? side : null}
+    </View>
     {reactions && reactions.length > 0 ? (
       <View testID="reaction-pills" style={[styles.pills, { justifyContent: mine ? 'flex-end' : 'flex-start' }]}>
         {reactions.map((r) => (
@@ -120,6 +134,7 @@ function TickIcon({ tick, onPress }: { tick: Tick; onPress?: () => void }) {
 
 const styles = StyleSheet.create({
   base: { maxWidth: '78%' },
+  sideRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   quote: { borderLeftWidth: 3, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, marginBottom: 6 },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 2 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: -6, paddingHorizontal: 8 },

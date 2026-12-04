@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-04 14:11 UTC
+Last updated: 2026-12-04 14:24 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -85,23 +85,23 @@ Health: ✅
 | 80 | 🔍 review | App: profile moments and reviews, mutual button, interest emoji, voice note end fix | task-80-app-profile-moments-and |
 | 81 | ✅ done | App: Home filter gender dropdown with symbols |  |
 | 82 | 🔍 review | App: Party (was Rooms): 1-hour timer, waiting faces row, profile drawer, house rules | task-82-app-party-1-hour |
-| 83 | 🔄 running | Backend: translation through our own AI, keep what I wrote | task-83-backend-translation-through-our |
-| 84 | ⏳ todo | Backend: photos in chat messages |  |
+| 83 | 🔍 review | Backend: translation through our own AI, keep what I wrote | task-83-backend-translation-through-our |
+| 84 | 🔄 running | Backend: photos in chat messages | task-84-backend-photos-in-chat |
 | 85 | ⏳ todo | App: translate in chat |  |
 | 86 | ⏳ todo | App: the + menu with Camera and Photo library, photos in chat |  |
 
 ## Last run
 
-Started task 83 (Backend: translation through our own AI, keep what I wrote) on `task-83-backend-translation-through-our` in /home/bkarpand/talkin-worktrees/task-83.
+Started task 84 (Backend: photos in chat messages) on `task-84-backend-photos-in-chat` in /home/bkarpand/talkin-worktrees/task-84.
 
 ## Last 7 runs
 
+  2026-12-04  ✅ success     task-83  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-82  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-80  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-81  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-79  tests: 0✅ 0❌
-  2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
 
 ## Health check
