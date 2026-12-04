@@ -1,6 +1,7 @@
 package com.talkin.media;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -9,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 @Component
+@ConditionalOnProperty(name = "talkin.media.store", havingValue = "local", matchIfMissing = true)
 public class LocalDiskMediaStore implements MediaStore {
 
     private final Path dir;

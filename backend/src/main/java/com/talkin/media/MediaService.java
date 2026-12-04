@@ -56,16 +56,70 @@ public class MediaService {
         }
         BufferedImage out = scaleToRgb(decode(data));
         byte[] jpeg = encode(out);
-        byte[] raw = new byte[16];
-        random.nextBytes(raw);
-        String id = HexFormat.of().formatHex(raw);
+        String id = newId();
         store.save(id, jpeg);
         return repo.save(new Media(id, userId, now, out.getWidth(), out.getHeight()));
+    }
+
+    public static final int MAX_AUDIO_BYTES = 3 * 1024 * 1024;
+    public static final int MIN_AUDIO_MS = 1000;
+    public static final int MAX_AUDIO_MS = 120_000;
+
+    public Media uploadAudio(Long userId, byte[] data, Integer durationMs) throws IOException {
+        if (data.length > MAX_AUDIO_BYTES) {
+            throw new MediaException(HttpStatus.PAYLOAD_TOO_LARGE, "TOO_LARGE", "Voice note is larger than 3 MB");
+        }
+        String type = audioType(data);
+        if (type == null) {
+            throw new MediaException(HttpStatus.BAD_REQUEST, "UNSUPPORTED_AUDIO", "Use an M4A, WebM or Ogg voice note");
+        }
+        if (durationMs == null || durationMs < MIN_AUDIO_MS || durationMs > MAX_AUDIO_MS) {
+            throw new MediaException(HttpStatus.BAD_REQUEST, "BAD_DURATION", "A voice note must be 1 to 120 seconds");
+        }
+        Instant now = Instant.now(clock);
+        if (repo.countByOwnerIdAndCreatedAtAfter(userId, now.minus(Duration.ofHours(1))) >= UPLOADS_PER_HOUR) {
+            throw new MediaException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", "At most 30 uploads per hour");
+        }
+        String id = newId();
+        store.save(id, data);
+        return repo.save(Media.audio(id, userId, now, type, durationMs));
+    }
+
+    static String audioType(byte[] d) {
+        if (d.length < 12) return null;
+        if (d[4] == 'f' && d[5] == 't' && d[6] == 'y' && d[7] == 'p') {
+            String brand = new String(d, 8, 4, StandardCharsets.US_ASCII);
+            if (brand.equals("M4A ") || brand.equals("mp42") || brand.equals("isom") || brand.startsWith("3gp")) {
+                return "audio/mp4";
+            }
+            return null;
+        }
+        if ((d[0] & 0xFF) == 0x1A && (d[1] & 0xFF) == 0x45 && (d[2] & 0xFF) == 0xDF && (d[3] & 0xFF) == 0xA3) {
+            return "audio/webm";
+        }
+        if (d[0] == 'O' && d[1] == 'g' && d[2] == 'g' && d[3] == 'S') return "audio/ogg";
+        return null;
+    }
+
+    private String newId() {
+        byte[] raw = new byte[16];
+        random.nextBytes(raw);
+        return HexFormat.of().formatHex(raw);
+    }
+
+    public Optional<Media> find(String id) {
+        if (id == null || !VALID_ID.matcher(id).matches()) return Optional.empty();
+        return repo.findById(id);
     }
 
     public Optional<byte[]> load(String id) throws IOException {
         if (id == null || !VALID_ID.matcher(id).matches()) return Optional.empty();
         return store.load(id);
+    }
+
+    public Optional<String> publicUrl(String id) {
+        if (id == null || !VALID_ID.matcher(id).matches()) return Optional.empty();
+        return store.publicUrl(id);
     }
 
     static boolean hasImageMagic(byte[] d) {

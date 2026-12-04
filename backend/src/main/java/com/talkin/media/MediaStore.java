@@ -5,8 +5,6 @@ import java.util.Optional;
 
 /**
  * Where processed images live. Keys are random 32-char hex ids.
- * TODO (task 69): R2MediaStore for Cloudflare R2 through its S3-compatible API
- * (same interface; endpoint, bucket and keys from env vars), replacing local disk in production.
  */
 public interface MediaStore {
     void save(String id, byte[] jpeg) throws IOException;
@@ -15,4 +13,9 @@ public interface MediaStore {
 
     /** Removes the file; no error when it is already gone. */
     void delete(String id) throws IOException;
+
+    /** Public address of the object when the store serves it itself (for example a CDN); empty means stream it through the backend. */
+    default Optional<String> publicUrl(String id) {
+        return Optional.empty();
+    }
 }
