@@ -6,7 +6,7 @@ import { countryName } from '../../data/countries';
 import { usePresence } from '../../realtime/presence';
 import { useTheme } from '../../theme';
 import { Icon } from '../../ui';
-import { CountryPage, FilterPage, HomeFilters, LanguagePage, NO_FILTERS } from './FilterPages';
+import { CountryPage, FilterPage, GenderSheet, genderText, HomeFilters, LanguagePage, NO_FILTERS } from './FilterPages';
 import { nameOf, PersonCard } from './PersonCard';
 
 interface Props {
@@ -16,9 +16,7 @@ interface Props {
   onFullScreen?: (full: boolean) => void;
 }
 
-type Page = 'home' | 'filter' | 'language' | 'country';
-
-const GENDER_LABEL = { female: 'Female', male: 'Male', other: 'Other' } as const;
+type Page = 'home' | 'filter' | 'gender' | 'language' | 'country';
 
 export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Props) {
   const { colors, spacing } = useTheme();
@@ -98,7 +96,7 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Pro
   }
 
   const chips: { key: string; label: string; clear: Partial<HomeFilters> }[] = [];
-  if (applied.gender !== 'all') chips.push({ key: 'gender', label: GENDER_LABEL[applied.gender], clear: { gender: 'all' } });
+  if (applied.gender !== 'all') chips.push({ key: 'gender', label: genderText(applied.gender), clear: { gender: 'all' } });
   if (applied.lang) chips.push({ key: 'lang', label: applied.lang.toUpperCase(), clear: { lang: '' } });
   if (applied.country) chips.push({ key: 'country', label: countryName(applied.country) || applied.country, clear: { country: '' } });
   if (applied.recent) chips.push({ key: 'recent', label: 'Recent active', clear: { recent: false } });
@@ -119,8 +117,21 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Pro
           setPage('home');
         }}
         onReset={() => setDraft(NO_FILTERS)}
+        onPickGender={() => setPage('gender')}
         onPickLanguage={() => setPage('language')}
         onPickCountry={() => setPage('country')}
+      />
+    );
+  }
+  if (page === 'gender') {
+    return (
+      <GenderSheet
+        selected={draft.gender}
+        onBack={() => setPage('filter')}
+        onPick={(gender) => {
+          setDraft((d) => ({ ...d, gender }));
+          setPage('filter');
+        }}
       />
     );
   }
