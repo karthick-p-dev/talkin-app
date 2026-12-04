@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-04 14:39 UTC
+Last updated: 2026-12-04 15:11 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -86,23 +86,23 @@ Health: ✅
 | 81 | ✅ done | App: Home filter gender dropdown with symbols |  |
 | 82 | ✅ done | App: Party (was Rooms): 1-hour timer, waiting faces row, profile drawer, house rules |  |
 | 83 | ✅ done | Backend: translation through our own AI, keep what I wrote |  |
-| 84 | 🔍 review | Backend: photos in chat messages | task-84-backend-photos-in-chat |
-| 85 | 🔄 running | App: translate in chat | task-85-app-translate-in-chat |
-| 86 | ⏳ todo | App: the + menu with Camera and Photo library, photos in chat |  |
+| 84 | ✅ done | Backend: photos in chat messages |  |
+| 85 | ✅ done | App: translate in chat |  |
+| 86 | 🔄 running | App: the + menu with Camera and Photo library, photos in chat | task-86-app-the-menu-with |
 
 ## Last run
 
-Nothing to start: task 86 waits for 84, 85 to be merged.
+Started task 86 (App: the + menu with Camera and Photo library, photos in chat) on `task-86-app-the-menu-with` in /home/bkarpand/talkin-worktrees/task-86.
 
 ## Last 7 runs
 
+  2026-12-04  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-85  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-84  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-83  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-82  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-80  tests: 0✅ 0❌
-  2026-12-04  ✅ success     task-81  tests: 0✅ 0❌
 
 ## Health check
 
