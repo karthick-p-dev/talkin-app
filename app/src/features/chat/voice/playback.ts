@@ -13,6 +13,7 @@ let state: PlaybackState = { id: null, playing: false, positionMs: 0, rates: {} 
 let durationMs = 0;
 let player: AudioPlayer | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
+let idleTicks = 0;
 const listeners = new Set<() => void>();
 
 const set = (patch: Partial<PlaybackState>) => {
@@ -24,7 +25,7 @@ function ensure(): AudioPlayer {
   if (!player) {
     player = createAudioPlayer(null, 100);
     player.addListener('playbackStatusUpdate', (s) => {
-      if (s.didJustFinish) finish();
+      if (s.didJustFinish && state.playing) finish();
     });
     setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
   }
@@ -45,10 +46,14 @@ function finish() {
 
 function startTimer() {
   stopTimer();
+  idleTicks = 0;
   timer = setInterval(() => {
     if (!player || !state.playing) return;
     const ms = Math.round(player.currentTime * 1000);
-    if (ms >= durationMs - 50) finish();
+    const realEnd = player.duration > 0 && player.currentTime >= player.duration - 0.05;
+    // The player stopped by itself without a finish event: treat it as the end.
+    idleTicks = player.playing ? 0 : idleTicks + 1;
+    if (ms >= durationMs - 50 || realEnd || (idleTicks >= 5 && ms > 0)) finish();
     else set({ positionMs: ms });
   }, 100);
 }

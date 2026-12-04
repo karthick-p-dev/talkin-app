@@ -4,6 +4,7 @@ import { COUNTRIES } from '../../data/countries';
 import { LANGUAGES } from '../../data/languages';
 import { useTheme } from '../../theme';
 import { Cell, Group, Icon, SearchField } from '../../ui';
+import { PickerSheet } from '../profile/PickerSheet';
 import { flagOf } from '../profile/flag';
 
 export interface HomeFilters {
@@ -31,12 +32,21 @@ function Page({ title, onBack, children }: { title: string; onBack: () => void; 
   );
 }
 
-const GENDERS: { key: HomeFilters['gender']; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'female', label: 'Female' },
-  { key: 'male', label: 'Male' },
-  { key: 'other', label: 'Other' },
+export const GENDER_OPTIONS: { key: HomeFilters['gender']; label: string; symbol: string }[] = [
+  { key: 'all', label: 'Any', symbol: '⚥' },
+  { key: 'female', label: 'Female', symbol: '♀' },
+  { key: 'male', label: 'Male', symbol: '♂' },
+  { key: 'other', label: 'Non-binary', symbol: '⚧' },
 ];
+
+export const genderText = (g: HomeFilters['gender']) => {
+  const o = GENDER_OPTIONS.find((x) => x.key === g) ?? GENDER_OPTIONS[0];
+  return `${o.symbol} ${o.label}`;
+};
+
+export function GenderSheet({ selected, onPick, onBack }: { selected: HomeFilters['gender']; onPick: (g: HomeFilters['gender']) => void; onBack: () => void }) {
+  return <PickerSheet title="Gender" items={GENDER_OPTIONS.map((o) => ({ key: o.key, label: o.label, prefix: o.symbol }))} selected={selected} onPick={(k) => onPick(k as HomeFilters['gender'])} onClose={onBack} />;
+}
 
 interface FilterProps {
   value: HomeFilters;
@@ -44,28 +54,20 @@ interface FilterProps {
   onBack: () => void;
   onApply: () => void;
   onReset: () => void;
+  onPickGender: () => void;
   onPickLanguage: () => void;
   onPickCountry: () => void;
 }
 
-export function FilterPage({ value, onChange, onBack, onApply, onReset, onPickLanguage, onPickCountry }: FilterProps) {
+export function FilterPage({ value, onChange, onBack, onApply, onReset, onPickGender, onPickLanguage, onPickCountry }: FilterProps) {
   const { colors, spacing } = useTheme();
   const lang = LANGUAGES.find((l) => l.code === value.lang);
   const country = COUNTRIES.find((c) => c.code === value.country);
   return (
     <Page title="Filters" onBack={onBack}>
       <View style={{ padding: spacing.md, gap: spacing.md }}>
-        <View testID="gender-segmented" style={[styles.seg, { backgroundColor: colors.chipBg }]}>
-          {GENDERS.map((g) => {
-            const on = value.gender === g.key;
-            return (
-              <Pressable key={g.key} accessibilityRole="button" accessibilityLabel={g.label} accessibilityState={{ selected: on }} onPress={() => onChange({ ...value, gender: g.key })} style={[styles.segItem, on && { backgroundColor: colors.surface }]}>
-                <Text style={{ color: on ? colors.text : colors.textMuted, fontSize: 13, fontWeight: '600' }}>{g.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
         <Group>
+          <Cell label="Gender" value={genderText(value.gender)} chevron onPress={onPickGender} />
           <Cell label="Language" value={lang ? lang.english : 'Any'} chevron onPress={onPickLanguage} />
           <Cell label="Country" value={country ? country.english : 'Any'} chevron onPress={onPickCountry} />
           <View style={[styles.toggle, { padding: spacing.lg }]}>
@@ -162,8 +164,6 @@ export function CountryPage({ selected, onPick, onBack }: { selected: string; on
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   round: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  seg: { flexDirection: 'row', borderRadius: 10, padding: 2 },
-  segItem: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 8 },
   toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   show: { height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   reset: { alignItems: 'center', paddingVertical: 8 },

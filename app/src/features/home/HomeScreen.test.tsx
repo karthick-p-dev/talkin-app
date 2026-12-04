@@ -96,7 +96,11 @@ test('filter flow: pick gender, language, country, recent, apply, then remove a 
   const fetchFn = await openHome();
   await fireEvent.press(await screen.findByLabelText('Filters'));
   expect(screen.queryByLabelText('Home')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Gender'));
+  for (const g of ['Any', 'Female', 'Male', 'Non-binary']) expect(screen.getByLabelText(g)).toBeTruthy();
+  for (const sym of ['⚥', '♀', '♂', '⚧']) expect(screen.getByText(sym)).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Female'));
+  expect(screen.getByText('♀ Female')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Language'));
   expect(screen.getByText('Any language')).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Search languages'), 'esp');
@@ -112,7 +116,7 @@ test('filter flow: pick gender, language, country, recent, apply, then remove a 
   await fireEvent.press(screen.getByLabelText('Show people'));
   await waitFor(() => expect(discoverCalls(fetchFn).pop()).toBe('http://x/api/users/discover?gender=female&lang=es&country=ES&recentActive=true&page=0&limit=20'));
   const chips = await screen.findByTestId('filter-chips');
-  for (const t of ['Female', 'ES', 'Spain', 'Recent active']) expect(chips).toHaveTextContent(new RegExp(t));
+  for (const t of ['♀ Female', 'ES', 'Spain', 'Recent active']) expect(chips).toHaveTextContent(new RegExp(t));
   await fireEvent.press(screen.getByLabelText('Remove Spain'));
   await waitFor(() => expect(discoverCalls(fetchFn).pop()).toBe('http://x/api/users/discover?gender=female&lang=es&recentActive=true&page=0&limit=20'));
   expect(screen.queryByLabelText('Remove Spain')).toBeNull();
@@ -121,8 +125,11 @@ test('filter flow: pick gender, language, country, recent, apply, then remove a 
 test('Reset clears the filter page, Back keeps the old filters', async () => {
   const fetchFn = await openHome();
   await fireEvent.press(await screen.findByLabelText('Filters'));
+  await fireEvent.press(screen.getByLabelText('Gender'));
   await fireEvent.press(screen.getByLabelText('Male'));
+  expect(screen.getByText('♂ Male')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Reset'));
+  expect(screen.getByText('⚥ Any')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Show people'));
   await waitFor(() => expect(screen.getByLabelText('Filters')).toBeTruthy());
   expect(screen.queryByTestId('filter-chips')).toBeNull();
@@ -157,7 +164,8 @@ test('sends the same seed on every page and when a filter changes', async () => 
   expect(seedOf(first)).toBeTruthy();
   expect(seedOf(second)).toBe(seedOf(first));
   await fireEvent.press(screen.getByLabelText('Filters'));
-  await fireEvent.press(screen.getByText('Female'));
+  await fireEvent.press(screen.getByLabelText('Gender'));
+  await fireEvent.press(screen.getByLabelText('Female'));
   await fireEvent.press(screen.getByText('Show people'));
   await waitFor(() => expect(rawDiscoverCalls(fetchFn).pop()).toContain('gender=female'));
   expect(seedOf(rawDiscoverCalls(fetchFn).pop() as string)).toBe(seedOf(first));
@@ -193,4 +201,15 @@ test('card cover shows up to 3 moment photos with +N, and falls back to initials
   expect(screen.getByTestId('cover-more')).toHaveTextContent('+5');
   expect(screen.getAllByTestId('cover-photos')).toHaveLength(1);
   expect(screen.getAllByText('AL').length).toBeGreaterThan(0);
+});
+
+test('non-binary sends gender=other and the gender chip clears it', async () => {
+  const fetchFn = await openHome();
+  await fireEvent.press(await screen.findByLabelText('Filters'));
+  await fireEvent.press(screen.getByLabelText('Gender'));
+  await fireEvent.press(screen.getByLabelText('Non-binary'));
+  await fireEvent.press(screen.getByLabelText('Show people'));
+  await waitFor(() => expect(discoverCalls(fetchFn).pop()).toBe('http://x/api/users/discover?gender=other&page=0&limit=20'));
+  await fireEvent.press(await screen.findByLabelText('Remove ⚧ Non-binary'));
+  await waitFor(() => expect(discoverCalls(fetchFn).pop()).toBe('http://x/api/users/discover?page=0&limit=20'));
 });
