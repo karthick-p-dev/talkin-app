@@ -12,7 +12,8 @@ import java.util.List;
 @RequestMapping("/api/rooms")
 public class RoomController {
 
-    public record CreateRoom(String topic, String language, JoinPolicy joinPolicy) {}
+    public record CreateRoom(String topic, String language, JoinPolicy joinPolicy, Boolean voice) {}
+    public record MuteBody(Boolean lock) {}
     public record UpdateRoom(String topic, JoinPolicy joinPolicy) {}
     public record AutoAccept(Boolean enabled) {}
     public record SendMessage(String body, String clientId) {}
@@ -29,7 +30,7 @@ public class RoomController {
     public ResponseEntity<RoomService.RoomDetail> create(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long me,
                                                          @RequestBody CreateRoom body) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(service.create(me, body.topic(), body.language(), body.joinPolicy()));
+                .body(service.create(me, body.topic(), body.language(), body.joinPolicy(), Boolean.TRUE.equals(body.voice())));
     }
 
     @GetMapping
@@ -106,6 +107,33 @@ public class RoomController {
     public ResponseEntity<Void> uncohost(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long me,
                                          @PathVariable Long id, @PathVariable Long userId) {
         service.setCohost(me, id, userId, false);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/me/mute")
+    public ResponseEntity<Void> muteMe(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long me, @PathVariable Long id) {
+        service.muteSelf(me, id, true);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/me/unmute")
+    public ResponseEntity<Void> unmuteMe(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long me, @PathVariable Long id) {
+        service.muteSelf(me, id, false);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/members/{userId}/mute")
+    public ResponseEntity<Void> mute(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long me,
+                                     @PathVariable Long id, @PathVariable Long userId,
+                                     @RequestBody(required = false) MuteBody body) {
+        service.muteOther(me, id, userId, true, body != null && Boolean.TRUE.equals(body.lock()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/members/{userId}/unmute")
+    public ResponseEntity<Void> unmute(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long me,
+                                       @PathVariable Long id, @PathVariable Long userId) {
+        service.muteOther(me, id, userId, false, false);
         return ResponseEntity.noContent().build();
     }
 

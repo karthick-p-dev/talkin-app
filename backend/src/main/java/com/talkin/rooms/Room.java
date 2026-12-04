@@ -36,6 +36,9 @@ public class Room {
     private boolean autoAccept;
 
     @Column(nullable = false)
+    private boolean voice;
+
+    @Column(nullable = false)
     private Instant createdAt;
 
     private Instant endedAt;
@@ -57,6 +60,7 @@ public class Room {
     public JoinPolicy getJoinPolicy() { return joinPolicy; }
     public State getState() { return state; }
     public boolean isAutoAccept() { return autoAccept; }
+    public boolean isVoice() { return voice; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getEndedAt() { return endedAt; }
     public boolean isLive() { return state == State.LIVE; }
@@ -65,6 +69,7 @@ public class Room {
     public void setJoinPolicy(JoinPolicy v) { this.joinPolicy = v; }
     public void setHostId(Long v) { this.hostId = v; }
     public void setAutoAccept(boolean v) { this.autoAccept = v; }
+    public void setVoice(boolean v) { this.voice = v; }
 
     public void end(Instant at) {
         this.state = State.ENDED;
