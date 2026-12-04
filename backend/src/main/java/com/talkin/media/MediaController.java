@@ -70,6 +70,7 @@ public class MediaController {
         CacheControl cache = CacheControl.maxAge(Duration.ofDays(365)).cachePublic();
         if (range == null) {
             return ok.contentType(MediaType.parseMediaType(type)).header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                    .header("X-Content-Type-Options", "nosniff")
                     .cacheControl(cache).body(bytes);
         }
         long[] r = parseRange(range, bytes.length);
@@ -81,6 +82,7 @@ public class MediaController {
                 .contentType(MediaType.parseMediaType(type))
                 .header(HttpHeaders.ACCEPT_RANGES, "bytes")
                 .header(HttpHeaders.CONTENT_RANGE, "bytes " + r[0] + "-" + r[1] + "/" + bytes.length)
+                .header("X-Content-Type-Options", "nosniff")
                 .cacheControl(cache)
                 .body(Arrays.copyOfRange(bytes, (int) r[0], (int) r[1] + 1));
     }
