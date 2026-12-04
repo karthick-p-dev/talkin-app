@@ -95,7 +95,7 @@ public class ConversationListService {
                 .orElse(null);
         Instant updated = last.map(Message::getSentAt)
                 .orElseGet(() -> conversations.findById(conversationId).orElseThrow().getCreatedAt());
-        LastMessage lm = last.map(m -> new LastMessage(m.getId(), previewOf(m), m.getSenderId(), m.getSentAt()))
+        LastMessage lm = last.map(m -> new LastMessage(m.getId(), previewOf(userId, m), m.getSenderId(), m.getSentAt()))
                 .orElse(null);
         Instant readAt = mine.getLastReadAt();
         long unread = readAt == null
@@ -106,7 +106,12 @@ public class ConversationListService {
                 left == null ? null : new SendLimit(left));
     }
 
-    private String previewOf(Message m) {
+    private String previewOf(Long viewerId, Message m) {
+        if (m.isCall()) {
+            boolean missed = !m.getSenderId().equals(viewerId)
+                    && java.util.Set.of("missed", "no_answer", "cancelled", "busy").contains(m.getCallEndReason());
+            return missed ? "Missed voice call" : "Voice call";
+        }
         if (m.isDeleted() || !"voice".equals(m.getType())) return m.getBody();
         int sec = (int) Math.round(mediaRows.findById(m.getVoiceId() == null ? "" : m.getVoiceId())
                 .map(v -> v.getDurationMs() == null ? 0 : v.getDurationMs()).orElse(0) / 1000.0);

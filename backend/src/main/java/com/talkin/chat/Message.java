@@ -50,6 +50,15 @@ public class Message {
     @Column(name = "client_id", length = 36)
     private String clientId;
 
+    @Column(name = "call_id")
+    private Long callId;
+
+    @Column(name = "call_end_reason", length = 20)
+    private String callEndReason;
+
+    @Column(name = "call_duration_ms")
+    private Long callDurationMs;
+
     protected Message() {}
 
     public Message(Long conversationId, Long senderId, String body) {
@@ -72,6 +81,18 @@ public class Message {
     public Instant getDeletedAt()   { return deletedAt; }
     public String getClientId()     { return clientId; }
     public boolean isDeleted()      { return deletedAt != null; }
+
+    public Long getCallId()            { return callId; }
+    public String getCallEndReason()   { return callEndReason; }
+    public Long getCallDurationMs()    { return callDurationMs; }
+    public boolean isCall()            { return "call".equals(type); }
+
+    public void setCall(Long id, String endReason, long durationMs) {
+        this.type = "call";
+        this.callId = id;
+        this.callEndReason = endReason;
+        this.callDurationMs = durationMs;
+    }
 
     public void setSentAt(Instant v)    { this.sentAt = v; }
     public void setReplyToId(Long v)    { this.replyToId = v; }

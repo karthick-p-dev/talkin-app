@@ -161,7 +161,7 @@ public class ChatService {
         }
         if (replyToId != null) {
             Message target = messages.findById(replyToId).orElse(null);
-            if (target == null || !target.getConversationId().equals(conversationId)
+            if (target == null || target.isCall() || !target.getConversationId().equals(conversationId)
                     || hidden.existsById(new MessageHidden.Key(replyToId, userId))) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REPLY", "Cannot reply to that message");
             }
@@ -190,6 +190,27 @@ public class ChatService {
         presence.touch(userId);
         publish(ChatEvent.MESSAGE_NEW, conversationId, userId, others, Map.of("messageId", m.getId()));
         return new SendResult(m, true);
+    }
+
+    @Transactional
+    public Message addCallLog(Long conversationId, Long callerId, Long callId, String endReason, long durationMs,
+                              Instant at) {
+        Message m = new Message(conversationId, callerId, null);
+        m.setCall(callId, endReason, durationMs);
+        m.setSentAt(at);
+        m = messages.save(m);
+        List<Long> all = participants.findByConversationId(conversationId).stream()
+                .map(ConversationParticipant::getUserId).toList();
+        for (Long id : all) {
+            participants.findById(new ConversationParticipant.Key(conversationId, id)).ifPresent(p -> {
+                if (p.getHiddenAt() != null) {
+                    p.setHiddenAt(null);
+                    participants.save(p);
+                }
+            });
+        }
+        publish(ChatEvent.MESSAGE_NEW, conversationId, callerId, all, Map.of("messageId", m.getId()));
+        return m;
     }
 
     public List<Message> list(Long userId, Long conversationId, Long after) {
@@ -243,6 +264,9 @@ public class ChatService {
             return;
         }
         if (!"everyone".equals(scope)) throw new InvalidMessageException("for must be everyone or me");
+        if (m.isCall()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_DELETABLE", "Call messages can only be deleted for you");
+        }
         requireSender(userId, m);
         if (m.isDeleted()) return;
         Instant now = clock.instant();
@@ -280,6 +304,9 @@ public class ChatService {
         Message m = requireMessage(messageId);
         requireParticipant(userId, m.getConversationId());
         requireNotBlocked(userId, m.getConversationId());
+        if (m.isCall()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_REACTABLE", "Call messages cannot be reacted to");
+        }
         if (kind == null || !REACTION_KINDS.contains(kind)) throw new InvalidMessageException("Unknown reaction");
         var key = new MessageReaction.Key(messageId, userId);
         var existing = reactions.findById(key);

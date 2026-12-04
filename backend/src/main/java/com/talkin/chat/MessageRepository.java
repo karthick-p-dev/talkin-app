@@ -34,13 +34,22 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
             order by m.id desc""")
     List<Message> pageLatest(@Param("c") Long c, @Param("u") Long u, Pageable page);
 
-    boolean existsByConversationIdAndSenderIdNot(Long cid, Long uid);
+    @Query("select count(m) > 0 from Message m where m.conversationId = :c and m.senderId <> :u and m.type <> 'call'")
+    boolean existsByConversationIdAndSenderIdNot(@Param("c") Long c, @Param("u") Long u);
 
-    long countByConversationIdAndSenderId(Long cid, Long uid);
+    @Query("select count(m) from Message m where m.conversationId = :c and m.senderId = :u and m.type <> 'call'")
+    long countByConversationIdAndSenderId(@Param("c") Long c, @Param("u") Long u);
 
-    long countByConversationIdAndSenderIdNot(Long cid, Long uid);
+    @Query("""
+            select count(m) from Message m where m.conversationId = :c and m.senderId <> :u
+            and (m.type <> 'call' or m.callEndReason in ('missed', 'no_answer', 'cancelled', 'busy'))""")
+    long countByConversationIdAndSenderIdNot(@Param("c") Long c, @Param("u") Long u);
 
-    long countByConversationIdAndSenderIdNotAndSentAtAfter(Long cid, Long uid, java.time.Instant since);
+    @Query("""
+            select count(m) from Message m where m.conversationId = :c and m.senderId <> :u and m.sentAt > :since
+            and (m.type <> 'call' or m.callEndReason in ('missed', 'no_answer', 'cancelled', 'busy'))""")
+    long countByConversationIdAndSenderIdNotAndSentAtAfter(@Param("c") Long c, @Param("u") Long u,
+                                                          @Param("since") java.time.Instant since);
 
     @Query("""
             select count(m) > 0 from Message m

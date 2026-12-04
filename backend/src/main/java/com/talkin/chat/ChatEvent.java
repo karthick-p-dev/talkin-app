@@ -14,4 +14,7 @@ public record ChatEvent(String type, Long conversationId, Long actorId, List<Lon
     public static final String RECEIPT_READ = "receipt.read";
     public static final String TYPING = "typing";
     public static final String PRESENCE = "presence";
+    public static final String CALL_INCOMING = "call.incoming";
+    public static final String CALL_STATE = "call.state";
+    public static final String CALL_SIGNAL = "call.signal";
 }
