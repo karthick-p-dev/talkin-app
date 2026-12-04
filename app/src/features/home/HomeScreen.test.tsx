@@ -181,3 +181,16 @@ test('pull to refresh gets a new mix from page 0', async () => {
   expect(seedOf(after)).not.toBe(before);
   expect(await screen.findByText('P10')).toBeTruthy();
 });
+
+test('card cover shows up to 3 moment photos with +N, and falls back to initials', async () => {
+  await openHome({ discover: () => [
+    { ...ana, id: 20, displayName: 'Pia', coverPhotos: ['/api/media/a', '/api/media/b', '/api/media/c'], coverPhotoTotal: 8 },
+    { ...ana, id: 21, displayName: 'Noa', coverPhotos: [], coverPhotoTotal: 0 },
+  ] });
+  await screen.findByText('Pia');
+  expect(screen.getAllByTestId('cover-photo')).toHaveLength(3);
+  expect(screen.getAllByTestId('cover-photo')[0].props.source).toEqual({ uri: 'http://x/api/media/a' });
+  expect(screen.getByTestId('cover-more')).toHaveTextContent('+5');
+  expect(screen.getAllByTestId('cover-photos')).toHaveLength(1);
+  expect(screen.getAllByText('AL').length).toBeGreaterThan(0);
+});

@@ -13,6 +13,8 @@ export interface Person {
   gender?: string | null;
   online?: boolean;
   recentActive?: boolean;
+  coverPhotos?: string[];
+  coverPhotoTotal?: number;
 }
 
 export interface DiscoverFilters {
