@@ -22,6 +22,8 @@ export interface Colors {
   tickRead: string;
   danger: string;
   bubbleTheirs: string;
+  translate: string;
+  translateBg: string;
 }
 
 export const lightColors: Colors = {
@@ -46,6 +48,8 @@ export const lightColors: Colors = {
   tickRead: '#0A84FF',
   danger: '#FF3B30',
   bubbleTheirs: '#E9E9EB',
+  translate: '#5E5CE6',
+  translateBg: 'rgba(94,92,230,0.16)',
 };
 
 export const darkColors: Colors = {
@@ -70,6 +74,8 @@ export const darkColors: Colors = {
   tickRead: '#0A84FF',
   danger: '#FF453A',
   bubbleTheirs: 'rgba(118,118,128,0.24)',
+  translate: '#7D7AFF',
+  translateBg: 'rgba(125,122,255,0.22)',
 };
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;

@@ -112,6 +112,7 @@ public class ConversationListService {
                     && java.util.Set.of("missed", "no_answer", "cancelled", "busy").contains(m.getCallEndReason());
             return missed ? "Missed voice call" : "Voice call";
         }
+        if (!m.isDeleted() && "image".equals(m.getType())) return "Photo";
         if (m.isDeleted() || !"voice".equals(m.getType())) return m.getBody();
         int sec = (int) Math.round(mediaRows.findById(m.getVoiceId() == null ? "" : m.getVoiceId())
                 .map(v -> v.getDurationMs() == null ? 0 : v.getDurationMs()).orElse(0) / 1000.0);

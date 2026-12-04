@@ -134,7 +134,7 @@ test('party rules: the sheet shows on the first entry only, Got it closes it, an
 });
 
 test('party rules: a person who saw them before does not see the sheet, but still has the pinned card', async () => {
-  const prefs = new MemoryPrefsStore({ notifyMessages: true, notifyFollowers: true, partyRulesSeen: true });
+  const prefs = new MemoryPrefsStore({ notifyMessages: true, notifyFollowers: true, writeTo: 'their', showYouWrote: true, partyRulesSeen: true });
   await openParty(prefs);
   await enter();
   expect(await screen.findByTestId('rules-card')).toBeTruthy();
@@ -144,7 +144,7 @@ test('party rules: a person who saw them before does not see the sheet, but stil
 test('waiting faces scroll in a horizontal row for everyone, with the title and a hand', async () => {
   const faces = Array.from({ length: 6 }, (_, i) => face(20 + i, `Guest${i}`));
   room = detail({ members: [member(MARIA, 'HOST'), member(ME, 'MEMBER'), ...faces.map((f, i) => member(f, 'WATCHER', i === 1))] });
-  await openParty(new MemoryPrefsStore({ notifyMessages: true, notifyFollowers: true, partyRulesSeen: true }));
+  await openParty(new MemoryPrefsStore({ notifyMessages: true, notifyFollowers: true, writeTo: 'their', showYouWrote: true, partyRulesSeen: true }));
   await enter();
   expect(await screen.findByText('Waiting · 6')).toBeTruthy();
   expect(screen.getByTestId('waiting-row').props.horizontal).toBe(true);
@@ -155,7 +155,7 @@ test('waiting faces scroll in a horizontal row for everyone, with the title and 
 
 test('a member opens a waiting face in the drawer and closes it back to the party', async () => {
   room = detail({ members: [member(MARIA, 'HOST'), member(ME, 'MEMBER'), member(face(21, 'Noor'), 'WATCHER', true)] });
-  await openParty(new MemoryPrefsStore({ notifyMessages: true, notifyFollowers: true, partyRulesSeen: true }));
+  await openParty(new MemoryPrefsStore({ notifyMessages: true, notifyFollowers: true, writeTo: 'their', showYouWrote: true, partyRulesSeen: true }));
   await enter();
   await fireEvent.press(await screen.findByLabelText('Waiting Noor'));
   expect(await screen.findByTestId('profile-drawer')).toBeTruthy();
@@ -166,7 +166,7 @@ test('a member opens a waiting face in the drawer and closes it back to the part
 });
 
 test('the drawer shows the profile, counts and a working Follow button', async () => {
-  await openParty(new MemoryPrefsStore({ notifyMessages: true, notifyFollowers: true, partyRulesSeen: true }));
+  await openParty(new MemoryPrefsStore({ notifyMessages: true, notifyFollowers: true, writeTo: 'their', showYouWrote: true, partyRulesSeen: true }));
   await enter();
   await fireEvent.press(await screen.findByLabelText('Seat Maria'));
   expect(await screen.findByText('Hola')).toBeTruthy();

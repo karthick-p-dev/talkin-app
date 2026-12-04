@@ -17,11 +17,12 @@ public class MessageMapper {
     public record ReactionView(Long userId, String kind) {}
     public record ReplyView(Long id, Long senderId, String senderName, String body, boolean deleted) {}
     public record VoiceView(String url, int durationMs) {}
+    public record ImageView(String url, int width, int height) {}
     public record CallView(String endReason, long durationMs, boolean outgoing) {}
     public record MessageResponse(Long id, String body, Long senderId, Instant sentAt, String senderName,
                                   List<ReactionView> reactions, String clientId, ReplyView replyTo,
                                   Instant editedAt, boolean deleted, String status,
-                                  boolean canEdit, boolean canDelete, VoiceView voice, CallView call,
+                                  boolean canEdit, boolean canDelete, VoiceView voice, CallView call, ImageView image,
                                   OriginalView original) {}
     public record OriginalView(String body, String lang) {}
 
@@ -63,6 +64,10 @@ public class MessageMapper {
         List<String> voiceIds = msgs.stream().map(Message::getVoiceId).filter(Objects::nonNull).toList();
         if (!voiceIds.isEmpty()) mediaRows.findAllById(voiceIds).forEach(v -> voices.put(v.getId(), v));
 
+        Map<String, Media> images = new HashMap<>();
+        List<String> imageIds = msgs.stream().map(Message::getImageId).filter(Objects::nonNull).toList();
+        if (!imageIds.isEmpty()) mediaRows.findAllById(imageIds).forEach(v -> images.put(v.getId(), v));
+
         Map<Long, List<MessageReaction>> rs = reactions
                 .findByMessageIdIn(msgs.stream().map(Message::getId).toList()).stream()
                 .collect(Collectors.groupingBy(MessageReaction::getMessageId));
@@ -101,6 +106,8 @@ public class MessageMapper {
             Media vm = m.isDeleted() || m.getVoiceId() == null ? null : voices.get(m.getVoiceId());
             VoiceView voice = vm == null ? null
                     : new VoiceView("/api/media/" + vm.getId(), vm.getDurationMs() == null ? 0 : vm.getDurationMs());
+            Media im = m.isDeleted() || m.getImageId() == null ? null : images.get(m.getImageId());
+            ImageView image = im == null ? null : new ImageView("/api/media/" + im.getId(), im.getWidth(), im.getHeight());
             out.add(new MessageResponse(m.getId(), m.isDeleted() ? null : m.getBody(), m.getSenderId(),
                     m.getSentAt(), nameOf(byId.get(m.getSenderId())),
                     rs.getOrDefault(m.getId(), List.of()).stream()
@@ -108,7 +115,7 @@ public class MessageMapper {
                     m.getClientId(), reply, m.getEditedAt(), m.isDeleted(), status,
                     open && "text".equals(m.getType()), open, voice,
                     m.isCall() ? new CallView(m.getCallEndReason(),
-                            m.getCallDurationMs() == null ? 0 : m.getCallDurationMs(), mine) : null,
+                            m.getCallDurationMs() == null ? 0 : m.getCallDurationMs(), mine) : null, image,
                     mine && !m.isDeleted() && m.getOriginalBody() != null
                             ? new OriginalView(m.getOriginalBody(), m.getOriginalLang()) : null));
         }

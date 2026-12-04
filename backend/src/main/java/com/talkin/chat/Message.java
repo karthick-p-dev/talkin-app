@@ -35,6 +35,9 @@ public class Message {
     @Column(name = "voice_id", length = 32)
     private String voiceId;
 
+    @Column(name = "image_id", length = 32)
+    private String imageId;
+
     @Column(name = "sent_at", nullable = false)
     private Instant sentAt = Instant.now();
 
@@ -80,6 +83,7 @@ public class Message {
     public String getBody()         { return body; }
     public String getMediaUrl()     { return mediaUrl; }
     public String getVoiceId()      { return voiceId; }
+    public String getImageId()      { return imageId; }
     public Instant getSentAt()      { return sentAt; }
 
     public Long getReplyToId()      { return replyToId; }
@@ -107,6 +111,7 @@ public class Message {
     public void setClientId(String v)   { this.clientId = v; }
     public void setType(String v)       { this.type = v; }
     public void setVoiceId(String v)    { this.voiceId = v; }
+    public void setImageId(String v)    { this.imageId = v; }
     public void setBody(String v)       { this.body = v; }
     public void setOriginal(String body, String lang) { this.originalBody = body; this.originalLang = lang; }
     public void setEditedAt(Instant v)  { this.editedAt = v; }

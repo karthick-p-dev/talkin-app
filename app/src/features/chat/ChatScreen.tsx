@@ -8,7 +8,9 @@ import { getUser, OtherProfile } from '../../api/people';
 import { startRealtime } from '../../realtime';
 import { CallLogRow } from '../calls/CallLogRow';
 import { useCalls } from '../calls/CallsProvider';
-import { getMyProfile } from '../profile/profileApi';
+import { usePrefs } from '../../prefs';
+import { updateMe } from '../me/meApi';
+import { getMyProfile, Profile } from '../profile/profileApi';
 import { LANGUAGES } from '../profile/languages';
 import { useTheme } from '../../theme';
 import { Avatar, Icon, MessageBubble, Tick } from '../../ui';
@@ -18,6 +20,10 @@ import { DeleteSheet, MessageMenu, REACTIONS } from './MessageMenu';
 import { SwipeToReply } from './SwipeToReply';
 import { DeniedCard, HoldHint, LockedBar, LockHandle, MicSlot, RecordingBar } from './voice/VoiceComposer';
 import { useVoiceRecorder } from './voice/useVoiceRecorder';
+import { TranslateLanguagePage } from './translate/TranslateLanguagePage';
+import { TranslateButton, TranslationBlock, WriteLine } from './translate/TranslateParts';
+import { useIncomingTranslate } from './translate/useIncomingTranslate';
+import { useWriteTranslate } from './translate/useWriteTranslate';
 import { VoiceBubble } from './voice/VoiceBubble';
 import { hashBars, levelsToBars } from './voice/voiceUtil';
 
@@ -72,6 +78,11 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
   const [myId, setMyId] = useState<number | null>(null);
   const [myLang, setMyLang] = useState<string | null>(null);
   const [autoTranslate, setAutoTranslate] = useState(true);
+  const [me, setMe] = useState<Profile | null>(null);
+  const { prefs } = usePrefs();
+  const [langPage, setLangPage] = useState<{ kind: 'incoming'; m: ChatMessage } | { kind: 'write' } | null>(null);
+  const [writeOn, setWriteOn] = useState(false);
+  const [writeLang, setWriteLang] = useState<string | null>(null);
   const [other, setOther] = useState<OtherProfile | null>(null);
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState('');
@@ -105,6 +116,11 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
     void store.sendVoice(r, reply);
     setTimeout(toEnd, 0);
   });
+  const inc = useIncomingTranslate(api, myLang);
+  const theirLang = other?.nativeLang ?? null;
+  const myNative = me?.nativeLang || myLang;
+  const effectiveWriteLang = writeLang ?? (prefs.writeTo === 'their' ? theirLang : null);
+  const write = useWriteTranslate(api, draft, effectiveWriteLang, writeOn && !editing);
   const rows = useMemo(() => withDateLines(st.messages, st.pending), [st.messages, st.pending]);
   const data = useMemo(() => [...rows].reverse(), [rows]);
 
@@ -125,6 +141,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
     getMyProfile(api).then(
       (me) => {
         if (!live) return;
+        setMe(me);
         setMyId(me.id ?? null);
         myIdRef.current = me.id ?? null;
         setMyLang(me.translateTo || me.nativeLang || null);
@@ -235,6 +252,45 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
     setTimeout(toEnd, 0);
   };
 
+  const toggleWrite = () => {
+    if (writeOn) {
+      setWriteOn(false);
+      return;
+    }
+    setWriteOn(true);
+    if (prefs.writeTo === 'ask') {
+      setWriteLang(null);
+      setLangPage({ kind: 'write' });
+    }
+  };
+
+  const sendTranslation = () => {
+    const typed = draft.trim();
+    if (write.state.status !== 'ok' || write.state.source !== typed || !write.state.text.trim() || !typed) return;
+    typing(false);
+    const reply = replyTo;
+    const original = { body: typed, lang: myNative ?? 'en' };
+    setDraft('');
+    setReplyTo(null);
+    void store.send(write.state.text, reply, undefined, original);
+    setTimeout(toEnd, 0);
+  };
+
+  const pickLanguage = (code: string, all: boolean) => {
+    const page = langPage;
+    setLangPage(null);
+    if (!page) return;
+    if (page.kind === 'write') {
+      setWriteLang(code);
+      return;
+    }
+    inc.pick(page.m, code);
+    if (all && me) {
+      setMyLang(code);
+      updateMe(api, me, { appLanguage: me.appLanguage ?? undefined, translateTo: code, autoTranslate: me.autoTranslate ?? undefined }).then(setMe, () => say('Could not save your language'));
+    }
+  };
+
   const pick = (kind: ReactionKind) => {
     const m = menuFor;
     setMenuFor(null);
@@ -309,6 +365,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           mine
           voice={p.voice ? <VoiceBubble id={p.clientId} uri={p.voice.uri} durationMs={p.voice.durationMs} mine bars={store.levels.has(p.clientId) ? levelsToBars(store.levels.get(p.clientId) ?? []) : hashBars(p.clientId)} /> : undefined}
           quote={p.replyTo ? { name: p.replyTo.senderId === myId ? 'You' : p.replyTo.senderName, body: p.replyTo.body, deleted: p.replyTo.deleted } : null}
+          youWrote={prefs.showYouWrote ? p.original?.body : undefined}
           tick={p.state === 'failed' ? 'failed' : 'sending'}
           time={clockTime(p.sentAt)}
           onPress={p.state === 'failed' ? () => void store.retry(p.clientId) : undefined}
@@ -319,6 +376,8 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
     const m = item.msg;
     const mine = m.senderId === myId;
     if (m.call) return <CallLogRow call={m.call} time={clockTime(m.sentAt)} onPress={placeCall} />;
+    const entry = inc.entries[m.id];
+    const canTranslate = !mine && !m.deleted && !!m.body && !m.voice;
     const tick: Tick | undefined = mine && !m.deleted ? (m.status ?? 'sent') : undefined;
     return (
       <SwipeToReply onReply={() => !m.deleted && startReply(m)}>
@@ -330,6 +389,9 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           time={clockTime(m.sentAt)}
           mine={mine}
           translation={mine ? undefined : translations[m.id]}
+          youWrote={mine && prefs.showYouWrote ? m.original?.body : undefined}
+          extra={entry?.open ? <TranslationBlock entry={entry} code={entry.lang ?? myLang} onChip={() => setLangPage({ kind: 'incoming', m })} onFold={() => inc.toggle(m)} onRetry={() => inc.retry(m)} /> : undefined}
+          side={canTranslate && !entry?.open ? <TranslateButton onPress={() => inc.toggle(m)} /> : undefined}
           reactions={pillsOf(m)}
           quote={m.replyTo ? { name: m.replyTo.senderId === myId ? 'You' : m.replyTo.senderName, body: m.replyTo.body, deleted: m.replyTo.deleted } : null}
           tick={tick}
@@ -473,6 +535,18 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
         </View>
       ) : null}
       {rec.denied ? <DeniedCard onClose={rec.dismissDenied} /> : null}
+      {writeOn && !editing && !blocked && rec.phase === 'idle' ? (
+        <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>
+          <WriteLine
+            code={effectiveWriteLang}
+            state={write.state}
+            canSend={write.state.source === draft.trim()}
+            onChip={() => setLangPage({ kind: 'write' })}
+            onSend={sendTranslation}
+            onRetry={write.retry}
+          />
+        </View>
+      ) : null}
       {blocked ? null : (
       <View style={[styles.composer, { paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: spacing.sm }]}>
         {rec.phase === 'holding' ? <LockHandle /> : null}
@@ -486,6 +560,15 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
             <View style={[styles.round, { backgroundColor: colors.fill }]}>
               <Icon name="add" size={20} />
             </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Translate what I write"
+              accessibilityState={{ selected: writeOn }}
+              onPress={toggleWrite}
+              style={[styles.round, { backgroundColor: writeOn ? colors.translateBg : colors.fill }]}
+            >
+              <Icon name="language-outline" size={20} color={writeOn ? colors.translate : colors.textMuted} />
+            </Pressable>
             <TextInput
               accessibilityLabel="Message"
               placeholder="Message"
@@ -514,6 +597,16 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
         )}
       </View>
       )}
+      {langPage ? (
+        <TranslateLanguagePage
+          selected={langPage.kind === 'write' ? effectiveWriteLang : inc.entries[langPage.m.id]?.lang ?? myLang}
+          mine={langPage.kind === 'write' ? myNative : myLang}
+          theirs={theirLang}
+          allSwitch={langPage.kind === 'incoming'}
+          onPick={pickLanguage}
+          onBack={() => setLangPage(null)}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
