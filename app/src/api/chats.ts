@@ -55,6 +55,7 @@ export interface ChatMessage {
   canDelete?: boolean;
   senderName?: string;
   voice?: { url: string; durationMs: number } | null;
+  call?: { endReason: string; durationMs: number; outgoing: boolean } | null;
 }
 
 export type ReactionKind = 'heart' | 'laugh' | 'wow' | 'sad' | 'thumbs_up';

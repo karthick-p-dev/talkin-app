@@ -6,6 +6,8 @@ import { ApiClient } from '../../api/client';
 import { ChatMessage, getTranslation, markDelivered, markRead, ReactionKind, reactToMessage, removeReaction, sendTyping } from '../../api/chats';
 import { getUser, OtherProfile } from '../../api/people';
 import { startRealtime } from '../../realtime';
+import { CallLogRow } from '../calls/CallLogRow';
+import { useCalls } from '../calls/CallsProvider';
 import { getMyProfile } from '../profile/profileApi';
 import { LANGUAGES } from '../profile/languages';
 import { useTheme } from '../../theme';
@@ -82,6 +84,8 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
   const [flash, setFlash] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [tip, setTip] = useState(false);
+  const calls = useCalls();
   const [active, setActive] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
   const list = useRef<FlatList<Row>>(null);
   const myIdRef = useRef<number | null>(null);
@@ -105,7 +109,10 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
   const data = useMemo(() => [...rows].reverse(), [rows]);
 
   const name = other?.displayName || other?.username || title || 'Chat';
-  const status = st.typing
+  const inCall = userId != null && calls.state.otherId === userId && ['calling', 'connecting', 'active'].includes(calls.state.phase);
+  const status = inCall
+    ? 'in a call'
+    : st.typing
     ? `${name.split(' ')[0]} is typing...`
     : st.presence?.online
       ? 'online'
@@ -281,6 +288,17 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
     if (m.body) Clipboard.setStringAsync(m.body).catch(() => {});
   };
 
+  const placeCall = () => {
+    if (userId == null) return;
+    if (other?.canCall === false) {
+      setTip(true);
+      setTimeout(() => setTip(false), 4000);
+      return;
+    }
+    if (calls.controller?.busy) return;
+    void calls.controller?.start(userId, name, other?.avatar ? { initials: other.avatar.initials, color: other.avatar.color } : { initials: initialsOf(name), color: '#7986cb' });
+  };
+
   const renderRow = ({ item }: { item: Row }) => {
     if ('date' in item) return <Text testID="date-line" style={[styles.date, { color: colors.textMuted }]}>{item.date}</Text>;
     if ('pending' in item) {
@@ -300,6 +318,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
     }
     const m = item.msg;
     const mine = m.senderId === myId;
+    if (m.call) return <CallLogRow call={m.call} time={clockTime(m.sentAt)} onPress={placeCall} />;
     const tick: Tick | undefined = mine && !m.deleted ? (m.status ?? 'sent') : undefined;
     return (
       <SwipeToReply onReply={() => !m.deleted && startReply(m)}>
@@ -351,14 +370,22 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           <View style={styles.mid}>
             <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{name}</Text>
             {status ? (
-              <Text testID="chat-status" numberOfLines={1} style={{ color: st.typing || st.presence?.online ? colors.onlineDot : colors.textMuted, fontSize: 12 }}>{status}</Text>
+              <Text testID="chat-status" numberOfLines={1} style={{ color: inCall || st.typing || st.presence?.online ? colors.onlineDot : colors.textMuted, fontSize: 12 }}>{status}</Text>
             ) : null}
           </View>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Call" style={styles.iconBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Call" accessibilityState={{ disabled: other?.canCall === false }} onPress={placeCall} style={[styles.iconBtn, other?.canCall === false ? { opacity: 0.35 } : null]}>
           <Icon name="call-outline" size={20} />
         </Pressable>
       </View>
+      {tip ? (
+        <Pressable testID="call-tip" onPress={() => setTip(false)} style={[styles.tip, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
+          <Text style={{ color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: 2 }}>Follow each other to call</Text>
+          <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+            {other?.isFollowing ? `You follow ${first}. Calls open when ${first} follows you back.` : `Calls open when you and ${first} follow each other.`}
+          </Text>
+        </Pressable>
+      ) : null}
       {st.failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load messages.</Text> : null}
       {st.loaded && st.messages.length === 0 && st.pending.length === 0 ? (
         <View style={styles.empty}>
@@ -498,6 +525,7 @@ const styles = StyleSheet.create({
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   mid: { flex: 1 },
   list: { flex: 1 },
+  tip: { position: 'absolute', right: 18, top: 74, width: 220, zIndex: 5, borderRadius: 14, borderWidth: 1, padding: 10, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 16, elevation: 4 },
   date: { alignSelf: 'center', fontSize: 11, fontWeight: '600', marginVertical: 4 },
   strip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, marginTop: 6 },
   toast: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, fontSize: 13, overflow: 'hidden' },

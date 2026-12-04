@@ -67,6 +67,7 @@ export class ChatStore {
   private listeners = new Set<() => void>();
   private syncing: Promise<void> | null = null;
   private again = false;
+  private syncAfterLoad: 'new' | 'full' | null = null;
   private typingTimer: ReturnType<typeof setTimeout> | null = null;
   private olderBusy = false;
   private closed = false;
@@ -121,6 +122,10 @@ export class ChatStore {
     try {
       const msgs = await listMessages(this.api, this.conversationId, { limit: PAGE });
       this.set({ loaded: true, failed: false, messages: msgs.slice().sort(byOrder), hasMore: msgs.length >= PAGE });
+      // Events that came in while the first page was loading.
+      const queued = this.syncAfterLoad;
+      this.syncAfterLoad = null;
+      if (queued) void this.sync(queued === 'full');
     } catch {
       this.set({ failed: true });
     }
@@ -163,13 +168,22 @@ export class ChatStore {
 
   // One fetch at a time: newer ids first, then the latest page so edits, deletes, ticks and reactions show up.
   sync(full = true): Promise<void> {
+    // Before the first page is in, remember the request and run it once load() finishes.
+    // Returning here (and not inside the async body) matters: an async body that returns at once
+    // runs its `finally` before `this.syncing` is assigned, which used to leave `syncing` set for ever
+    // and silently stopped every later live update in this chat.
+    if (!this.state.loaded) {
+      if (full) this.syncAfterLoad = 'full';
+      else if (!this.syncAfterLoad) this.syncAfterLoad = 'new';
+      return Promise.resolve();
+    }
     if (this.syncing) {
       this.again = this.again || full;
       return this.syncing;
     }
     this.syncing = (async () => {
       try {
-        if (!this.state.loaded) return;
+        await Promise.resolve();
         const fresh = await listMessages(this.api, this.conversationId, { after: this.lastId });
         this.merge(fresh);
         if (full) {
