@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-04 06:30 UTC
+Last updated: 2026-12-04 07:31 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -77,21 +77,21 @@ Health: ✅
 | 72 | ✅ done | Backend: voice call signalling, rules and call log |  |
 | 73 | ✅ done | App: voice calls |  |
 | 74 | ✅ done | Backend: chat rooms, members, waiting list, room chat |  |
-| 75 | 🔄 running | App: rooms list, new room, room screen, waiting list | task-75-app-rooms-list-new |
+| 75 | ✅ done | App: rooms list, new room, room screen, waiting list |  |
 
 ## Last run
 
-Started task 75 (App: rooms list, new room, room screen, waiting list) on `task-75-app-rooms-list-new` in /home/bkarpand/talkin-worktrees/task-75.
+Nothing to start: no todo tasks left.
 
 ## Last 7 runs
 
+  2026-12-04  ✅ success     task-75  tests: 0✅ 0❌
   2026-12-04  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-74  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-73  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-72  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
-  2026-12-04  ✅ success     task-71  tests: 0✅ 0❌
 
 ## Health check
 
