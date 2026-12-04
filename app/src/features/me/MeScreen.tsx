@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { getUser, hideReview, OtherProfile, unhideReview } from '../../api/people';
@@ -25,10 +25,7 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
   const [stats, setStats] = useState<OtherProfile | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [version, setVersion] = useState(0);
-  const scroll = useRef<ScrollView>(null);
-  const momentsY = useRef(0);
   const [tab, setTab] = useState<ProfileTab>('Moments');
-  const wrapY = useRef(0);
 
   useEffect(() => {
     getMe(api).then(setMe, () => setFailed(true));
@@ -45,7 +42,7 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-    <ScrollView ref={scroll} style={sheet ? { display: 'none' } : { backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: 100 }}>
+    <ScrollView style={sheet ? { display: 'none' } : { backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: 100 }}>
       {failed ? <Text style={{ color: colors.danger, margin: spacing.lg, marginTop: 60 }}>Could not load your profile.</Text> : null}
       {me ? (
         <>
@@ -64,13 +61,11 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
             }
             onFollowing={() => setSheet({ kind: 'list', tab: 'Following' })}
             onFollowers={() => setSheet({ kind: 'list', tab: 'Followers' })}
-            onMoments={() => { setTab('Moments'); scroll.current?.scrollTo({ y: wrapY.current + momentsY.current, animated: true }); }}
-            onReviews={() => { setTab('Reviews'); scroll.current?.scrollTo({ y: wrapY.current + momentsY.current, animated: true }); }}
             onLikes={() => setSheet({ kind: 'likes' })}
             onVisitors={() => setSheet({ kind: 'visits' })}
             emptyAbout="Tell people about yourself."
           />
-          <View onLayout={(e) => (wrapY.current = e.nativeEvent.layout.y)} style={{ paddingHorizontal: spacing.lg, gap: spacing.lg, marginTop: spacing.lg }}>
+          <View style={{ paddingHorizontal: spacing.lg, gap: spacing.lg, marginTop: spacing.lg }}>
           {progress < 100 ? (
           <Group>
             <View style={{ padding: spacing.lg }}>
@@ -93,7 +88,7 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
             </View>
           </Group>
           ) : null}
-          <View testID="moments-section" onLayout={(e) => (momentsY.current = e.nativeEvent.layout.y)} style={{ gap: spacing.sm }}>
+          <View testID="moments-section" style={{ gap: spacing.sm }}>
             <ProfileTabs tab={tab} onTab={setTab} moments={stats?.momentCount ?? 0} reviews={stats?.reviewCount ?? 0} />
             {tab === 'Reviews' ? (
               myId != null ? (

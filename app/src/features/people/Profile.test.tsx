@@ -109,7 +109,7 @@ test('Luna profile shows flag, age, languages, interests, About card, counts and
   expect(screen.getByText('Translate')).toBeTruthy();
   expect(screen.getByTestId('chip-speak')).toBeTruthy();
   expect(screen.getByText('🎵 Music')).toBeTruthy();
-  expect(screen.getAllByText('Reviews').length).toBe(2);
+  expect(screen.getAllByText('Reviews').length).toBe(1);
   expect(screen.getByText('No reviews yet.')).toBeTruthy();
   expect(screen.getByText('Say Hi')).toBeTruthy();
 });
@@ -251,7 +251,7 @@ test('Say Hi opens the chat sheet and Back returns to the profile', async () => 
 test('Me shows follower lists and my reviews', async () => {
   await start('Me');
   await fireEvent.press(await screen.findByLabelText('Reviews tab'));
-  expect((await screen.findAllByText('Reviews')).length).toBe(2);
+  expect((await screen.findAllByText('Reviews')).length).toBe(1);
   expect(await screen.findByText('Kind')).toBeTruthy();
   expect(screen.queryByText('Write a review')).toBeNull();
   await fireEvent.press(screen.getByLabelText('Followers list'));
