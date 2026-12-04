@@ -50,6 +50,7 @@ export interface RoomDetail {
   seatCount: number;
   watcherCount: number;
   createdAt: string;
+  endsAt?: string | null;
 }
 
 export interface RoomItem {
@@ -131,6 +132,6 @@ export async function tryJoin(api: ApiClient, id: number): Promise<JoinResult> {
   try {
     return { ok: true, room: await joinRoom(api, id) };
   } catch (e) {
-    return { ok: false, code: errorCode(e), text: errorText(e, 'Could not join this room. Try again.') };
+    return { ok: false, code: errorCode(e), text: errorText(e, 'Could not join this party. Try again.') };
   }
 }

@@ -2,6 +2,7 @@ export interface Prefs {
   notifyMessages: boolean;
   notifyFollowers: boolean;
   account?: { method: string; email?: string };
+  partyRulesSeen?: boolean;
 }
 
 export interface PrefsStore {
@@ -18,6 +19,7 @@ export function parsePrefs(raw: string | null | undefined): Prefs {
     return {
       notifyMessages: o.notifyMessages !== false,
       notifyFollowers: o.notifyFollowers !== false,
+      partyRulesSeen: o.partyRulesSeen === true ? true : undefined,
       account: o.account && typeof o.account.method === 'string' ? o.account : undefined,
     };
   } catch {
