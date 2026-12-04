@@ -289,6 +289,44 @@ describe('voice bubble', () => {
     expect(screen.getAllByTestId('voice-duration')[1].props.children).toBe('0:03');
   });
 
+  test('at the end of a note the bubble returns to play, resets the wave and time, and keeps the speed chip', async () => {
+    await openChat(list);
+    const plays = await screen.findAllByLabelText('Play voice message');
+    await fireEvent.press(plays[1]);
+    const p = audioMock.players[0];
+    await fireEvent.press(screen.getByLabelText('Playback speed 1x'));
+    await act(async () => {
+      p.currentTime = 1.5;
+    });
+    await waitFor(() => expect(screen.getAllByTestId('wave-bar-played').length).toBeGreaterThan(10));
+    await act(async () => {
+      p.currentTime = 3;
+    });
+    await waitFor(() => expect(screen.getAllByLabelText('Play voice message')).toHaveLength(2));
+    expect(screen.queryByTestId('wave-bar-played')).toBeNull();
+    expect(screen.getAllByTestId('voice-duration')[1].props.children).toBe('0:03');
+    expect(screen.getByLabelText('Playback speed 1.5x')).toBeTruthy();
+    expect(p.playing).toBe(false);
+    await fireEvent.press(screen.getAllByLabelText('Play voice message')[1]);
+    expect(p.playing).toBe(true);
+    expect(p.rate).toBe(1.5);
+  });
+
+  test('a finish event from the player returns the icon to play, and a stale one does not reset another note', async () => {
+    await openChat(list);
+    const plays = await screen.findAllByLabelText('Play voice message');
+    await fireEvent.press(plays[1]);
+    const p = audioMock.players[0];
+    await act(async () => p.listeners.playbackStatusUpdate({ didJustFinish: true }));
+    expect(screen.getAllByLabelText('Play voice message')).toHaveLength(2);
+    await fireEvent.press(screen.getAllByLabelText('Play voice message')[1]);
+    await fireEvent.press(screen.getAllByLabelText('Play voice message')[0]);
+    expect(screen.getAllByLabelText('Pause voice message')).toHaveLength(1);
+    await act(async () => p.listeners.playbackStatusUpdate({ didJustFinish: false }));
+    expect(screen.getAllByLabelText('Pause voice message')).toHaveLength(1);
+    expect(screen.getAllByLabelText('Play voice message')).toHaveLength(1);
+  });
+
   test('a deleted voice note reads "This message was deleted"', async () => {
     await openChat([{ id: 1, body: null, senderId: 2, sentAt: '2020-01-01T10:01:00Z', deleted: true, voice: null }]);
     expect(await screen.findByText('This message was deleted')).toBeTruthy();
