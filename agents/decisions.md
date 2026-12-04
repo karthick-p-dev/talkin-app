@@ -71,3 +71,8 @@ Decided by: Karthick (Q5)
 What: light background, near-black text and buttons, frosted glass cards, grey initials avatars, colour only for meaning. Dark mode and other accents are theme settings.
 Spec: agents/app-design.md. Reference: design/glass.html (Light, Black and white).
 Decided by: Karthick
+
+## 2026-12-04 | Stay one modular app for launch; Redis before Kafka
+What: keep one Spring Boot app, run 2 copies behind Caddy, add Postgres, Redis, R2 and coturn. Events go through an outbox and an EventPublisher plug. Kafka and microservices wait for the triggers in agents/scaling-plan.md section 8.
+Why: 0 users, 1 developer, the wallet needs one database, and a like does not need Kafka.
+Decided by: Kiro (proposed). Karthick to confirm.

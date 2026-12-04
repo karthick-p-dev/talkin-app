@@ -22,6 +22,7 @@ public class RoomEvents {
     public static final String SEAT_FREE = "room.seat_free";
     public static final String UPDATED = "room.updated";
     public static final String ENDED = "room.ended";
+    public static final String EXPIRING = "room.expiring";
     public static final String REMOVED = "room.removed";
     public static final String MIC = "room.mic";
     public static final String SIGNAL = "room.signal";

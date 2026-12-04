@@ -7,7 +7,9 @@ import com.talkin.calls.CallService;
 import com.talkin.rooms.Room.JoinPolicy;
 import com.talkin.rooms.RoomMember.Role;
 import com.talkin.users.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,7 @@ public class RoomService {
 
     static final int MAX_SIGNAL_BYTES = 16 * 1024;
     static final Set<String> SIGNAL_KINDS = Set.of("offer", "answer", "ice");
+    static final Duration EXPIRY_WARNING = Duration.ofMinutes(5);
     static final int SEATS = 10;
     static final int WATCHERS = 10;
     static final int PAGE_SIZE = 20;
@@ -41,9 +44,10 @@ public class RoomService {
     public record RoomDetail(Long id, String topic, String language, JoinPolicy joinPolicy, Room.State state,
                              boolean autoAccept, boolean voice, Face host, List<MemberView> members,
                              List<MemberView> waiting, List<Seated> seated, List<CallService.IceServer> iceServers,
-                             Role myRole, long seatCount, long watcherCount, Instant createdAt) {}
+                             Role myRole, long seatCount, long watcherCount, Instant createdAt,
+                             Instant endsAt) {}
     public record RoomItem(Long id, String topic, String language, Face host, long seatCount, long watcherCount,
-                           JoinPolicy joinPolicy, boolean voice, List<Face> firstFaces) {}
+                           JoinPolicy joinPolicy, boolean voice, List<Face> firstFaces, Instant endsAt) {}
     public record Page(List<RoomItem> items, int page, boolean hasMore) {}
     public record MessageView(Long id, Long roomId, Long senderId, Face sender, String body, String clientId,
                               Instant createdAt) {}
@@ -62,11 +66,13 @@ public class RoomService {
     private final CallService callService;
     private final ObjectMapper json;
     private final Clock clock;
+    private final long maxMinutes;
 
     public RoomService(RoomRepository rooms, RoomMemberRepository members, RoomMessageRepository messages,
                        RoomInviteRepository invites, RoomReportRepository reports, UserRepository users,
                        BlockRepository blocks, FollowRepository follows, AvatarProvider avatars, RoomEvents events,
-                       CallService callService, ObjectMapper json, Clock clock) {
+                       CallService callService, ObjectMapper json, Clock clock,
+                       @Value("${talkin.rooms.max-minutes:60}") long maxMinutes) {
         this.rooms = rooms;
         this.members = members;
         this.messages = messages;
@@ -80,6 +86,7 @@ public class RoomService {
         this.callService = callService;
         this.json = json;
         this.clock = clock;
+        this.maxMinutes = maxMinutes;
     }
 
     // ---- create, list, read
@@ -100,13 +107,15 @@ public class RoomService {
         }
         Room room = new Room(topic, language, me, policy == null ? JoinPolicy.EVERYONE : policy, now);
         room.setVoice(voice);
+        room.setEndsAt(now.plus(Duration.ofMinutes(maxMinutes)));
         room = rooms.save(room);
         members.save(new RoomMember(room.getId(), me, Role.HOST, now));
         return detail(me, room);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Page list(Long me, int page) {
+        expireDue();
         User viewer = users.findById(me).orElseThrow(() -> new UserNotFoundException(me));
         Set<Long> blockedWithMe = new HashSet<>(blocks.blockedIdsOf(me));
         blockedWithMe.addAll(blocks.blockerIdsOf(me));
@@ -145,14 +154,14 @@ public class RoomService {
                             .thenComparing(RoomMember::getJoinedAt).thenComparing(RoomMember::getId))
                     .limit(4).map(m -> face(m.getUserId())).toList();
             items.add(new RoomItem(r.getId(), r.getTopic(), r.getLanguage(), face(r.getHostId()), seats,
-                    all.size() - seats, r.getJoinPolicy(), r.isVoice(), faces));
+                    all.size() - seats, r.getJoinPolicy(), r.isVoice(), faces, r.getEndsAt()));
         }
         return new Page(items, Math.max(0, page), from + PAGE_SIZE < visible.size());
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public RoomDetail get(Long me, Long id) {
-        Room room = rooms.findById(id).orElseThrow(RoomService::notFound);
+        Room room = lock(id);
         Optional<RoomMember> mine = members.findByRoomIdAndUserId(id, me);
         if (mine.isPresent() && mine.get().isBanned()) throw removed();
         if (mine.isEmpty() && paired(me, room.getHostId())) throw notFound();
@@ -524,8 +533,12 @@ public class RoomService {
     }
 
     private void endRoom(Room room) {
+        endRoom(room, null);
+    }
+
+    private void endRoom(Room room, String reason) {
         room.end(Instant.now(clock));
-        emit(room, RoomEvents.ENDED, null, Map.of());
+        emit(room, RoomEvents.ENDED, null, reason == null ? Map.of() : Map.of("reason", reason));
     }
 
     private void emit(Room room, String type, Long actor, Map<String, Object> payload) {
@@ -576,7 +589,31 @@ public class RoomService {
     }
 
     private Room lock(Long id) {
-        return rooms.findForUpdate(id).orElseThrow(RoomService::notFound);
+        Room room = rooms.findForUpdate(id).orElseThrow(RoomService::notFound);
+        if (room.isLive() && room.getEndsAt() != null && !room.getEndsAt().isAfter(Instant.now(clock))) {
+            endRoom(room, "time_up");
+        }
+        return room;
+    }
+
+    @Scheduled(fixedDelayString = "${talkin.rooms.sweep-ms:30000}")
+    @Transactional
+    public void sweep() {
+        expireDue();
+        Instant now = Instant.now(clock);
+        for (Long id : rooms.liveToWarnBy(now.plus(EXPIRY_WARNING))) {
+            Room room = lock(id);
+            if (!room.isLive() || room.isExpiringSent()) continue;
+            room.setExpiringSent(true);
+            Map<String, Object> p = new LinkedHashMap<>();
+            p.put("roomId", room.getId());
+            p.put("endsAt", room.getEndsAt());
+            emit(room, RoomEvents.EXPIRING, null, p);
+        }
+    }
+
+    private void expireDue() {
+        for (Long id : rooms.liveEndingBy(Instant.now(clock))) lock(id);
     }
 
     private Room liveLocked(Long id) {
@@ -617,7 +654,7 @@ public class RoomService {
         List<CallService.IceServer> ice = room.isVoice() ? callService.iceServers() : List.of();
         return new RoomDetail(room.getId(), room.getTopic(), room.getLanguage(), room.getJoinPolicy(), room.getState(),
                 room.isAutoAccept(), room.isVoice(), face(room.getHostId()), views, waiting, seated, ice, mine, seats,
-                all.size() - seats, room.getCreatedAt());
+                all.size() - seats, room.getCreatedAt(), room.getEndsAt());
     }
 
     private MemberView memberView(RoomMember m) {
