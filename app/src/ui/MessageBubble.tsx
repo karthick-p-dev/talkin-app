@@ -1,3 +1,4 @@
+import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
 import { Icon } from './Icon';
@@ -6,6 +7,8 @@ export type Tick = 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
 
 interface Props {
   text: string | null;
+  /** A voice note's player; replaces the text. */
+  voice?: ReactNode;
   mine?: boolean;
   translation?: string;
   reactions?: { glyph: string; count: number; mine: boolean }[];
@@ -24,7 +27,7 @@ interface Props {
 
 export const DELETED_TEXT = 'This message was deleted';
 
-export function MessageBubble({ text, mine, translation, reactions, quote, edited, deleted, tick, time, highlighted, onPress, onLongPress, onQuotePress, onTickPress }: Props) {
+export function MessageBubble({ text, voice, mine, translation, reactions, quote, edited, deleted, tick, time, highlighted, onPress, onLongPress, onQuotePress, onTickPress }: Props) {
   const { colors, radius, spacing, typography } = useTheme();
   const fg = mine ? colors.onAccent : colors.text;
   const sub = mine ? colors.onAccent : colors.textMuted;
@@ -33,7 +36,7 @@ export function MessageBubble({ text, mine, translation, reactions, quote, edite
     <View style={[styles.base, { alignSelf: mine ? 'flex-end' : 'flex-start' }]}>
     <Pressable
       testID={mine ? 'bubble-mine' : 'bubble-theirs'}
-      accessibilityLabel={`Message: ${shown}`}
+      accessibilityLabel={voice && !deleted ? 'Voice message' : `Message: ${shown}`}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={350}
@@ -59,11 +62,13 @@ export function MessageBubble({ text, mine, translation, reactions, quote, edite
         >
           <Text numberOfLines={1} style={{ color: fg, fontSize: 12, fontWeight: '600' }}>{quote.name}</Text>
           <Text numberOfLines={2} style={{ color: sub, opacity: 0.8, fontSize: 12, fontStyle: quote.deleted ? 'italic' : 'normal' }}>
-            {quote.deleted ? DELETED_TEXT : quote.body}
+            {quote.deleted ? DELETED_TEXT : quote.body ?? 'Voice message'}
           </Text>
         </Pressable>
       ) : null}
-      <Text style={{ color: fg, fontSize: typography.body.fontSize, fontStyle: deleted ? 'italic' : 'normal', opacity: deleted ? 0.7 : 1 }}>{shown}</Text>
+      {voice && !deleted ? voice : (
+        <Text style={{ color: fg, fontSize: typography.body.fontSize, fontStyle: deleted ? 'italic' : 'normal', opacity: deleted ? 0.7 : 1 }}>{shown}</Text>
+      )}
       {translation && !deleted ? (
         <View testID="bubble-translation" style={[styles.tr, { borderTopColor: mine ? 'rgba(255,255,255,0.25)' : colors.glassBorder, marginTop: spacing.xs, paddingTop: spacing.xs }]}>
           <Icon name="globe-outline" size={11} color={sub} />
