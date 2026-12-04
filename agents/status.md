@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-03 18:47 UTC
+Last updated: 2026-12-03 19:06 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -69,23 +69,23 @@ Health: ✅
 | 64 | ✅ done | Backend: photo upload and storage |  |
 | 65 | ✅ done | Backend: moments, comments, likes, reports |  |
 | 66 | ✅ done | App: Moments tab, feed and new moment |  |
-| 67 | 🔄 running | App: Moment comments, comment menu, report and block | task-67-app-moment-comments-comment |
-| 68 | ⏳ todo | Home cards show moment photos |  |
+| 67 | ✅ done | App: Moment comments, comment menu, report and block |  |
+| 68 | 🔄 running | Home cards show moment photos | task-68-home-cards-show-moment |
 | 69 | 🔴 hold | Backend: store photos in Cloudflare R2 (Karthick chose R2, 2026-12-03) |  |
 
 ## Last run
 
-Started task 67 (App: Moment comments, comment menu, report and block) on `task-67-app-moment-comments-comment` in /home/bkarpand/talkin-worktrees/task-67.
+Started task 68 (Home cards show moment photos) on `task-68-home-cards-show-moment` in /home/bkarpand/talkin-worktrees/task-68.
 
 ## Last 7 runs
 
+  2026-12-03  ✅ success     task-67  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-66  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-65  tests: 0✅ 0❌
   2026-12-03  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-64  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-61  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-59  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-58  tests: 0✅ 0❌
 
 ## Health check
 

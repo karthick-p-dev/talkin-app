@@ -9,9 +9,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.net.URI;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/media")
@@ -29,7 +31,7 @@ public class MediaController {
         Media m = media.upload(userId, file.getBytes());
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("id", m.getId());
-        body.put("url", "/api/media/" + m.getId());
+        body.put("url", media.publicUrl(m.getId()).orElse("/api/media/" + m.getId()));
         body.put("width", m.getWidth());
         body.put("height", m.getHeight());
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
@@ -37,6 +39,10 @@ public class MediaController {
 
     @GetMapping("/{id}")
     public ResponseEntity<byte[]> get(@PathVariable String id) throws IOException {
+        Optional<String> redirect = media.publicUrl(id);
+        if (redirect.isPresent()) {
+            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(redirect.get())).build();
+        }
         return media.load(id)
                 .map(bytes -> ResponseEntity.ok()
                         .contentType(MediaType.IMAGE_JPEG)

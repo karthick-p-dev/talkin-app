@@ -289,11 +289,11 @@ Same rule as the polish round: every app task walks its flows on the web build, 
     Flows: Maria comments on Karthick's moment -> Karthick sees it, likes it -> heart red 1; Karthick replies -> "Replying to Maria"; Alex comments spam -> Maria long-presses -> Report -> Spam -> gone for Maria only; Maria blocks Alex -> Alex's comments and moments gone for Maria; Karthick deletes Alex's comment on his own moment -> confirm sheet -> Cancel keeps it -> Delete removes it; Karthick taps Delete on his moment -> confirm sheet -> Delete -> gone for both; Karthick turns comments off -> input replaced by the note.
     Depends: 66
 
-68. [todo] Home cards show moment photos
+68. [done] Home cards show moment photos
     Done when: GET /api/users/discover items gain `coverPhotos` (up to 3 urls from the person's newest moments with photos, hidden when blocked). The Home card cover uses them as in design/home-cards-d.html (1 big + 2 small, "+N" when more), falling back to the colour cover with initials. Tests on both sides; light and dark.
     Depends: 65, 66
 
-69. [hold] Backend: store photos in Cloudflare R2 (Karthick chose R2, 2026-12-03)
+69. [todo] Backend: store photos in Cloudflare R2 (Karthick chose R2, 2026-12-03; started 2026-12-04)
     Done when: `R2MediaStore` implements `MediaStore` using the AWS SDK v2 S3 client pointed at the R2 endpoint https://<account-id>.r2.cloudflarestorage.com, region "auto", path-style off; config from env only: TALKIN_R2_ACCOUNT_ID, TALKIN_R2_ACCESS_KEY_ID, TALKIN_R2_SECRET_ACCESS_KEY, TALKIN_R2_BUCKET, optional TALKIN_R2_PUBLIC_BASE_URL (custom domain or r2.dev URL). talkin.media.store=local|r2 picks the store (default local, tests stay local). Objects saved as <id>.jpg with Content-Type image/jpeg and Cache-Control public, max-age=31536000, immutable. When a public base URL is set, upload responses return url = <base>/<id>.jpg and GET /api/media/{id} answers 302 to it; without it the backend streams the object from R2. Keys never logged. Startup fails fast with a clear message when store=r2 and a variable is missing. Tests with a fake S3 server (no real Cloudflare calls in CI). A short runbook in agents/r2-setup.md: make the bucket, make an API token limited to that one bucket with Object Read & Write, put the 4 values in ~/.kiro/crew/.env, optional public domain.
-    Hold: needs Karthick's Cloudflare account, bucket and API token.
+    Note: build and test now with the fake S3 server only; do not call real Cloudflare. The default store stays `local`, so nothing changes until Karthick adds his R2 keys to ~/.kiro/crew/.env and sets talkin.media.store=r2.
     Depends: 64
