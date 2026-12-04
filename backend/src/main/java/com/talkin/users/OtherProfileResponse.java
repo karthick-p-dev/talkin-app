@@ -8,4 +8,4 @@ public record OtherProfileResponse(Long id, String username, String displayName,
                                    boolean isFollowing, boolean isBlockedByMe,
                                    long reviewCount, Double averageStars, boolean canReview,
                                    ReviewResponse myReview, long likesCount, boolean isLikedByMe,
-                                   String gender, Integer age) {}
+                                   String gender, Integer age, boolean canCall) {}

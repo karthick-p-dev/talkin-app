@@ -72,6 +72,23 @@ class FullProfileIntegrationTest {
     }
 
     @Test
+    void otherProfile_canCallOnlyWhenMutualAndNotBlocked() throws Exception {
+        long a = user("fra"), b = user("frb"), c = user("frc"), d = user("frd");
+        follows.save(new Follow(a, b));
+        follows.save(new Follow(b, a));
+        follows.save(new Follow(a, c));
+        follows.save(new Follow(a, d));
+        follows.save(new Follow(d, a));
+        blocks.save(new Block(a, d));
+        mvc.perform(get("/api/users/" + b).header("Authorization", bearer(a)))
+                .andExpect(jsonPath("$.canCall").value(true));
+        mvc.perform(get("/api/users/" + c).header("Authorization", bearer(a)))
+                .andExpect(jsonPath("$.canCall").value(false));
+        mvc.perform(get("/api/users/" + d).header("Authorization", bearer(a)))
+                .andExpect(jsonPath("$.canCall").value(false));
+    }
+
+    @Test
     void otherProfile_404Unknown_403WhenTheyBlockedMe_401Anonymous() throws Exception {
         long a = user("fqa"), b = user("fqb");
         blocks.save(new Block(b, a));

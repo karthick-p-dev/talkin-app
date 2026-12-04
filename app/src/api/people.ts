@@ -110,6 +110,7 @@ export interface OtherProfile {
   myReview?: Review | null;
   likesCount?: number;
   isLikedByMe?: boolean;
+  canCall?: boolean;
 }
 
 export interface FollowUser {

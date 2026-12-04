@@ -236,3 +236,37 @@ test('swipe right far enough replies; short or sideways does not', () => {
   expect(isReplySwipe(20, 0)).toBe(false);
   expect(isReplySwipe(80, 60)).toBe(false);
 });
+
+test('an event before the first page loads does not stop later live updates', async () => {
+  const api = new FakeApi();
+  api.server = [msg(1)];
+  const store = new ChatStore(api as any, 7, () => 1, 2);
+  // the socket connects and an event arrives while load() is still waiting
+  const loading = store.load();
+  store.applyEvent({ type: 'call.state', conversationId: 7, data: {} } as any);
+  store.applyEvent({ type: 'message.new', conversationId: 7, data: {} } as any);
+  await loading;
+  await new Promise((r) => setTimeout(r, 0));
+  // later messages still arrive live
+  api.server.push(msg(2), msg(3));
+  await store.applyEvent({ type: 'message.new', conversationId: 7, data: {} } as any);
+  await new Promise((r) => setTimeout(r, 0));
+  await store.sync(false);
+  expect(store.getState().messages.map((m) => m.id)).toEqual([1, 2, 3]);
+  api.server.push(msg(4));
+  store.applyEvent({ type: 'message.new', conversationId: 7, data: {} } as any);
+  await new Promise((r) => setTimeout(r, 10));
+  expect(store.getState().messages.map((m) => m.id)).toEqual([1, 2, 3, 4]);
+});
+
+test('a sync asked for during load runs once the page is in', async () => {
+  const api = new FakeApi();
+  api.server = [msg(1)];
+  const store = new ChatStore(api as any, 7, () => 1, 2);
+  const loading = store.load();
+  api.server.push(msg(2));
+  void store.sync(true);
+  await loading;
+  await new Promise((r) => setTimeout(r, 10));
+  expect(store.getState().messages.map((m) => m.id)).toEqual([1, 2]);
+});

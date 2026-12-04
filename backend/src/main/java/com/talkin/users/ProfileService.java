@@ -187,7 +187,9 @@ public class ProfileService {
                 follows.existsByFollowerIdAndFollowedId(me, id), blocks.existsByBlockerIdAndBlockedId(me, id),
                 reviews.count(me, id), reviews.average(me, id), reviews.canReview(me, id), reviews.mine(me, id),
                 likeVisits.likesCount(id), likeVisits.isLikedBy(me, id),
-                u.getGender(), ageOf(u.getBirthYear()));
+                u.getGender(), ageOf(u.getBirthYear()),
+                !me.equals(id) && !u.isInactive() && !blocks.existsByBlockerIdAndBlockedId(me, id)
+                        && follows.existsByFollowerIdAndFollowedId(me, id) && follows.existsByFollowerIdAndFollowedId(id, me));
     }
 
     @Transactional(readOnly = true)
