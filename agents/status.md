@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-04 11:31 UTC
+Last updated: 2026-12-04 12:33 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -81,20 +81,24 @@ Health: ✅
 | 78 | ✅ done | App: Rooms tab replaces the Search tab |  |
 | 76 | ✅ done | Backend: voice rooms, wait-first joining, mute, room voice signalling |  |
 | 77 | ✅ done | App: voice in rooms, wait-first joining, mic, host mute |  |
+| 79 | 🔄 running | Backend: rooms live 1 hour, profile counts and mutual flag | task-79-backend-rooms-live-1 |
+| 80 | ⏳ todo | App: profile moments and reviews, mutual button, interest emoji, voice note end fix |  |
+| 81 | ⏳ todo | App: Home filter gender dropdown with symbols |  |
+| 82 | ⏳ todo | App: Party (was Rooms): 1-hour timer, waiting faces row, profile drawer, house rules |  |
 
 ## Last run
 
-Nothing to start: no todo tasks left.
+Started task 79 (Backend: rooms live 1 hour, profile counts and mutual flag) on `task-79-backend-rooms-live-1` in /home/bkarpand/talkin-worktrees/task-79.
 
 ## Last 7 runs
 
+  2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-77  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-76  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-78  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
-  2026-12-04  ✅ success     task-75  tests: 0✅ 0❌
 
 ## Health check
 
