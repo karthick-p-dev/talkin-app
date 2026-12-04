@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-04 09:31 UTC
+Last updated: 2026-12-04 11:23 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -80,7 +80,7 @@ Health: ✅
 | 75 | ✅ done | App: rooms list, new room, room screen, waiting list |  |
 | 78 | ✅ done | App: Rooms tab replaces the Search tab |  |
 | 76 | ✅ done | Backend: voice rooms, wait-first joining, mute, room voice signalling |  |
-| 77 | 🔄 running | App: voice in rooms, wait-first joining, mic, host mute | task-77-app-voice-in-rooms |
+| 77 | ✅ done | App: voice in rooms, wait-first joining, mic, host mute |  |
 
 ## Last run
 
@@ -88,13 +88,13 @@ Nothing to start: no todo tasks left.
 
 ## Last 7 runs
 
+  2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-77  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-76  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-78  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-75  tests: 0✅ 0❌
   2026-12-04  ⛔ blocked     —  tests: 0✅ 0❌
-  2026-12-04  ✅ success     task-74  tests: 0✅ 0❌
 
 ## Health check
 
