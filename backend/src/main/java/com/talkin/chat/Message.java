@@ -59,6 +59,12 @@ public class Message {
     @Column(name = "call_duration_ms")
     private Long callDurationMs;
 
+    @Column(name = "original_body", columnDefinition = "TEXT")
+    private String originalBody;
+
+    @Column(name = "original_lang", length = 16)
+    private String originalLang;
+
     protected Message() {}
 
     public Message(Long conversationId, Long senderId, String body) {
@@ -80,6 +86,8 @@ public class Message {
     public Instant getEditedAt()    { return editedAt; }
     public Instant getDeletedAt()   { return deletedAt; }
     public String getClientId()     { return clientId; }
+    public String getOriginalBody() { return originalBody; }
+    public String getOriginalLang() { return originalLang; }
     public boolean isDeleted()      { return deletedAt != null; }
 
     public Long getCallId()            { return callId; }
@@ -100,6 +108,7 @@ public class Message {
     public void setType(String v)       { this.type = v; }
     public void setVoiceId(String v)    { this.voiceId = v; }
     public void setBody(String v)       { this.body = v; }
+    public void setOriginal(String body, String lang) { this.originalBody = body; this.originalLang = lang; }
     public void setEditedAt(Instant v)  { this.editedAt = v; }
     public void setDeletedAt(Instant v) { this.deletedAt = v; }
 }

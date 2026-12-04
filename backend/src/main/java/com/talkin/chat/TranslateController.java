@@ -10,7 +10,7 @@ import java.util.Map;
 @RestController
 public class TranslateController {
 
-    public record TranslateRequest(String text, String lang) {}
+    public record TranslateRequest(String text, String target, String lang) {}
 
     public record TranslateResponse(String translated, boolean isTranslated, String reason) {}
 
@@ -25,7 +25,7 @@ public class TranslateController {
     @PostMapping("/api/translate")
     public TranslateResponse translate(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
                                        @RequestBody TranslateRequest req) {
-        var r = service.translateText(userId, req.text(), req.lang());
+        var r = service.translateText(userId, req.text(), req.target() != null ? req.target() : req.lang());
         return new TranslateResponse(r.text(), r.translated(), r.reason());
     }
 
