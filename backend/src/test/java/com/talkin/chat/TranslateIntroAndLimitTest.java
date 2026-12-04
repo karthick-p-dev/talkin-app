@@ -88,8 +88,8 @@ class TranslateIntroAndLimitTest {
         tr(u, "", "es").andExpect(status().isBadRequest());
         tr(u, "a".repeat(1001), "es").andExpect(status().isBadRequest());
         tr(u, "hi", "").andExpect(status().isBadRequest());
-        tr(u, "a".repeat(1000), "es").andExpect(status().isOk())
-                .andExpect(jsonPath("$.reason").value("DAILY_LIMIT"));
+        tr(u, "a".repeat(1000), "es").andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("TRANSLATE_LIMIT"));
     }
 
     @Test
@@ -100,10 +100,10 @@ class TranslateIntroAndLimitTest {
         tr(u, t40, "es").andExpect(jsonPath("$.isTranslated").value(true));
         mvc.perform(get("/api/users/me/translation-usage").header("Authorization", bearer(u)))
                 .andExpect(jsonPath("$.usedToday").value(40));
-        tr(u, "b".repeat(11), "es").andExpect(status().isOk())
-                .andExpect(jsonPath("$.translated").value("b".repeat(11)))
-                .andExpect(jsonPath("$.isTranslated").value(false))
-                .andExpect(jsonPath("$.reason").value("DAILY_LIMIT"));
+        tr(u, "b".repeat(11), "es").andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("TRANSLATE_LIMIT"))
+                .andExpect(jsonPath("$.limit").value(50))
+                .andExpect(jsonPath("$.used").value(40));
         tr(u, "b".repeat(10), "es").andExpect(jsonPath("$.isTranslated").value(true));
     }
 
@@ -116,11 +116,11 @@ class TranslateIntroAndLimitTest {
         long m = messages.save(new Message(c, a, "c".repeat(45))).getId();
         mvc.perform(get("/api/messages/" + m + "/translation?lang=es").header("Authorization", bearer(b)))
                 .andExpect(jsonPath("$.isTranslated").value(true));
-        tr(b, "d".repeat(10), "es").andExpect(jsonPath("$.reason").value("DAILY_LIMIT"));
+        tr(b, "d".repeat(10), "es").andExpect(status().isTooManyRequests());
         tr(a, "d".repeat(10), "es").andExpect(jsonPath("$.isTranslated").value(true));
         mvc.perform(get("/api/messages/" + m + "/translation?lang=fr").header("Authorization", bearer(b)))
-                .andExpect(jsonPath("$.isTranslated").value(false))
-                .andExpect(jsonPath("$.reason").value("DAILY_LIMIT"));
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("TRANSLATE_LIMIT"));
     }
 
     @Test

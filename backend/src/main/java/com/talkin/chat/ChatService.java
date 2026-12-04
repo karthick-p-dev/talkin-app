@@ -130,12 +130,33 @@ public class ChatService {
 
     public SendResult send(Long userId, Long conversationId, String body, Long replyToId, String clientId,
                            String voiceId, String imageId) {
+        return send(userId, conversationId, body, replyToId, clientId, voiceId, imageId, null, null);
+    }
+
+    public SendResult send(Long userId, Long conversationId, String body, Long replyToId, String clientId,
+                           String voiceId) {
+        return send(userId, conversationId, body, replyToId, clientId, voiceId, null, null, null);
+    }
+
+    public SendResult send(Long userId, Long conversationId, String body, Long replyToId, String clientId,
+                           String voiceId, String originalBody, String originalLang) {
+        return send(userId, conversationId, body, replyToId, clientId, voiceId, null, originalBody, originalLang);
+    }
+
+    public SendResult send(Long userId, Long conversationId, String body, Long replyToId, String clientId,
+                           String voiceId, String imageId, String originalBody, String originalLang) {
         requireParticipant(userId, conversationId);
         boolean voice = voiceId != null && !voiceId.isBlank();
         boolean photo = imageId != null && !imageId.isBlank();
         boolean hasBody = body != null && !body.isBlank();
         if ((voice ? 1 : 0) + (photo ? 1 : 0) + (hasBody ? 1 : 0) > 1) {
             throw new InvalidMessageException("A message is text, a voice note or a photo, not more than one");
+        }
+        if (originalBody != null && originalBody.length() > TranslationService.MAX_TEXT) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TOO_LONG", "originalBody is too long (max 1000 characters)");
+        }
+        if (originalLang != null && !originalLang.matches("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?")) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_LANG", "originalLang is not a language code");
         }
         if (clientId != null && clientId.length() > MAX_CLIENT_ID) throw new InvalidMessageException("clientId too long");
         if (clientId != null) {
@@ -187,6 +208,9 @@ public class ChatService {
         m.setSentAt(clock.instant());
         m.setReplyToId(replyToId);
         m.setClientId(clientId);
+        if (!voice && !photo && originalBody != null && !originalBody.isBlank()) {
+            m.setOriginal(originalBody, originalLang == null ? null : originalLang.toLowerCase());
+        }
         m = messages.save(m);
         if (upload != null) {
             upload.setAttachedTo(m.getId());
@@ -261,6 +285,7 @@ public class ChatService {
         if (body.length() > MAX_BODY) throw new InvalidMessageException("Message is too long");
         m.setBody(body);
         m.setEditedAt(now);
+        m.setOriginal(null, null);
         translations.deleteByMessageId(messageId);
         publish(ChatEvent.MESSAGE_EDITED, m.getConversationId(), userId,
                 othersIn(userId, m.getConversationId()), Map.of("messageId", messageId));
@@ -288,6 +313,7 @@ public class ChatService {
         }
         m.setBody(null);
         m.setDeletedAt(now);
+        m.setOriginal(null, null);
         removeFile(m.getVoiceId());
         m.setVoiceId(null);
         removeFile(m.getImageId());

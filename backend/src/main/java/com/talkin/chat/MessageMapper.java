@@ -22,7 +22,9 @@ public class MessageMapper {
     public record MessageResponse(Long id, String body, Long senderId, Instant sentAt, String senderName,
                                   List<ReactionView> reactions, String clientId, ReplyView replyTo,
                                   Instant editedAt, boolean deleted, String status,
-                                  boolean canEdit, boolean canDelete, VoiceView voice, CallView call, ImageView image) {}
+                                  boolean canEdit, boolean canDelete, VoiceView voice, CallView call, ImageView image,
+                                  OriginalView original) {}
+    public record OriginalView(String body, String lang) {}
 
     private static final int QUOTE_CHARS = 100;
 
@@ -113,7 +115,9 @@ public class MessageMapper {
                     m.getClientId(), reply, m.getEditedAt(), m.isDeleted(), status,
                     open && "text".equals(m.getType()), open, voice,
                     m.isCall() ? new CallView(m.getCallEndReason(),
-                            m.getCallDurationMs() == null ? 0 : m.getCallDurationMs(), mine) : null, image));
+                            m.getCallDurationMs() == null ? 0 : m.getCallDurationMs(), mine) : null, image,
+                    mine && !m.isDeleted() && m.getOriginalBody() != null
+                            ? new OriginalView(m.getOriginalBody(), m.getOriginalLang()) : null));
         }
         return out;
     }
