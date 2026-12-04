@@ -10,6 +10,8 @@ import { onNewMessage, usePresence } from '../../realtime/presence';
 import { useTheme } from '../../theme';
 import { Avatar, Icon, SearchField } from '../../ui';
 import { flagOf } from '../profile/flag';
+import { RoomItem } from '../../api/rooms';
+import { ChatsTab, RoomsList, RoomsSwitch } from '../rooms/RoomsList';
 
 export function initialsOf(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
@@ -31,7 +33,17 @@ export const unreadLabel = (n: number) => (n > 99 ? '99+' : String(n));
 
 const byNewest = (a: ConversationItem, b: ConversationItem) => b.updatedAt.localeCompare(a.updatedAt);
 
-export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; onOpen?: (c: ConversationItem, name: string) => void; onOpenProfile?: (id: number) => void }) {
+interface Props {
+  api: ApiClient;
+  onOpen?: (c: ConversationItem, name: string) => void;
+  onOpenProfile?: (id: number) => void;
+  roomsKey?: number;
+  onNewRoom?: () => void;
+  onPreviewRoom?: (room: RoomItem) => void;
+  onOpenRoom?: (id: number, topic?: string) => void;
+}
+
+export function ChatsScreen({ api, onOpen, onOpenProfile, roomsKey, onNewRoom, onPreviewRoom, onOpenRoom }: Props) {
   const { colors, spacing } = useTheme();
   const [items, setItems] = useState<ConversationItem[] | null>(null);
   const [cursor, setCursor] = useState<ConversationPage['nextCursor']>(null);
@@ -45,6 +57,7 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
   const [pins, setPins] = useState<PinnedPerson[]>([]);
   const [pinMenu, setPinMenu] = useState<number | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [tab, setTab] = useState<ChatsTab>('chats');
   const loadingMore = useRef(false);
 
   const reload = useCallback(() => {
@@ -169,6 +182,18 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
   };
   const isOnline = usePresence(api, [...visible.map((c) => c.otherUser?.id), ...pins.map((p) => p.id)]);
 
+  if (tab === 'rooms') {
+    return (
+      <View style={[styles.screen, { backgroundColor: colors.surface }]}>
+        <View style={[styles.titleRow, { marginHorizontal: spacing.lg, marginTop: spacing.xl }]}>
+          <Text style={[styles.title, { color: colors.text, flex: 1 }]}>Chats</Text>
+        </View>
+        <RoomsSwitch tab={tab} onChange={setTab} />
+        <RoomsList api={api} reloadKey={roomsKey} onNewRoom={onNewRoom} onPreview={onPreviewRoom} onOpenRoom={onOpenRoom} />
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.surface }]}>
       <View style={[styles.titleRow, { marginHorizontal: spacing.lg, marginTop: spacing.xl }]}>
@@ -189,6 +214,7 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: { api: ApiClient; on
           </>
         ) : null}
       </View>
+      {!showHidden && !searching ? <RoomsSwitch tab={tab} onChange={setTab} /> : null}
       {searching && !showHidden ? (
         <View style={[styles.searchBar, { marginHorizontal: spacing.lg, marginBottom: spacing.sm }]}>
           <View style={{ flex: 1 }}>

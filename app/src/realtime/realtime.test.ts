@@ -132,3 +132,16 @@ describe('normalizeEvent (server shape)', () => {
     expect(normalizeEvent({ type: 'message.new', conversationId: 1, data: { messageId: 9 } }).data).toEqual({ messageId: 9 });
   });
 });
+
+test('also subscribes to the rooms queue and keeps the room id of a room event', async () => {
+  const { socket, h } = await setup();
+  socket.start();
+  await flush();
+  const ws = FakeWs.all[0];
+  ws.open();
+  ws.serve('CONNECTED\nversion:1.2\n\n\0');
+  expect(ws.sent[2]).toContain('destination:/user/queue/rooms');
+  ws.serve('MESSAGE\ndestination:/user/queue/rooms\n\n{"type":"room.ended","roomId":7,"payload":{}}\0');
+  expect(h.onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'room.ended', roomId: 7 }));
+  socket.stop();
+});

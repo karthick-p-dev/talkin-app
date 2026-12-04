@@ -1,0 +1,426 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ApiClient } from '../../api/client';
+import { blockUser } from '../../api/people';
+import {
+  endRoom, errorCode, errorText, getRoom, initialsOfFace, leaveRoom, lowerHand, MemberAction, memberAction, MESSAGE_MAX, nameOfFace,
+  raiseHand, reportRoom, RoomDetail, RoomMember, RoomMessage, roomMessages, SEATS, sendRoomMessage, setAutoAccept, WATCHERS,
+} from '../../api/rooms';
+import { onRoomEvent, ROOM_RESYNC } from '../../realtime/roomEvents';
+import { useTheme } from '../../theme';
+import { Avatar, Icon } from '../../ui';
+import { BlockSheet, ReportSheet } from '../moments/Sheets';
+import { EndRoomSheet, PersonAction, PersonSheet, WaitingList } from './RoomSheets';
+import { RoomEndState } from './RoomStates';
+import { roomSubtitle } from './roomText';
+
+type Line = { key: string; msg: RoomMessage } | { key: string; sys: string };
+type Sheet = { kind: 'person' | 'report' | 'block'; member: RoomMember } | { kind: 'end' } | null;
+
+interface Props {
+  api: ApiClient;
+  roomId: number;
+  myId: number | null;
+  topic?: string;
+  onBack: () => void;
+  onOpenProfile?: (id: number) => void;
+}
+
+let sendCounter = 0;
+
+export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile }: Props) {
+  const { colors, spacing } = useTheme();
+  const [room, setRoom] = useState<RoomDetail | null>(null);
+  const [gone, setGone] = useState<'removed' | 'ended' | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [lines, setLines] = useState<Line[]>([]);
+  const [older, setOlder] = useState<number | null>(null);
+  const [draft, setDraft] = useState('');
+  const [note, setNote] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [waiting, setWaiting] = useState(false);
+  const roomRef = useRef<RoomDetail | null>(null);
+  const list = useRef<FlatList<Line>>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const d = await getRoom(api, roomId);
+      roomRef.current = d;
+      setRoom(d);
+      setFailed(false);
+      if (d.state === 'ENDED') setGone('ended');
+    } catch (e) {
+      const code = errorCode(e);
+      if (code === 'REMOVED') setGone('removed');
+      else if (code === 'NOT_FOUND') setGone('ended');
+      else setFailed(true);
+    }
+  }, [api, roomId]);
+
+  const loadMessages = useCallback(async () => {
+    try {
+      const p = await roomMessages(api, roomId);
+      setOlder(p.nextBefore);
+      setLines((cur) => {
+        const have = new Set(p.items.map((m) => m.id));
+        const keep = cur.filter((l) => !('msg' in l) || !have.has(l.msg.id));
+        return [...p.items.map((m) => ({ key: `m${m.id}`, msg: m })), ...keep.filter((l) => 'sys' in l || !p.items.length || l.msg.id > p.items[p.items.length - 1].id)];
+      });
+    } catch {
+      // not a member yet, or gone: the room load decides what to show
+    }
+  }, [api, roomId]);
+
+  useEffect(() => {
+    void refresh();
+    void loadMessages();
+  }, [refresh, loadMessages]);
+
+  useEffect(() => {
+    const addLine = (l: Line) => setLines((cur) => (cur.some((x) => x.key === l.key) ? cur : [...cur, l]));
+    return onRoomEvent((e) => {
+      if (e.type === ROOM_RESYNC) {
+        void refresh();
+        void loadMessages();
+        return;
+      }
+      if (e.roomId !== roomId) return;
+      if (e.type === 'room.message') {
+        const m = e.data?.message as RoomMessage | undefined;
+        if (m) addLine({ key: `m${m.id}`, msg: m });
+        return;
+      }
+      if (e.type === 'room.ended') {
+        setGone('ended');
+        return;
+      }
+      if (e.type === 'room.removed') {
+        setGone('removed');
+        return;
+      }
+      if (e.type === 'room.member_joined') {
+        const who = (e.data?.member as RoomMember | undefined)?.user;
+        if (who) addLine({ key: `j${who.userId}-${Date.now()}`, sys: `${nameOfFace(who)} joined` });
+      }
+      if (e.type === 'room.member_left') {
+        const id = Number(e.data?.userId);
+        const who = roomRef.current?.members.find((m) => m.user.userId === id)?.user;
+        if (who) addLine({ key: `l${id}-${Date.now()}`, sys: `${nameOfFace(who)} left` });
+      }
+      void refresh();
+    });
+  }, [roomId, refresh, loadMessages]);
+
+  useEffect(() => {
+    list.current?.scrollToEnd({ animated: false });
+  }, [lines.length]);
+
+  const mine = room?.myRole ?? null;
+  const isManager = mine === 'HOST' || mine === 'COHOST';
+  const watching = mine === 'WATCHER';
+  const canType = mine != null && !watching && room?.state === 'LIVE';
+  const seated = (room?.members ?? []).filter((m) => m.role !== 'WATCHER');
+  const watchers = (room?.members ?? []).filter((m) => m.role === 'WATCHER');
+  const raised = watchers.filter((m) => m.handRaised);
+  const myWatchIndex = watchers.findIndex((m) => m.user.userId === myId);
+  const iRaised = myWatchIndex >= 0 && watchers[myWatchIndex].handRaised;
+
+  async function act(fn: () => Promise<unknown>, fallback: string) {
+    setNote(null);
+    try {
+      await fn();
+      await refresh();
+    } catch (e) {
+      setNote(errorText(e, fallback));
+      void refresh();
+    }
+  }
+
+  async function leave() {
+    try {
+      await leaveRoom(api, roomId);
+    } catch {
+      // already out: closing the screen is still right
+    }
+    onBack();
+  }
+
+  async function send() {
+    const body = draft.trim();
+    if (!body || !canType) return;
+    setDraft('');
+    setNote(null);
+    try {
+      const m = await sendRoomMessage(api, roomId, body, `c${Date.now()}-${sendCounter++}`);
+      setLines((cur) => (cur.some((x) => x.key === `m${m.id}`) ? cur : [...cur, { key: `m${m.id}`, msg: m }]));
+    } catch (e) {
+      setDraft(body);
+      setNote(errorText(e, 'Could not send. Try again.'));
+    }
+  }
+
+  async function showOlder() {
+    if (older == null) return;
+    try {
+      const p = await roomMessages(api, roomId, older);
+      setOlder(p.nextBefore);
+      setLines((cur) => [...p.items.map((m) => ({ key: `m${m.id}`, msg: m })), ...cur.filter((l) => !('msg' in l) || !p.items.some((m) => m.id === l.msg.id))]);
+    } catch {
+      setNote('Could not load earlier messages.');
+    }
+  }
+
+  async function pick(a: PersonAction, member: RoomMember) {
+    const id = member.user.userId;
+    setSheet(null);
+    if (a === 'profile') onOpenProfile?.(id);
+    else if (a === 'report') setSheet({ kind: 'report', member });
+    else if (a === 'block') setSheet({ kind: 'block', member });
+    else await act(() => memberAction(api, roomId, id, a as MemberAction), 'That did not work. Try again.');
+  }
+
+  async function report(member: RoomMember, reason: string) {
+    setSheet(null);
+    try {
+      await reportRoom(api, roomId, reason, member.user.userId);
+      setNote('Thanks, we got your report.');
+    } catch (e) {
+      setNote(errorText(e, 'Could not send the report. Try again.'));
+    }
+  }
+
+  async function block(member: RoomMember) {
+    setSheet(null);
+    try {
+      await blockUser(api, member.user.userId);
+      setNote(`Blocked ${nameOfFace(member.user)}`);
+      void refresh();
+    } catch {
+      setNote('Could not block. Try again.');
+    }
+  }
+
+  if (gone) return <RoomEndState kind={gone} topic={room?.topic ?? topic} onBack={onBack} />;
+  if (!room) {
+    return (
+      <View style={[styles.fill, { backgroundColor: colors.surface, padding: spacing.xl, paddingTop: 60 }]}>
+        <Text style={{ color: failed ? colors.danger : colors.textMuted }}>{failed ? 'Could not load the room.' : 'Loading room'}</Text>
+        {failed ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Back to Rooms" onPress={onBack} style={{ marginTop: spacing.md }}>
+            <Text style={{ color: colors.text, fontWeight: '600' }}>Back to Rooms</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
+  if (waiting && isManager) {
+    return (
+      <WaitingList
+        watchers={watchers}
+        seatsFull={room.seatCount >= SEATS}
+        autoAccept={room.autoAccept}
+        isHost={mine === 'HOST'}
+        onBack={() => setWaiting(false)}
+        onAccept={(m) => act(() => memberAction(api, roomId, m.user.userId, 'accept'), 'Could not accept.')}
+        onDecline={(m) => act(() => memberAction(api, roomId, m.user.userId, 'decline'), 'Could not decline.')}
+        onAuto={(on) => act(() => setAutoAccept(api, roomId, on), 'Could not change auto-accept.')}
+      />
+    );
+  }
+
+  const first = raised[0];
+  const seatFree = room.seatCount < SEATS;
+  const slots = Array.from({ length: SEATS }, (_, i) => seated[i] ?? null);
+
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.fill, { backgroundColor: colors.surface }]} testID="room-screen">
+      <View style={[styles.head, { paddingHorizontal: spacing.md }]}>
+        <View style={{ flex: 1 }}>
+          <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 15 }}>{room.topic}</Text>
+          <Text testID="room-subtitle" style={{ color: colors.textMuted, fontSize: 11 }}>{roomSubtitle(room, watching)}</Text>
+        </View>
+        {isManager && watchers.length > 0 ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Waiting list ${watchers.length}`} onPress={() => setWaiting(true)} style={[styles.pill, { backgroundColor: colors.fill }]}>
+            <Icon name="people-outline" size={14} />
+            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 12 }}>{`${watchers.length} waiting`}</Text>
+          </Pressable>
+        ) : null}
+        {mine === 'HOST' ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="End room" onPress={() => setSheet({ kind: 'end' })} style={[styles.pill, { backgroundColor: colors.fill }]}>
+            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 12 }}>End room</Text>
+          </Pressable>
+        ) : null}
+        <Pressable accessibilityRole="button" accessibilityLabel="Leave" onPress={leave} style={[styles.pill, { backgroundColor: 'rgba(255,59,48,0.12)' }]}>
+          <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 12 }}>Leave</Text>
+        </Pressable>
+      </View>
+
+      <View testID="seats" style={[styles.stage, { borderBottomColor: colors.glassBorder }]}>
+        {slots.map((m, i) =>
+          m ? (
+            <Pressable
+              key={m.user.userId}
+              testID="seat"
+              accessibilityRole="button"
+              accessibilityLabel={`Seat ${nameOfFace(m.user)}`}
+              disabled={m.user.userId === myId}
+              onPress={() => setSheet({ kind: 'person', member: m })}
+              style={styles.seat}
+            >
+              <View>
+                <Avatar size={42} initials={initialsOfFace(m.user)} color={m.user.avatar?.color} />
+                {m.role === 'HOST' ? <Text testID="crown" style={styles.crown}>👑</Text> : null}
+              </View>
+              <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 10 }}>{m.user.userId === myId ? 'You' : nameOfFace(m.user)}</Text>
+            </Pressable>
+          ) : (
+            <View key={`free${i}`} testID="seat-free" style={styles.seat}>
+              <View style={[styles.empty, { borderColor: colors.textMuted, backgroundColor: colors.fill }]}>
+                <Text style={{ color: colors.textMuted, fontSize: 16 }}>+</Text>
+              </View>
+              <Text style={{ color: colors.textMuted, fontSize: 10 }}>Free</Text>
+            </View>
+          ),
+        )}
+      </View>
+
+      {isManager && first ? (
+        <View testID="hand-banner" style={[styles.banner, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
+          <Avatar size={28} initials={initialsOfFace(first.user)} color={first.user.avatar?.color} />
+          <Text style={{ color: colors.text, fontSize: 12.5, flex: 1 }}>
+            {seatFree ? `Seat free: accept ${nameOfFace(first.user)}?` : `${nameOfFace(first.user)} wants to join`}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Accept ${nameOfFace(first.user)}`}
+            onPress={() => act(() => memberAction(api, roomId, first.user.userId, 'accept'), 'Could not accept.')}
+            style={[styles.ok, { backgroundColor: colors.accent }]}
+          >
+            <Text style={{ color: colors.onAccent, fontWeight: '700', fontSize: 12 }}>Accept</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {watching ? (
+        <View testID="watch-strip" style={[styles.banner, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
+          <Text style={{ color: colors.text, fontSize: 12.5, flex: 1 }}>
+            {`Waiting list ${watchers.length}/${WATCHERS} · you are #${myWatchIndex + 1}`}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={iRaised ? 'Lower hand' : 'Raise hand'}
+            onPress={() => act(() => (iRaised ? lowerHand(api, roomId) : raiseHand(api, roomId)), 'Could not change your hand.')}
+            style={[styles.ok, { backgroundColor: colors.accent, flexDirection: 'row', gap: 4 }]}
+          >
+            <Text style={{ fontSize: 12 }}>✋</Text>
+            <Text style={{ color: colors.onAccent, fontWeight: '700', fontSize: 12 }}>{iRaised ? 'Lower hand' : 'Raise hand'}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      <FlatList
+        ref={list}
+        testID="room-chat"
+        style={styles.fill}
+        contentContainerStyle={{ padding: spacing.md, gap: 7, flexGrow: 1, justifyContent: 'flex-end' }}
+        data={lines}
+        keyExtractor={(l) => l.key}
+        onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+        ListHeaderComponent={
+          <>
+            {older != null ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Earlier messages" onPress={showOlder} style={{ alignSelf: 'center', padding: 6 }}>
+                <Text style={{ color: colors.textMuted, fontSize: 12 }}>Earlier messages</Text>
+              </Pressable>
+            ) : null}
+            {watching ? (
+              <Text style={[styles.sys, { color: colors.textMuted }]}>You can read the chat and see who is in the room. You can type after you get a seat.</Text>
+            ) : null}
+          </>
+        }
+        renderItem={({ item }) =>
+          'sys' in item ? (
+            <Text style={[styles.sys, { color: colors.textMuted }]}>{item.sys}</Text>
+          ) : (
+            <View style={styles.msg}>
+              <Avatar size={22} initials={initialsOfFace(item.msg.sender)} color={item.msg.sender.avatar?.color} />
+              <View style={[styles.bub, { backgroundColor: colors.fill }]}>
+                <Text style={{ color: colors.text, fontSize: 12.5 }}>
+                  <Text style={{ fontWeight: '700', fontSize: 11.5 }}>{`${item.msg.senderId === myId ? 'You' : nameOfFace(item.msg.sender)}  `}</Text>
+                  {item.msg.body}
+                </Text>
+              </View>
+            </View>
+          )
+        }
+      />
+
+      {note ? <Text accessibilityRole="alert" style={{ color: colors.textMuted, fontSize: 12, paddingHorizontal: spacing.lg, paddingBottom: 4 }}>{note}</Text> : null}
+
+      <View style={[styles.bar, { borderTopColor: colors.glassBorder, paddingHorizontal: spacing.md }]}>
+        <TextInput
+          accessibilityLabel="Room message"
+          placeholder={canType ? 'Say something…' : "Watchers can't type yet"}
+          placeholderTextColor={colors.textMuted}
+          editable={!!canType}
+          maxLength={MESSAGE_MAX}
+          value={draft}
+          onChangeText={setDraft}
+          onSubmitEditing={send}
+          style={[styles.field, { backgroundColor: colors.fill, color: colors.text, opacity: canType ? 1 : 0.7 }]}
+        />
+        {canType ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Send"
+            accessibilityState={{ disabled: !draft.trim() }}
+            disabled={!draft.trim()}
+            onPress={send}
+            style={[styles.send, { backgroundColor: colors.accent, opacity: draft.trim() ? 1 : 0.4 }]}
+          >
+            <Icon name="arrow-up" size={18} color={colors.onAccent} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      {sheet?.kind === 'person' ? <PersonSheet member={sheet.member} myRole={mine} onPick={(a) => pick(a, sheet.member)} onClose={() => setSheet(null)} /> : null}
+      {sheet?.kind === 'report' ? (
+        <ReportSheet
+          name={nameOfFace(sheet.member.user)}
+          title={`Report ${nameOfFace(sheet.member.user)}`}
+          note="They won't know you reported. We look at the last messages in the room."
+          onReport={(r) => report(sheet.member, r)}
+          onCancel={() => setSheet(null)}
+        />
+      ) : null}
+      {sheet?.kind === 'block' ? <BlockSheet name={nameOfFace(sheet.member.user)} onBlock={() => block(sheet.member)} onCancel={() => setSheet(null)} /> : null}
+      {sheet?.kind === 'end' ? (
+        <EndRoomSheet
+          onEnd={async () => {
+            setSheet(null);
+            await act(() => endRoom(api, roomId), 'Could not end the room.');
+          }}
+          onCancel={() => setSheet(null)}
+        />
+      ) : null}
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 44, paddingBottom: 8 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 32, borderRadius: 16 },
+  stage: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, rowGap: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  seat: { width: '20%', alignItems: 'center', gap: 3 },
+  crown: { position: 'absolute', left: -2, top: -8, fontSize: 12 },
+  empty: { width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, marginTop: 8, padding: 10, borderRadius: 14, borderWidth: 1 },
+  ok: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, alignItems: 'center' },
+  sys: { alignSelf: 'center', fontSize: 11, textAlign: 'center' },
+  msg: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
+  bub: { borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5, maxWidth: '85%' },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8, paddingBottom: 22, borderTopWidth: StyleSheet.hairlineWidth },
+  field: { flex: 1, height: 36, borderRadius: 18, paddingHorizontal: 12, fontSize: 13 },
+  send: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+});

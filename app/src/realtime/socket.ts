@@ -4,6 +4,7 @@ import { encodeFrame, parseFrames } from './stomp';
 export interface ChatSocketEvent {
   type: string;
   conversationId?: number | null;
+  roomId?: number | null;
   actorId?: number | null;
   data?: Record<string, unknown>;
 }
@@ -19,12 +20,14 @@ export function normalizeEvent(raw: unknown): ChatSocketEvent {
   const r = (raw ?? {}) as Record<string, unknown>;
   const data = (r.data ?? r.payload ?? {}) as Record<string, unknown>;
   const actor = r.actorId ?? data.userId ?? null;
-  return {
+  const event: ChatSocketEvent = {
     type: String(r.type ?? ''),
     conversationId: r.conversationId == null ? null : Number(r.conversationId),
     actorId: actor == null ? null : Number(actor),
     data,
   };
+  if (r.roomId != null) event.roomId = Number(r.roomId);
+  return event;
 }
 
 export const BACKOFF_MIN_MS = 1000;
@@ -85,6 +88,7 @@ export class ChatSocket {
           this.up = true;
           this.attempt = 0;
           ws.send(encodeFrame('SUBSCRIBE', { id: 'sub-0', destination: '/user/queue/events' }));
+          ws.send(encodeFrame('SUBSCRIBE', { id: 'sub-1', destination: '/user/queue/rooms' }));
           this.beat = setInterval(() => ws.readyState === 1 && ws.send('\n'), HEARTBEAT_MS);
           this.h.onConnected();
         } else if (f.command === 'MESSAGE') {
