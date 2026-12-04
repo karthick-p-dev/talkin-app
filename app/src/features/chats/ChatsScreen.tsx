@@ -10,8 +10,6 @@ import { onNewMessage, usePresence } from '../../realtime/presence';
 import { useTheme } from '../../theme';
 import { Avatar, Icon, SearchField } from '../../ui';
 import { flagOf } from '../profile/flag';
-import { RoomItem } from '../../api/rooms';
-import { ChatsTab, RoomsList, RoomsSwitch } from '../rooms/RoomsList';
 
 export function initialsOf(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
@@ -37,13 +35,9 @@ interface Props {
   api: ApiClient;
   onOpen?: (c: ConversationItem, name: string) => void;
   onOpenProfile?: (id: number) => void;
-  roomsKey?: number;
-  onNewRoom?: () => void;
-  onPreviewRoom?: (room: RoomItem) => void;
-  onOpenRoom?: (id: number, topic?: string) => void;
 }
 
-export function ChatsScreen({ api, onOpen, onOpenProfile, roomsKey, onNewRoom, onPreviewRoom, onOpenRoom }: Props) {
+export function ChatsScreen({ api, onOpen, onOpenProfile }: Props) {
   const { colors, spacing } = useTheme();
   const [items, setItems] = useState<ConversationItem[] | null>(null);
   const [cursor, setCursor] = useState<ConversationPage['nextCursor']>(null);
@@ -57,7 +51,6 @@ export function ChatsScreen({ api, onOpen, onOpenProfile, roomsKey, onNewRoom, o
   const [pins, setPins] = useState<PinnedPerson[]>([]);
   const [pinMenu, setPinMenu] = useState<number | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [tab, setTab] = useState<ChatsTab>('chats');
   const loadingMore = useRef(false);
 
   const reload = useCallback(() => {
@@ -182,18 +175,6 @@ export function ChatsScreen({ api, onOpen, onOpenProfile, roomsKey, onNewRoom, o
   };
   const isOnline = usePresence(api, [...visible.map((c) => c.otherUser?.id), ...pins.map((p) => p.id)]);
 
-  if (tab === 'rooms') {
-    return (
-      <View style={[styles.screen, { backgroundColor: colors.surface }]}>
-        <View style={[styles.titleRow, { marginHorizontal: spacing.lg, marginTop: spacing.xl }]}>
-          <Text style={[styles.title, { color: colors.text, flex: 1 }]}>Chats</Text>
-        </View>
-        <RoomsSwitch tab={tab} onChange={setTab} />
-        <RoomsList api={api} reloadKey={roomsKey} onNewRoom={onNewRoom} onPreview={onPreviewRoom} onOpenRoom={onOpenRoom} />
-      </View>
-    );
-  }
-
   return (
     <View style={[styles.screen, { backgroundColor: colors.surface }]}>
       <View style={[styles.titleRow, { marginHorizontal: spacing.lg, marginTop: spacing.xl }]}>
@@ -214,7 +195,6 @@ export function ChatsScreen({ api, onOpen, onOpenProfile, roomsKey, onNewRoom, o
           </>
         ) : null}
       </View>
-      {!showHidden && !searching ? <RoomsSwitch tab={tab} onChange={setTab} /> : null}
       {searching && !showHidden ? (
         <View style={[styles.searchBar, { marginHorizontal: spacing.lg, marginBottom: spacing.sm }]}>
           <View style={{ flex: 1 }}>
@@ -237,7 +217,7 @@ export function ChatsScreen({ api, onOpen, onOpenProfile, roomsKey, onNewRoom, o
       {note ? <Text accessibilityRole="alert" style={{ color: colors.textMuted, marginHorizontal: spacing.lg, marginBottom: spacing.sm, fontSize: 13 }}>{note}</Text> : null}
       {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load chats.</Text> : null}
       {!showHidden && !searching && items && items.length === 0 && hidden.length === 0 ? (
-        <Text style={{ color: colors.textMuted, margin: spacing.md }}>No chats yet. Find someone in Search.</Text>
+        <Text style={{ color: colors.textMuted, margin: spacing.md }}>No chats yet. Tap the new chat icon to find someone.</Text>
       ) : null}
       {searching && term && items && visible.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.md }}>No chats found</Text> : null}
       {showHidden && hidden.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.md }}>No hidden chats.</Text> : null}

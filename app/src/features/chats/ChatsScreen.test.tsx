@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import App from '../../../App';
 import { ApiClient } from '../../api/client';
 import { MemoryTokenStore } from '../../api/tokenStore';
+import { TABS } from '../../navigation/MainTabs';
 
 const list = [
   { id: 1, otherUser: { id: 2, username: 'ana', displayName: 'Ana Lima' }, lastMessage: { id: 9, body: 'older', senderId: 2, sentAt: '2020-01-01T10:00:00Z' }, updatedAt: '2020-01-01T10:00:00Z', unreadCount: 3 },
@@ -21,9 +22,12 @@ async function openChats(body: unknown) {
   return fetchFn;
 }
 
-test('tab bar has Home, Search, Chats, Me', async () => {
+test('tab bar has five tabs in order: Home, Moments, Rooms, Chats, Me, and no Search', async () => {
   await openChats([]);
-  for (const t of ['Home', 'Search', 'Chats', 'Me']) expect(screen.getByLabelText(t)).toBeTruthy();
+  expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['Home', 'Moments', 'Rooms', 'Chats', 'Me']);
+  expect(screen.queryByLabelText('Search')).toBeNull();
+  expect(TABS.map((t) => t.key)).toEqual(['home', 'moments', 'rooms', 'chats', 'me']);
+  expect(TABS[2]).toMatchObject({ icon: 'people-outline', activeIcon: 'people' });
 });
 
 test('chats list calls the API and shows rows newest first with badge', async () => {
