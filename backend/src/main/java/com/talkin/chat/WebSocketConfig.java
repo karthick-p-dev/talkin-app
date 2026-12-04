@@ -32,6 +32,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public static final String ROOMS_DESTINATION = "/user/queue/rooms";
     public static final String TYPING_DESTINATION = "/app/typing";
     public static final String CALL_SIGNAL_DESTINATION = "/app/call.signal";
+    public static final String ROOM_SIGNAL_DESTINATION = "/app/room.signal";
     static final int MAX_FRAME_BYTES = 64 * 1024;
     static final long HEARTBEAT_MS = 20_000;
 
@@ -111,7 +112,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     }
                 } else if (StompCommand.SEND.equals(cmd)) {
                     if (!TYPING_DESTINATION.equals(acc.getDestination())
-                            && !CALL_SIGNAL_DESTINATION.equals(acc.getDestination())) {
+                            && !CALL_SIGNAL_DESTINATION.equals(acc.getDestination())
+                            && !ROOM_SIGNAL_DESTINATION.equals(acc.getDestination())) {
                         throw new MessageDeliveryException("Destination not allowed");
                     }
                 }

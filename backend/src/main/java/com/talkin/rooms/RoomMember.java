@@ -33,6 +33,12 @@ public class RoomMember {
     @Column(nullable = false)
     private boolean banned;
 
+    @Column(nullable = false)
+    private boolean muted;
+
+    @Column(nullable = false)
+    private boolean muteLocked;
+
     protected RoomMember() {}
 
     public RoomMember(Long roomId, Long userId, Role role, Instant joinedAt) {
@@ -49,11 +55,16 @@ public class RoomMember {
     public Instant getJoinedAt() { return joinedAt; }
     public Instant getHandRaisedAt() { return handRaisedAt; }
     public boolean isBanned() { return banned; }
+    public boolean isMuted() { return muted; }
+    public boolean isMuteLocked() { return muteLocked; }
     public boolean isSeated() { return role != Role.WATCHER; }
 
     public void setRole(Role v) { this.role = v; }
     public void setJoinedAt(Instant v) { this.joinedAt = v; }
     public void setHandRaisedAt(Instant v) { this.handRaisedAt = v; }
+
+    public void setMuted(boolean v) { this.muted = v; }
+    public void setMuteLocked(boolean v) { this.muteLocked = v; }
 
     public void ban() {
         this.banned = true;
