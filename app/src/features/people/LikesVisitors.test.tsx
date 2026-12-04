@@ -67,11 +67,14 @@ async function start(tab: string) {
 }
 
 async function open(term: string, username: string) {
-  await fireEvent.changeText(await screen.findByLabelText('Search people'), term);
+  await fireEvent.press(await screen.findByLabelText('New chat'));
+  await fireEvent.changeText(await screen.findByLabelText('Username'), term);
   await act(async () => {
     jest.advanceTimersByTime(300);
   });
-  await fireEvent.press(await screen.findByLabelText(`Open ${username}`));
+  const name = username[0].toUpperCase() + username.slice(1);
+  await fireEvent.press(await screen.findByLabelText(`Chat with ${name}`));
+  await fireEvent.press(await screen.findByLabelText(`Open ${name} profile`));
 }
 
 beforeEach(() => jest.useFakeTimers());
@@ -85,7 +88,7 @@ test('timeAgo words', () => {
 });
 
 test('heart fills, Likes goes 0 to 1, and back on unlike', async () => {
-  const s = await start('Search');
+  const s = await start('Chats');
   await open('lu', 'luna');
   expect((await screen.findByTestId('likes-count')).props.children).toBe(0);
   await fireEvent.press(screen.getByLabelText('Like'));
@@ -98,7 +101,7 @@ test('heart fills, Likes goes 0 to 1, and back on unlike', async () => {
 });
 
 test('Likes on someone else is a count only, and Visitors is not shown', async () => {
-  await start('Search');
+  await start('Chats');
   await open('lu', 'luna');
   await screen.findByTestId('likes-count');
   expect(screen.getByLabelText('Likes').props.accessibilityRole).not.toBe('button');
@@ -139,7 +142,7 @@ test('Me review menu: Hide shows Hidden tag, Unhide clears it', async () => {
 });
 
 test('my review on Maria: menu Delete asks first, then removes it and Write a review returns', async () => {
-  const s = await start('Search');
+  const s = await start('Chats');
   await open('ma', 'maria');
   expect(await screen.findByText('Edit your review')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Review menu'));
@@ -153,7 +156,7 @@ test('my review on Maria: menu Delete asks first, then removes it and Write a re
 });
 
 test('my review menu Edit opens the edit sheet', async () => {
-  await start('Search');
+  await start('Chats');
   await open('ma', 'maria');
   await fireEvent.press(await screen.findByLabelText('Review menu'));
   await fireEvent.press(screen.getByLabelText('Edit'));

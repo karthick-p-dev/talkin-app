@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../api/client';
 import { TokenStore } from '../api/tokenStore';
 import { listConversations } from '../api/chats';
@@ -21,16 +21,17 @@ import { getMyProfile } from '../features/profile/profileApi';
 import { ProfileSetupScreen } from '../features/profile/ProfileSetupScreen';
 import { SettingsScreen } from '../features/me/SettingsScreen';
 import { NewRoomScreen } from '../features/rooms/NewRoomScreen';
+import { RoomsList } from '../features/rooms/RoomsList';
 import { RoomScreen } from '../features/rooms/RoomScreen';
 import { RoomPreview } from '../features/rooms/RoomStates';
 import { OtherProfileScreen } from '../features/search/OtherProfileScreen';
-import { SearchScreen } from '../features/search/SearchScreen';
+import { useTheme } from '../theme';
 import { TabBar, TabItem } from '../ui';
 
 export const TABS: TabItem[] = [
   { key: 'home', label: 'Home', icon: 'home-outline' },
   { key: 'moments', label: 'Moments', icon: 'images-outline', activeIcon: 'images' },
-  { key: 'search', label: 'Search', icon: 'search-outline' },
+  { key: 'rooms', label: 'Rooms', icon: 'people-outline', activeIcon: 'people' },
   { key: 'chats', label: 'Chats', icon: 'chatbubbles-outline' },
   { key: 'me', label: 'Me', icon: 'person-outline' },
 ];
@@ -136,14 +137,14 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
       <View style={[styles.body, top ? styles.hidden : null]}>
         {active === 'home' ? <HomeScreen api={api} onOpenProfile={openProfile} onOpenChat={openChatSheet} onFullScreen={setHomeFull} /> : null}
         {active === 'moments' ? <MomentsScreen api={api} onOpenProfile={openProfile} onFullScreen={setHomeFull} /> : null}
-        {active === 'search' ? <SearchScreen api={api} onOpenProfile={openProfile} /> : null}
+        {active === 'rooms' ? (
+          <View style={styles.body}>
+            <RoomsTab api={api} roomsKey={roomsKey} onNewRoom={() => setLayers((l) => [...l, { kind: 'newroom' }])} onPreview={(room) => setLayers((l) => [...l, { kind: 'preview', room }])} onOpenRoom={openRoom} />
+          </View>
+        ) : null}
         {active === 'chats' && !open ? (
           <ChatsScreen
             api={api}
-            roomsKey={roomsKey}
-            onNewRoom={() => setLayers((l) => [...l, { kind: 'newroom' }])}
-            onPreviewRoom={(room) => setLayers((l) => [...l, { kind: 'preview', room }])}
-            onOpenRoom={openRoom}
             onOpenProfile={openProfile}
             onOpen={(c, name) => setOpen({ id: c.id, name, userId: c.otherUser?.id })} />
         ) : null}
@@ -191,6 +192,16 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
   );
 }
 
+function RoomsTab({ api, roomsKey, onNewRoom, onPreview, onOpenRoom }: { api: ApiClient; roomsKey: number; onNewRoom: () => void; onPreview: (room: RoomItem) => void; onOpenRoom: (id: number, topic?: string) => void }) {
+  const { colors, spacing } = useTheme();
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.surface }}>
+      <Text style={[styles.title, { color: colors.text, marginHorizontal: spacing.lg, marginTop: spacing.xl }]}>Rooms</Text>
+      <RoomsList api={api} reloadKey={roomsKey} onNewRoom={onNewRoom} onPreview={onPreview} onOpenRoom={onOpenRoom} />
+    </View>
+  );
+}
+
 // Pushes the app down under the green bar and draws the call screens above everything else.
 function CallsShell({ speakerOk, children }: { speakerOk: boolean; children: ReactNode }) {
   const { state } = useCalls();
@@ -204,6 +215,7 @@ function CallsShell({ speakerOk, children }: { speakerOk: boolean; children: Rea
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  title: { fontSize: 30, fontWeight: '700' },
   body: { flex: 1 },
   hidden: { display: 'none' },
   underBar: { paddingTop: 54 },

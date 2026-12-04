@@ -59,8 +59,8 @@ async function openMoments(feed: object[] = [mk(10)]) {
   return { calls, bodies };
 }
 
-test('Moments is the second tab, between Home and Search, with images icons', () => {
-  expect(TABS.map((t) => t.key).slice(0, 3)).toEqual(['home', 'moments', 'search']);
+test('Moments is the second tab, between Home and Rooms, with images icons', () => {
+  expect(TABS.map((t) => t.key).slice(0, 3)).toEqual(['home', 'moments', 'rooms']);
   expect(TABS[1]).toMatchObject({ icon: 'images-outline', activeIcon: 'images' });
 });
 
