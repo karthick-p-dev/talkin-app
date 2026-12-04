@@ -54,6 +54,7 @@ export interface ChatMessage {
   canEdit?: boolean;
   canDelete?: boolean;
   senderName?: string;
+  voice?: { url: string; durationMs: number } | null;
 }
 
 export type ReactionKind = 'heart' | 'laugh' | 'wow' | 'sad' | 'thumbs_up';
@@ -96,3 +97,20 @@ export const getTranslation = (api: ApiClient, messageId: number, lang?: string 
   api.get<MessageTranslation>(`/api/messages/${messageId}/translation${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`);
 export const markRead = (api: ApiClient, conversationId: number, upToId?: number) =>
   api.post<unknown>(`/api/conversations/${conversationId}/read`, upToId != null ? { upToId } : undefined);
+
+export interface UploadedAudio {
+  id: string;
+  url: string;
+  durationMs: number;
+}
+export const sendVoiceMessage = (api: ApiClient, conversationId: number, voiceId: string, clientId?: string, replyToId?: number) =>
+  api.post<ChatMessage>(`/api/conversations/${conversationId}/messages`, { voiceId, ...(replyToId != null ? { replyToId } : {}), ...(clientId ? { clientId } : {}) });
+
+export async function uploadAudio(api: ApiClient, uri: string, durationMs: number): Promise<UploadedAudio> {
+  const form = new FormData();
+  const blob = await (await fetch(uri)).blob();
+  const ext = /\.(m4a|webm|ogg)$/i.exec(uri)?.[1] ?? (blob.type.includes('webm') ? 'webm' : 'm4a');
+  form.append('file', blob as unknown as Blob, `voice.${ext}`);
+  form.append('durationMs', String(durationMs));
+  return api.upload<UploadedAudio>('/api/media/audio', form);
+}

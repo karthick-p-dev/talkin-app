@@ -9,6 +9,8 @@ import {
   Presence,
   ReplyView,
   sendMessage,
+  sendVoiceMessage,
+  uploadAudio,
 } from '../../api/chats';
 import { ChatSocketEvent } from '../../realtime';
 
@@ -23,6 +25,7 @@ export interface Pending {
   replyToId?: number;
   state: 'sending' | 'failed';
   sentAt: string;
+  voice?: { uri: string; durationMs: number; voiceId?: string };
 }
 
 export interface ChatState {
@@ -67,6 +70,8 @@ export class ChatStore {
   private typingTimer: ReturnType<typeof setTimeout> | null = null;
   private olderBusy = false;
   private closed = false;
+  // Recorded loudness per voice note I sent, so my own wave shows my voice, not a hash.
+  readonly levels = new Map<string, number[]>();
 
   constructor(private api: ApiClient, readonly conversationId: number, private myId: () => number | null, private otherId?: number) {}
 
@@ -224,6 +229,17 @@ export class ChatStore {
     return this.post(p);
   }
 
+  sendVoice(rec: { uri: string; durationMs: number; levels: number[] }, reply: ChatMessage | null, clientId = newClientId()) {
+    const replyTo: ReplyView | null = reply
+      ? { id: reply.id, senderId: reply.senderId, senderName: reply.senderName ?? '', body: reply.body, deleted: !!reply.deleted }
+      : null;
+    if (rec.levels.length) this.levels.set(clientId, rec.levels);
+    const ms = Math.min(120000, Math.max(1000, rec.durationMs));
+    const p: Pending = { clientId, body: '', replyTo, replyToId: reply?.id, state: 'sending', sentAt: new Date().toISOString(), voice: { uri: rec.uri, durationMs: ms } };
+    this.set({ pending: [...this.state.pending, p], error: null });
+    return this.post(p);
+  }
+
   retry(clientId: string) {
     const p = this.state.pending.find((x) => x.clientId === clientId);
     if (!p || p.state === 'sending') return Promise.resolve();
@@ -237,7 +253,18 @@ export class ChatStore {
 
   private async post(p: Pending) {
     try {
-      const sent = await sendMessage(this.api, this.conversationId, p.body, p.clientId, p.replyToId);
+      let sent: ChatMessage;
+      if (p.voice) {
+        let voiceId = p.voice.voiceId;
+        if (!voiceId) {
+          voiceId = (await uploadAudio(this.api, p.voice.uri, p.voice.durationMs)).id;
+          const kept = { ...p.voice, voiceId };
+          this.set({ pending: this.state.pending.map((x) => (x.clientId === p.clientId ? { ...x, voice: kept } : x)) });
+        }
+        sent = await sendVoiceMessage(this.api, this.conversationId, voiceId, p.clientId, p.replyToId);
+      } else {
+        sent = await sendMessage(this.api, this.conversationId, p.body, p.clientId, p.replyToId);
+      }
       this.merge([sent]);
       const left = this.state.sendLimit;
       this.set({ pending: this.state.pending.filter((x) => x.clientId !== p.clientId), ...(left != null ? { sendLimit: Math.max(0, left - 1) } : {}) });
