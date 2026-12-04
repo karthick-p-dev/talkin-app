@@ -1,18 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { blockUser } from '../../api/people';
 import {
   endRoom, errorCode, errorText, getRoom, initialsOfFace, leaveRoom, lowerHand, MemberAction, memberAction, MESSAGE_MAX, nameOfFace,
-  raiseHand, reportRoom, RoomDetail, RoomMember, RoomMessage, roomMessages, SEATS, sendRoomMessage, setAutoAccept, WATCHERS,
+  muteMember, raiseHand, reportRoom, RoomDetail, RoomMember, RoomMessage, roomMessages, SEATS, sendRoomMessage, setAutoAccept, WATCHERS,
 } from '../../api/rooms';
 import { onRoomEvent, ROOM_RESYNC } from '../../realtime/roomEvents';
 import { useTheme } from '../../theme';
 import { Avatar, Icon } from '../../ui';
+import { defaultRtc } from '../calls/rtc';
 import { BlockSheet, ReportSheet } from '../moments/Sheets';
 import { EndRoomSheet, PersonAction, PersonSheet, WaitingList } from './RoomSheets';
 import { RoomEndState } from './RoomStates';
 import { roomSubtitle } from './roomText';
+import { RoomVoice } from './voice/RoomVoice';
+import { useRoomVoice } from './voice/useRoomVoice';
+import { MicButton, openSettings, StatusCard } from './voice/VoiceParts';
 
 type Line = { key: string; msg: RoomMessage } | { key: string; sys: string };
 type Sheet = { kind: 'person' | 'report' | 'block'; member: RoomMember } | { kind: 'end' } | null;
@@ -24,13 +28,19 @@ interface Props {
   topic?: string;
   onBack: () => void;
   onOpenProfile?: (id: number) => void;
+  voice?: RoomVoice;
+  onMinimize?: () => void;
+  onGone?: () => void;
 }
 
 let sendCounter = 0;
 
-export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile }: Props) {
+export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile, voice, onMinimize, onGone }: Props) {
   const { colors, spacing } = useTheme();
-  const [room, setRoom] = useState<RoomDetail | null>(null);
+  const [roomData, setRoom] = useState<RoomDetail | null>(null);
+  const rv = useMemo(() => voice ?? new RoomVoice({ api, rtc: defaultRtc(), send: () => false }), [voice, api]);
+  const vs = useRoomVoice(rv);
+  const room = vs.room && roomData && vs.room.id === roomData.id ? vs.room : roomData;
   const [gone, setGone] = useState<'removed' | 'ended' | null>(null);
   const [failed, setFailed] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
@@ -77,6 +87,21 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile }: 
   }, [refresh, loadMessages]);
 
   useEffect(() => {
+    rv.open(roomId);
+    return () => rv.end();
+  }, [rv, roomId]);
+
+  useEffect(() => {
+    if (roomData) rv.sync(roomData, myId);
+  }, [rv, roomData, myId]);
+
+  useEffect(() => {
+    if (!gone) return;
+    rv.end();
+    onGone?.();
+  }, [gone, rv, onGone]);
+
+  useEffect(() => {
     const addLine = (l: Line) => setLines((cur) => (cur.some((x) => x.key === l.key) ? cur : [...cur, l]));
     return onRoomEvent((e) => {
       if (e.type === ROOM_RESYNC) {
@@ -100,7 +125,8 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile }: 
       }
       if (e.type === 'room.member_joined') {
         const who = (e.data?.member as RoomMember | undefined)?.user;
-        if (who) addLine({ key: `j${who.userId}-${Date.now()}`, sys: `${nameOfFace(who)} joined` });
+        const joined = e.data?.member as RoomMember | undefined;
+        if (who) addLine({ key: `j${who.userId}-${Date.now()}`, sys: `${nameOfFace(who)} joined${roomRef.current?.voice && joined?.role === 'WATCHER' ? ' · waiting' : ''}` });
       }
       if (e.type === 'room.member_left') {
         const id = Number(e.data?.userId);
@@ -118,10 +144,14 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile }: 
   const mine = room?.myRole ?? null;
   const isManager = mine === 'HOST' || mine === 'COHOST';
   const watching = mine === 'WATCHER';
-  const canType = mine != null && !watching && room?.state === 'LIVE';
+  const isVoice = room?.voice === true;
+  const me = (room?.members ?? []).find((m) => m.user.userId === myId);
+  const silenced = !isVoice && !!me?.muted;
+  const canType = mine != null && !watching && room?.state === 'LIVE' && !silenced;
   const seated = (room?.members ?? []).filter((m) => m.role !== 'WATCHER');
   const watchers = (room?.members ?? []).filter((m) => m.role === 'WATCHER');
-  const raised = watchers.filter((m) => m.handRaised);
+  const raised = isVoice ? watchers : watchers.filter((m) => m.handRaised);
+  const failedLinks = isVoice ? seated.filter((m) => vs.links[m.user.userId] === 'failed') : [];
   const myWatchIndex = watchers.findIndex((m) => m.user.userId === myId);
   const iRaised = myWatchIndex >= 0 && watchers[myWatchIndex].handRaised;
 
@@ -176,6 +206,8 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile }: 
     if (a === 'profile') onOpenProfile?.(id);
     else if (a === 'report') setSheet({ kind: 'report', member });
     else if (a === 'block') setSheet({ kind: 'block', member });
+    else if (a === 'mute' || a === 'mute_lock') await act(() => muteMember(api, roomId, id, a === 'mute_lock'), 'Could not mute.');
+    else if (a === 'unmute') await act(() => memberAction(api, roomId, id, 'unmute'), 'Could not unmute.');
     else await act(() => memberAction(api, roomId, id, a as MemberAction), 'That did not work. Try again.');
   }
 
@@ -220,6 +252,7 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile }: 
         seatsFull={room.seatCount >= SEATS}
         autoAccept={room.autoAccept}
         isHost={mine === 'HOST'}
+        voice={isVoice}
         onBack={() => setWaiting(false)}
         onAccept={(m) => act(() => memberAction(api, roomId, m.user.userId, 'accept'), 'Could not accept.')}
         onDecline={(m) => act(() => memberAction(api, roomId, m.user.userId, 'decline'), 'Could not decline.')}
@@ -235,6 +268,11 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile }: 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.fill, { backgroundColor: colors.surface }]} testID="room-screen">
       <View style={[styles.head, { paddingHorizontal: spacing.md }]}>
+        {onMinimize ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Minimise room" onPress={onMinimize} hitSlop={8}>
+            <Icon name="chevron-down" size={22} />
+          </Pressable>
+        ) : null}
         <View style={{ flex: 1 }}>
           <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 15 }}>{room.topic}</Text>
           <Text testID="room-subtitle" style={{ color: colors.textMuted, fontSize: 11 }}>{roomSubtitle(room, watching)}</Text>
@@ -267,9 +305,19 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile }: 
               onPress={() => setSheet({ kind: 'person', member: m })}
               style={styles.seat}
             >
-              <View>
+              <View style={[styles.ring, vs.talking.includes(m.user.userId) && !m.muted ? { borderColor: colors.onlineDot } : null]} testID={vs.talking.includes(m.user.userId) && !m.muted ? 'talking-ring' : undefined}>
                 <Avatar size={42} initials={initialsOfFace(m.user)} color={m.user.avatar?.color} />
                 {m.role === 'HOST' ? <Text testID="crown" style={styles.crown}>👑</Text> : null}
+                {isVoice && (m.user.userId === myId ? vs.muted : !!m.muted) ? (
+                  <View testID="mic-off-badge" style={[styles.badge, { backgroundColor: colors.danger, right: -2, bottom: -2 }]}>
+                    <Icon name="mic-off" size={10} color="#FFFFFF" />
+                  </View>
+                ) : null}
+                {vs.links[m.user.userId] === 'failed' ? (
+                  <View testID="link-failed-badge" style={[styles.badge, { backgroundColor: '#FF9500', right: -2, top: -2 }]}>
+                    <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 10 }}>!</Text>
+                  </View>
+                ) : null}
               </View>
               <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 10 }}>{m.user.userId === myId ? 'You' : nameOfFace(m.user)}</Text>
             </Pressable>
@@ -284,11 +332,43 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile }: 
         )}
       </View>
 
+      {failedLinks.map((m) => (
+        <StatusCard
+          key={`fail${m.user.userId}`}
+          testID="link-failed-card"
+          icon="warning-outline"
+          title={`Can't hear ${nameOfFace(m.user)}`}
+          text="Their network blocks a direct link."
+          action="Try again"
+          onAction={() => rv.retry(m.user.userId)}
+        />
+      ))}
+
+      {isVoice && vs.mutedBy && !vs.locked && !watching ? (
+        <StatusCard testID="muted-card" icon="mic-off-outline" tone="danger" title={`${vs.mutedBy.name} muted you`} text="You can unmute yourself." action="Unmute" onAction={() => void rv.toggleMute()} />
+      ) : null}
+
+      {isVoice && vs.askingMic && !watching ? (
+        <StatusCard testID="mic-ask-card" icon="mic-outline" title="Allow the microphone" text="So you can talk in the room" />
+      ) : null}
+
+      {isVoice && vs.micDenied && !vs.askingMic && !watching ? (
+        <StatusCard
+          testID="mic-denied-card"
+          icon="mic-off-outline"
+          tone="danger"
+          title="Microphone is off"
+          text="So you can talk in the room, allow the microphone. You stay muted for now."
+          action="Open Settings"
+          onAction={openSettings}
+        />
+      ) : null}
+
       {isManager && first ? (
         <View testID="hand-banner" style={[styles.banner, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
           <Avatar size={28} initials={initialsOfFace(first.user)} color={first.user.avatar?.color} />
           <Text style={{ color: colors.text, fontSize: 12.5, flex: 1 }}>
-            {seatFree ? `Seat free: accept ${nameOfFace(first.user)}?` : `${nameOfFace(first.user)} wants to join`}
+            {seatFree && !isVoice ? `Seat free: accept ${nameOfFace(first.user)}?` : `${nameOfFace(first.user)} wants to join`}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -301,7 +381,11 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile }: 
         </View>
       ) : null}
 
-      {watching ? (
+      {watching && isVoice ? (
+        <StatusCard testID="waiting-card" icon="time-outline" title="Waiting for the host" text={`${nameOfFace(room.host)} will let you in. You can read the chat.`} />
+      ) : null}
+
+      {watching && !isVoice ? (
         <View testID="watch-strip" style={[styles.banner, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
           <Text style={{ color: colors.text, fontSize: 12.5, flex: 1 }}>
             {`Waiting list ${watchers.length}/${WATCHERS} · you are #${myWatchIndex + 1}`}
@@ -333,7 +417,7 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile }: 
                 <Text style={{ color: colors.textMuted, fontSize: 12 }}>Earlier messages</Text>
               </Pressable>
             ) : null}
-            {watching ? (
+            {watching && !isVoice ? (
               <Text style={[styles.sys, { color: colors.textMuted }]}>You can read the chat and see who is in the room. You can type after you get a seat.</Text>
             ) : null}
           </>
@@ -357,10 +441,14 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile }: 
 
       {note ? <Text accessibilityRole="alert" style={{ color: colors.textMuted, fontSize: 12, paddingHorizontal: spacing.lg, paddingBottom: 4 }}>{note}</Text> : null}
 
+      {isVoice && vs.locked && !watching ? (
+        <Text testID="muted-by-host" style={{ color: colors.textMuted, fontSize: 11, textAlign: 'right', paddingHorizontal: spacing.lg }}>Muted by host</Text>
+      ) : null}
+
       <View style={[styles.bar, { borderTopColor: colors.glassBorder, paddingHorizontal: spacing.md }]}>
         <TextInput
           accessibilityLabel="Room message"
-          placeholder={canType ? 'Say something…' : "Watchers can't type yet"}
+          placeholder={canType ? 'Say something…' : silenced ? 'You are muted' : isVoice && watching ? 'Waiting to be let in…' : "Watchers can't type yet"}
           placeholderTextColor={colors.textMuted}
           editable={!!canType}
           maxLength={MESSAGE_MAX}
@@ -381,9 +469,10 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, onOpenProfile }: 
             <Icon name="arrow-up" size={18} color={colors.onAccent} />
           </Pressable>
         ) : null}
+        {isVoice && !watching && mine != null ? <MicButton muted={vs.muted} locked={vs.locked} onPress={() => void rv.toggleMute()} /> : null}
       </View>
 
-      {sheet?.kind === 'person' ? <PersonSheet member={sheet.member} myRole={mine} onPick={(a) => pick(a, sheet.member)} onClose={() => setSheet(null)} /> : null}
+      {sheet?.kind === 'person' ? <PersonSheet member={sheet.member} myRole={mine} voice={isVoice} talking={vs.talking.includes(sheet.member.user.userId)} onPick={(a) => pick(a, sheet.member)} onClose={() => setSheet(null)} /> : null}
       {sheet?.kind === 'report' ? (
         <ReportSheet
           name={nameOfFace(sheet.member.user)}
@@ -413,6 +502,8 @@ const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 32, borderRadius: 16 },
   stage: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, rowGap: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   seat: { width: '20%', alignItems: 'center', gap: 3 },
+  ring: { borderWidth: 2.5, borderColor: 'transparent', borderRadius: 30, padding: 1 },
+  badge: { position: 'absolute', width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   crown: { position: 'absolute', left: -2, top: -8, fontSize: 12 },
   empty: { width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, marginTop: 8, padding: 10, borderRadius: 14, borderWidth: 1 },

@@ -1,0 +1,244 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import App from '../../../App';
+import { ApiClient } from '../../api/client';
+import { MemoryTokenStore } from '../../api/tokenStore';
+import { publishRoomEvent } from '../../realtime/roomEvents';
+
+const mockMic = { setMuted: jest.fn(), stop: jest.fn(), onLevel: jest.fn(() => () => {}) };
+let mockMicFails = false;
+jest.mock('../calls/rtc', () => {
+  const actual = jest.requireActual('../calls/rtc');
+  return {
+    ...actual,
+    defaultRtc: () => ({
+      supportsSpeaker: false,
+      getMic: async () => {
+        if (mockMicFails) throw new actual.MicError('denied');
+        return mockMic;
+      },
+      createPeer: () => ({ createOffer: async () => ({ type: 'offer', sdp: 'o' }), handleOffer: async () => ({ type: 'answer', sdp: 'a' }), handleAnswer: async () => {}, addIce: async () => {}, close: () => {} }),
+      setSpeaker: () => {},
+    }),
+  };
+});
+
+const face = (id: number, name: string) => ({
+  userId: id, displayName: name, username: name.toLowerCase(), avatar: { initials: name.slice(0, 2).toUpperCase(), color: '#7986cb' }, country: 'ES', gender: null, age: null,
+});
+const ME = face(1, 'Karthick');
+const MARIA = face(2, 'Maria');
+const KENJI = face(3, 'Kenji');
+type M = { user: ReturnType<typeof face>; role: string; handRaised: boolean; joinedAt: string; muted?: boolean; muteLocked?: boolean };
+const member = (f: ReturnType<typeof face>, role: string, extra: Partial<M> = {}, sec = 0): M => ({
+  user: f, role, handRaised: false, joinedAt: new Date(Date.UTC(2026, 11, 4, 10, 0, sec)).toISOString(), ...extra,
+});
+
+function detail(members: M[], over: Record<string, unknown> = {}) {
+  const mine = members.find((m) => m.user.userId === 1);
+  const seatCount = members.filter((m) => m.role !== 'WATCHER').length;
+  return {
+    id: 7, topic: 'Spanish coffee', language: 'es', joinPolicy: 'FOLLOWING', state: 'LIVE', autoAccept: false, voice: true, host: MARIA,
+    myRole: mine?.role ?? null, seatCount, watcherCount: members.length - seatCount, createdAt: new Date().toISOString(), members,
+    seated: members.filter((m) => m.role !== 'WATCHER').map((m) => ({ userId: m.user.userId, joinedAt: m.joinedAt })), iceServers: [], ...over,
+  };
+}
+
+const item = (over: Record<string, unknown> = {}) => ({
+  id: 7, topic: 'Spanish coffee', language: 'es', host: MARIA, seatCount: 3, watcherCount: 0, joinPolicy: 'FOLLOWING', voice: true, firstFaces: [MARIA], ...over,
+});
+
+interface World {
+  room: ReturnType<typeof detail>;
+  calls: string[];
+  bodies: Record<string, unknown>;
+}
+
+async function openRooms(w: World, rooms: unknown[] = [item()]) {
+  const store = new MemoryTokenStore();
+  await store.set({ accessToken: 'a', refreshToken: 'r' });
+  const fetchFn = jest.fn(async (url: string, init?: { method?: string; body?: string }) => {
+    const method = init?.method ?? 'GET';
+    const path = url.replace('http://x', '');
+    w.calls.push(`${method} ${path}`);
+    if (init?.body) w.bodies[`${method} ${path}`] = JSON.parse(init.body);
+    const ok = (body: unknown, status = 200) => new Response(body === undefined ? '' : JSON.stringify(body), { status });
+    if (path === '/api/users/me') return ok({ id: 1, username: 'karthick', nativeLang: 'en', learningLangs: ['es'] });
+    if (path.startsWith('/api/rooms?paged=true')) return ok({ items: rooms, page: 0, hasMore: false });
+    if (method === 'POST' && path === '/api/rooms') return ok(w.room, 201);
+    if (path.endsWith('/join')) return ok(w.room);
+    if (path.match(/^\/api\/rooms\/\d+\/messages/) && method === 'GET') return ok({ items: [], nextBefore: null });
+    if (path.match(/^\/api\/rooms\/\d+$/)) return ok(w.room);
+    if (method === 'POST' && path.startsWith('/api/rooms/')) return ok(undefined, 204);
+    return ok([]);
+  });
+  const api = new ApiClient(store, 'http://x', fetchFn as unknown as typeof fetch);
+  await render(<App store={store} api={api} />);
+  await fireEvent.press(await screen.findByLabelText('Rooms'));
+}
+
+const world = (members: M[], over: Record<string, unknown> = {}): World => ({ room: detail(members, over), calls: [], bodies: {} });
+const enter = async () => fireEvent.press(await screen.findByLabelText('Join Spanish coffee'));
+
+beforeEach(() => {
+  mockMicFails = false;
+  mockMic.setMuted.mockClear();
+});
+
+test('New room: Voice + chat is the default, Everyone is chat only, the switch and the network note show', async () => {
+  const w = world([member(ME, 'HOST')], { myRole: 'HOST', host: ME });
+  await openRooms(w);
+  await fireEvent.press(await screen.findByLabelText('Start a room'));
+  expect(screen.getByLabelText('Voice + chat').props.accessibilityState.selected).toBe(true);
+  expect(screen.getByLabelText('Everyone · chat only').props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByTestId('network-note')).toBeTruthy();
+  expect(screen.getByText('People who can talk')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Topic'), 'Coffee');
+  await fireEvent(screen.getByLabelText('Let people in without asking'), 'valueChange', true);
+  await fireEvent.press(screen.getByLabelText('Start room'));
+  await waitFor(() => expect(w.bodies['POST /api/rooms']).toEqual({ topic: 'Coffee', language: 'es', joinPolicy: 'FOLLOWING', voice: true }));
+  await waitFor(() => expect(w.bodies['POST /api/rooms/7/auto-accept']).toEqual({ enabled: true }));
+});
+
+test('New room: Chat only allows Everyone and hides the voice parts', async () => {
+  const w = world([member(ME, 'HOST')], { myRole: 'HOST', host: ME, voice: false });
+  await openRooms(w);
+  await fireEvent.press(await screen.findByLabelText('Start a room'));
+  await fireEvent.press(screen.getByLabelText('Chat only'));
+  expect(screen.getByLabelText('Everyone · chat only').props.accessibilityState.disabled).toBe(false);
+  expect(screen.queryByTestId('network-note')).toBeNull();
+  expect(screen.queryByLabelText('Let people in without asking')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Everyone · chat only'));
+  await fireEvent.changeText(screen.getByLabelText('Topic'), 'Coffee');
+  await fireEvent.press(screen.getByLabelText('Start room'));
+  await waitFor(() => expect(w.bodies['POST /api/rooms']).toEqual({ topic: 'Coffee', language: 'es', joinPolicy: 'EVERYONE', voice: false }));
+});
+
+test('before you join a voice room: network address note and "you join as a listener"', async () => {
+  await openRooms(world([member(MARIA, 'HOST')]));
+  await fireEvent.press(await screen.findByLabelText('Open room Spanish coffee'));
+  expect(await screen.findByTestId('room-preview')).toBeTruthy();
+  expect(screen.getByTestId('network-note')).toBeTruthy();
+  expect(screen.getByText('You join as a listener. Raise a hand to talk.')).toBeTruthy();
+});
+
+test('a joiner waits: seats and chat, a Waiting for the host card, no mic', async () => {
+  await openRooms(world([member(MARIA, 'HOST'), member(KENJI, 'MEMBER', {}, 2), member(ME, 'WATCHER', {}, 5)], { myRole: 'WATCHER' }));
+  await enter();
+  expect(await screen.findByTestId('waiting-card')).toBeTruthy();
+  expect(screen.getByText('Waiting for the host')).toBeTruthy();
+  expect(screen.queryByTestId('mic-button')).toBeNull();
+  expect(screen.queryByLabelText('Raise hand')).toBeNull();
+  expect(screen.getByPlaceholderText('Waiting to be let in…')).toBeTruthy();
+  expect(screen.getAllByTestId('seat')).toHaveLength(2);
+});
+
+test('the host sees every waiter with Accept and Decline and the let-people-in switch', async () => {
+  const members = [member(ME, 'HOST'), member(MARIA, 'WATCHER', {}, 4), member(KENJI, 'WATCHER', {}, 5)];
+  const w = world(members, { myRole: 'HOST', host: ME });
+  await openRooms(w);
+  await enter();
+  await fireEvent.press(await screen.findByLabelText('Waiting list 2'));
+  expect(await screen.findAllByTestId('waiting-row')).toHaveLength(2);
+  await fireEvent.press(screen.getByLabelText('Decline Kenji'));
+  await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/members/3/decline'));
+  await fireEvent.press(screen.getByLabelText('Accept Maria'));
+  await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/members/2/accept'));
+  await fireEvent(screen.getByLabelText('Let people in without asking'), 'valueChange', true);
+  await waitFor(() => expect(w.bodies['POST /api/rooms/7/auto-accept']).toEqual({ enabled: true }));
+});
+
+test('a seated person has a mic button: mute and unmute call the API and flip the red slash', async () => {
+  const w = world([member(MARIA, 'HOST'), member(ME, 'MEMBER', {}, 3)], { myRole: 'MEMBER' });
+  await openRooms(w);
+  await enter();
+  const mic = await screen.findByTestId('mic-button');
+  expect(mic.props.accessibilityLabel).toBe('Mute');
+  await fireEvent.press(mic);
+  await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/me/mute'));
+  expect(screen.getByTestId('mic-button').props.accessibilityLabel).toBe('Unmute');
+  expect(screen.getByTestId('mic-off-badge')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('mic-button'));
+  await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/me/unmute'));
+  expect(screen.queryByTestId('mic-off-badge')).toBeNull();
+});
+
+test('mic refused: I stay muted and the card offers Open Settings with the reason', async () => {
+  mockMicFails = true;
+  const w = world([member(MARIA, 'HOST'), member(ME, 'MEMBER', {}, 3)], { myRole: 'MEMBER' });
+  await openRooms(w);
+  await enter();
+  expect(await screen.findByTestId('mic-denied-card')).toBeTruthy();
+  expect(screen.getByText(/So you can talk in the room/)).toBeTruthy();
+  expect(screen.getByLabelText('Open Settings')).toBeTruthy();
+  await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/me/mute'));
+  expect(screen.getByTestId('mic-button').props.accessibilityLabel).toBe('Unmute');
+});
+
+test('the host mutes someone, mutes and locks, and unmutes from the person sheet', async () => {
+  const w = world([member(ME, 'HOST'), member(KENJI, 'MEMBER', {}, 2)], { myRole: 'HOST', host: ME });
+  await openRooms(w);
+  await enter();
+  await fireEvent.press(await screen.findByLabelText('Seat Kenji'));
+  await fireEvent.press(screen.getByLabelText('Mute Kenji'));
+  await waitFor(() => expect(w.bodies['POST /api/rooms/7/members/3/mute']).toEqual({ lock: false }));
+  await fireEvent.press(await screen.findByLabelText('Seat Kenji'));
+  await fireEvent.press(screen.getByLabelText("Mute and lock (Kenji can't unmute)"));
+  await waitFor(() => expect(w.bodies['POST /api/rooms/7/members/3/mute']).toEqual({ lock: true }));
+  w.room = detail([member(ME, 'HOST'), member(KENJI, 'MEMBER', { muted: true, muteLocked: true }, 2)], { myRole: 'HOST', host: ME });
+  await act(async () => publishRoomEvent({ type: 'room.mic', roomId: 7, data: { userId: 3, muted: true, locked: true, byUserId: 1 } }));
+  await fireEvent.press(await screen.findByLabelText('Seat Kenji'));
+  expect(screen.queryByLabelText('Mute Kenji')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Unlock and unmute Kenji'));
+  await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/members/3/unmute'));
+});
+
+test('a plain member sees no mute rows in the person sheet', async () => {
+  await openRooms(world([member(MARIA, 'HOST'), member(KENJI, 'MEMBER', {}, 2), member(ME, 'MEMBER', {}, 3)], { myRole: 'MEMBER' }));
+  await enter();
+  await fireEvent.press(await screen.findByLabelText('Seat Kenji'));
+  expect(screen.queryByLabelText('Mute Kenji')).toBeNull();
+});
+
+test('"Maria muted you" shows with Unmute; a lock shows a grey mic and "Muted by host"', async () => {
+  const w = world([member(MARIA, 'HOST'), member(ME, 'MEMBER', {}, 3)], { myRole: 'MEMBER' });
+  await openRooms(w);
+  await enter();
+  await screen.findByTestId('mic-button');
+  w.room = detail([member(MARIA, 'HOST'), member(ME, 'MEMBER', { muted: true }, 3)], { myRole: 'MEMBER' });
+  await act(async () => publishRoomEvent({ type: 'room.mic', roomId: 7, data: { userId: 1, muted: true, locked: false, byUserId: 2 } }));
+  expect(await screen.findByText('Maria muted you')).toBeTruthy();
+  await fireEvent.press(within(screen.getByTestId('muted-card')).getByLabelText('Unmute'));
+  await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/me/unmute'));
+  await waitFor(() => expect(screen.queryByText('Maria muted you')).toBeNull());
+  w.room = detail([member(MARIA, 'HOST'), member(ME, 'MEMBER', { muted: true, muteLocked: true }, 3)], { myRole: 'MEMBER' });
+  await act(async () => publishRoomEvent({ type: 'room.mic', roomId: 7, data: { userId: 1, muted: true, locked: true, byUserId: 2 } }));
+  expect(await screen.findByTestId('muted-by-host')).toBeTruthy();
+  expect(screen.queryByText('Maria muted you')).toBeNull();
+  expect(screen.getByTestId('mic-button').props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByTestId('mic-button').props.accessibilityLabel).toBe('Muted by host');
+});
+
+test('chat-only room: a muted person cannot type and sees "You are muted"; no mic button', async () => {
+  await openRooms(world([member(MARIA, 'HOST'), member(ME, 'MEMBER', { muted: true }, 3)], { myRole: 'MEMBER', voice: false }), [item({ voice: false })]);
+  await enter();
+  const field = await screen.findByPlaceholderText('You are muted');
+  expect(field.props.editable).toBe(false);
+  expect(screen.queryByTestId('mic-button')).toBeNull();
+});
+
+test('minimise leaves a bar on every tab with the mic and Leave; tapping the bar returns to the room', async () => {
+  const w = world([member(MARIA, 'HOST'), member(ME, 'MEMBER', {}, 3)], { myRole: 'MEMBER' });
+  await openRooms(w);
+  await enter();
+  await fireEvent.press(await screen.findByLabelText('Minimise room'));
+  expect(await screen.findByTestId('room-bar')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Home'));
+  expect(screen.getByTestId('room-bar')).toBeTruthy();
+  expect(screen.getByLabelText('Mute')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Return to room Spanish coffee'));
+  expect(await screen.findByTestId('room-screen')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Minimise room'));
+  await fireEvent.press(screen.getByLabelText('Leave room'));
+  await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/leave'));
+  await waitFor(() => expect(screen.queryByTestId('room-bar')).toBeNull());
+});
