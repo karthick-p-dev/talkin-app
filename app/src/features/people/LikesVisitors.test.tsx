@@ -131,6 +131,7 @@ test('Visitors sheet has Visitors and Visited tabs with times', async () => {
 
 test('Me review menu: Hide shows Hidden tag, Unhide clears it', async () => {
   const s = await start('Me');
+  await fireEvent.press(await screen.findByLabelText('Reviews tab'));
   await fireEvent.press(await screen.findByLabelText('Review menu'));
   await fireEvent.press(screen.getByLabelText('Hide'));
   expect(await screen.findByText('Hidden')).toBeTruthy();
@@ -144,6 +145,7 @@ test('Me review menu: Hide shows Hidden tag, Unhide clears it', async () => {
 test('my review on Maria: menu Delete asks first, then removes it and Write a review returns', async () => {
   const s = await start('Chats');
   await open('ma', 'maria');
+  await fireEvent.press(await screen.findByLabelText('Reviews tab'));
   expect(await screen.findByText('Edit your review')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Review menu'));
   await fireEvent.press(screen.getByLabelText('Delete'));
@@ -158,6 +160,7 @@ test('my review on Maria: menu Delete asks first, then removes it and Write a re
 test('my review menu Edit opens the edit sheet', async () => {
   await start('Chats');
   await open('ma', 'maria');
+  await fireEvent.press(await screen.findByLabelText('Reviews tab'));
   await fireEvent.press(await screen.findByLabelText('Review menu'));
   await fireEvent.press(screen.getByLabelText('Edit'));
   expect(await screen.findByTestId('write-review-sheet')).toBeTruthy();

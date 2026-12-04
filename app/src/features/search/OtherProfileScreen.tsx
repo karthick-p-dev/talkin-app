@@ -11,6 +11,7 @@ import { ReviewsSection } from '../people/ReviewsSection';
 import { AboutTranslate } from '../people/AboutTranslate';
 import { ProfileBody } from '../people/ProfileBody';
 import { ProfileMoments } from '../people/ProfileMoments';
+import { ProfileTab, ProfileTabs } from '../people/ProfileTabs';
 
 interface Props {
   api: ApiClient;
@@ -37,6 +38,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
   const [notice, setNotice] = useState<string | null>(null);
   const scroll = useRef<ScrollView>(null);
   const momentsY = useRef(0);
+  const [tab, setTab] = useState<ProfileTab>('Moments');
   const wrapY = useRef(0);
 
   const load = useCallback(() => {
@@ -183,8 +185,8 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
             }
             onFollowing={() => setSheet({ kind: 'list', tab: 'Following' })}
             onFollowers={() => setSheet({ kind: 'list', tab: 'Followers' })}
-            onMoments={() => scroll.current?.scrollTo({ y: wrapY.current + momentsY.current, animated: true })}
-            onReviews={() => setSheet({ kind: 'reviews' })}
+            onMoments={() => { setTab('Moments'); scroll.current?.scrollTo({ y: wrapY.current + momentsY.current, animated: true }); }}
+            onReviews={() => { setTab('Reviews'); scroll.current?.scrollTo({ y: wrapY.current + momentsY.current, animated: true }); }}
             aboutFooter={p.intro ? <AboutTranslate api={api} text={p.intro} /> : null}
           />
         ) : (
@@ -210,7 +212,10 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
 
         {p ? (
           <View onLayout={(e) => (wrapY.current = e.nativeEvent.layout.y)} style={{ paddingHorizontal: spacing.lg, gap: spacing.lg, marginTop: spacing.lg }}>
-            <ReviewsSection
+            <View onLayout={(e) => (momentsY.current = e.nativeEvent.layout.y)} style={{ gap: spacing.sm }}>
+              <ProfileTabs tab={tab} onTab={setTab} moments={p.momentCount ?? 0} reviews={p.reviewCount ?? 0} />
+              {tab === 'Reviews' ? (
+              <ReviewsSection
               api={api}
               userId={userId}
               version={version}
@@ -222,9 +227,11 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
               onOpenProfile={(id) => onOpenProfile?.(id)}
             />
 
-            <View testID="moments-section" onLayout={(e) => (momentsY.current = e.nativeEvent.layout.y)} style={{ gap: spacing.sm }}>
-              <Text style={{ color: colors.text, fontWeight: '700', fontSize: 17 }}>Moments</Text>
-              {blocked ? null : <ProfileMoments api={api} userId={userId} onOpenProfile={(id) => onOpenProfile?.(id)} />}
+              ) : (
+                <View testID="moments-section" style={{ gap: spacing.sm }}>
+                  {blocked ? null : <ProfileMoments api={api} userId={userId} onOpenProfile={(id) => onOpenProfile?.(id)} />}
+                </View>
+              )}
             </View>
 
             {mode === 'confirmUnfollow' ? (

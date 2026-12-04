@@ -104,6 +104,7 @@ test('Luna profile shows flag, age, languages, interests, About card, counts and
   expect(screen.getByTestId('languages-card')).toBeTruthy();
   expect(screen.getByTestId('interests-card')).toBeTruthy();
   expect(screen.getByTestId('about-card')).toBeTruthy();
+  await fireEvent.press(await screen.findByLabelText('Reviews tab'));
   expect(screen.getByText('Hola, I love cats')).toBeTruthy();
   expect(screen.getByText('Translate')).toBeTruthy();
   expect(screen.getByTestId('chip-speak')).toBeTruthy();
@@ -136,6 +137,7 @@ test('Following tab lists people and tapping one opens their profile', async () 
 test('Write a text review: Submit puts it on top and raises the count, no stars anywhere', async () => {
   const s = await start('Chats');
   await searchAndOpen('ma', 'maria');
+  await fireEvent.press(await screen.findByLabelText('Reviews tab'));
   expect(await screen.findByText('4 reviews')).toBeTruthy();
   expect(screen.queryByText('4.0')).toBeNull();
   expect(screen.queryByLabelText('5 stars')).toBeNull();
@@ -156,6 +158,7 @@ test('Write a text review: Submit puts it on top and raises the count, no stars 
 test('review text stops at 300 characters', async () => {
   await start('Chats');
   await searchAndOpen('ma', 'maria');
+  await fireEvent.press(await screen.findByLabelText('Reviews tab'));
   await fireEvent.press(await screen.findByText('Write a review'));
   await fireEvent.changeText(await screen.findByLabelText('Your review'), 'x'.repeat(400));
   expect(screen.getByText('300/300')).toBeTruthy();
@@ -164,6 +167,7 @@ test('review text stops at 300 characters', async () => {
 test('See all opens the full review list', async () => {
   await start('Chats');
   await searchAndOpen('ma', 'maria');
+  await fireEvent.press(await screen.findByLabelText('Reviews tab'));
   await fireEvent.press(await screen.findByLabelText('See all reviews'));
   expect(await screen.findByTestId('all-reviews-sheet')).toBeTruthy();
   await waitFor(() => expect(screen.getAllByTestId('review-row')).toHaveLength(4));
@@ -172,6 +176,7 @@ test('See all opens the full review list', async () => {
 test('tapping a reviewer opens that profile', async () => {
   await start('Chats');
   await searchAndOpen('ma', 'maria');
+  await fireEvent.press(await screen.findByLabelText('Reviews tab'));
   await fireEvent.press((await screen.findAllByLabelText('Open Kenji profile'))[0]);
   expect(await screen.findByText(/@kenji/)).toBeTruthy();
 });
@@ -245,6 +250,7 @@ test('Say Hi opens the chat sheet and Back returns to the profile', async () => 
 
 test('Me shows follower lists and my reviews', async () => {
   await start('Me');
+  await fireEvent.press(await screen.findByLabelText('Reviews tab'));
   expect((await screen.findAllByText('Reviews')).length).toBe(2);
   expect(await screen.findByText('Kind')).toBeTruthy();
   expect(screen.queryByText('Write a review')).toBeNull();

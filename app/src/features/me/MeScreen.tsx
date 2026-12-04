@@ -5,6 +5,7 @@ import { getUser, hideReview, OtherProfile, unhideReview } from '../../api/peopl
 import { useTheme } from '../../theme';
 import { Button, Group, Icon } from '../../ui';
 import { ProfileMoments } from '../people/ProfileMoments';
+import { ProfileTab, ProfileTabs } from '../people/ProfileTabs';
 import { ProfileBody } from '../people/ProfileBody';
 import { ProfileSheets, SheetState } from '../people/ProfileSheets';
 import { ReviewsSection } from '../people/ReviewsSection';
@@ -26,6 +27,7 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
   const [version, setVersion] = useState(0);
   const scroll = useRef<ScrollView>(null);
   const momentsY = useRef(0);
+  const [tab, setTab] = useState<ProfileTab>('Moments');
   const wrapY = useRef(0);
 
   useEffect(() => {
@@ -62,8 +64,8 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
             }
             onFollowing={() => setSheet({ kind: 'list', tab: 'Following' })}
             onFollowers={() => setSheet({ kind: 'list', tab: 'Followers' })}
-            onMoments={() => scroll.current?.scrollTo({ y: wrapY.current + momentsY.current, animated: true })}
-            onReviews={() => setSheet({ kind: 'reviews' })}
+            onMoments={() => { setTab('Moments'); scroll.current?.scrollTo({ y: wrapY.current + momentsY.current, animated: true }); }}
+            onReviews={() => { setTab('Reviews'); scroll.current?.scrollTo({ y: wrapY.current + momentsY.current, animated: true }); }}
             onLikes={() => setSheet({ kind: 'likes' })}
             onVisitors={() => setSheet({ kind: 'visits' })}
             emptyAbout="Tell people about yourself."
@@ -91,27 +93,30 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
             </View>
           </Group>
           ) : null}
-          {myId != null ? (
-            <ReviewsSection
-              api={api}
-              userId={myId}
-              version={version}
-              summary={{ count: stats?.reviewCount ?? 0, average: stats?.averageStars ?? null, canReview: false, mine: null }}
-              onSeeAll={() => setSheet({ kind: 'reviews' })}
-              onWrite={() => {}}
-              onHide={async (r, hide) => {
-                try {
-                  await (hide ? hideReview : unhideReview)(api, r.id);
-                  loadStats();
-                  setVersion((v) => v + 1);
-                } catch {}
-              }}
-              onOpenProfile={open}
-            />
-          ) : null}
           <View testID="moments-section" onLayout={(e) => (momentsY.current = e.nativeEvent.layout.y)} style={{ gap: spacing.sm }}>
-            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 17 }}>Moments</Text>
-            {myId != null ? <ProfileMoments api={api} userId={myId} onOpenProfile={open} onRemoved={loadStats} /> : null}
+            <ProfileTabs tab={tab} onTab={setTab} moments={stats?.momentCount ?? 0} reviews={stats?.reviewCount ?? 0} />
+            {tab === 'Reviews' ? (
+              myId != null ? (
+              <ReviewsSection
+                api={api}
+                userId={myId}
+                version={version}
+                summary={{ count: stats?.reviewCount ?? 0, average: stats?.averageStars ?? null, canReview: false, mine: null }}
+                onSeeAll={() => setSheet({ kind: 'reviews' })}
+                onWrite={() => {}}
+                onHide={async (r, hide) => {
+                  try {
+                    await (hide ? hideReview : unhideReview)(api, r.id);
+                    loadStats();
+                    setVersion((v) => v + 1);
+                  } catch {}
+                }}
+                onOpenProfile={open}
+              />
+              ) : null
+            ) : (
+              myId != null ? <ProfileMoments api={api} userId={myId} onOpenProfile={open} onRemoved={loadStats} /> : null
+            )}
           </View>
           </View>
         </>
