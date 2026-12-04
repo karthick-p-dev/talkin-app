@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-04 13:14 UTC
+Last updated: 2026-12-04 13:20 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -88,17 +88,17 @@ Health: ✅
 
 ## Last run
 
-Started task 82 (App: Party (was Rooms): 1-hour timer, waiting faces row, profile drawer, house rules) on `task-82-app-party-1-hour` in /home/bkarpand/talkin-worktrees/task-82.
+Nothing to start: no todo tasks left.
 
 ## Last 7 runs
 
+  2026-12-04  ✅ success     task-82  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-80  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-81  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-79  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
-  2026-12-04  ✅ success     task-77  tests: 0✅ 0❌
 
 ## Health check
 
