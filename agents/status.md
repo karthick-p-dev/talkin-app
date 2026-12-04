@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-04 07:40 UTC
+Last updated: 2026-12-04 08:47 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -78,21 +78,23 @@ Health: ✅
 | 73 | ✅ done | App: voice calls |  |
 | 74 | ✅ done | Backend: chat rooms, members, waiting list, room chat |  |
 | 75 | ✅ done | App: rooms list, new room, room screen, waiting list |  |
-| 78 | 🔄 running | App: Rooms tab replaces the Search tab | task-78-app-rooms-tab-replaces |
+| 78 | ✅ done | App: Rooms tab replaces the Search tab |  |
+| 76 | 🔄 running | Backend: voice rooms, wait-first joining, mute, room voice signalling | task-76-backend-voice-rooms-wait |
+| 77 | ⏳ todo | App: voice in rooms, wait-first joining, mic, host mute |  |
 
 ## Last run
 
-Started task 78 (App: Rooms tab replaces the Search tab) on `task-78-app-rooms-tab-replaces` in /home/bkarpand/talkin-worktrees/task-78.
+Started task 76 (Backend: voice rooms, wait-first joining, mute, room voice signalling) on `task-76-backend-voice-rooms-wait` in /home/bkarpand/talkin-worktrees/task-76.
 
 ## Last 7 runs
 
+  2026-12-04  ✅ success     task-78  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-75  tests: 0✅ 0❌
   2026-12-04  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-74  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-73  tests: 0✅ 0❌
-  2026-12-04  ✅ success     task-72  tests: 0✅ 0❌
 
 ## Health check
 
