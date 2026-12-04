@@ -14,6 +14,8 @@ import java.util.Optional;
 @Service
 public class ConversationListService {
 
+    private final com.talkin.media.MediaRepository mediaRows;
+
     public record LastMessage(Long id, String body, Long senderId, Instant sentAt) {}
 
     public record OtherUser(Long id, String username, String displayName, String country, Avatar avatar, boolean online) {}
@@ -41,7 +43,9 @@ public class ConversationListService {
                                    UserRepository users,
                                    AvatarProvider avatars,
                                    PresenceService presence,
-                                   ChatService chat) {
+                                   ChatService chat,
+                                   com.talkin.media.MediaRepository mediaRows) {
+        this.mediaRows = mediaRows;
         this.chat = chat;
         this.presence = presence;
         this.avatars = avatars;
@@ -91,7 +95,7 @@ public class ConversationListService {
                 .orElse(null);
         Instant updated = last.map(Message::getSentAt)
                 .orElseGet(() -> conversations.findById(conversationId).orElseThrow().getCreatedAt());
-        LastMessage lm = last.map(m -> new LastMessage(m.getId(), m.getBody(), m.getSenderId(), m.getSentAt()))
+        LastMessage lm = last.map(m -> new LastMessage(m.getId(), previewOf(m), m.getSenderId(), m.getSentAt()))
                 .orElse(null);
         Instant readAt = mine.getLastReadAt();
         long unread = readAt == null
@@ -100,6 +104,13 @@ public class ConversationListService {
         Integer left = chat.sendLimitRemaining(userId, conversationId);
         return new ConversationSummary(conversationId, other, lm, updated, unread,
                 left == null ? null : new SendLimit(left));
+    }
+
+    private String previewOf(Message m) {
+        if (m.isDeleted() || !"voice".equals(m.getType())) return m.getBody();
+        int sec = (int) Math.round(mediaRows.findById(m.getVoiceId() == null ? "" : m.getVoiceId())
+                .map(v -> v.getDurationMs() == null ? 0 : v.getDurationMs()).orElse(0) / 1000.0);
+        return "Voice message (" + sec / 60 + ":" + String.format("%02d", sec % 60) + ")";
     }
 
     private OtherUser toOther(Long viewerId, User u) {

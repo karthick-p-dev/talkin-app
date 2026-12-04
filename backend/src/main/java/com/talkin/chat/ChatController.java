@@ -13,7 +13,7 @@ import java.util.Map;
 @RequestMapping("/api/conversations/{conversationId}/messages")
 public class ChatController {
 
-    public record SendRequest(String body, Long replyToId, String clientId) {}
+    public record SendRequest(String body, Long replyToId, String clientId, String voiceId) {}
 
     private final ChatService service;
     private final MessageMapper mapper;
@@ -28,7 +28,7 @@ public class ChatController {
             @RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
             @PathVariable Long conversationId,
             @RequestBody SendRequest request) {
-        var result = service.send(userId, conversationId, request.body(), request.replyToId(), request.clientId());
+        var result = service.send(userId, conversationId, request.body(), request.replyToId(), request.clientId(), request.voiceId());
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
                 .body(mapper.map(userId, List.of(result.message())).get(0));
     }
