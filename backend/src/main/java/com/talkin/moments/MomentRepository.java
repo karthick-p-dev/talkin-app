@@ -38,4 +38,12 @@ public interface MomentRepository extends JpaRepository<Moment, Long> {
     @Query(VISIBLE + " and m.authorId = :author order by m.id desc")
     List<Moment> byAuthor(@Param("viewer") Long viewer, @Param("cursor") Long cursor,
                           @Param("author") Long author, Pageable page);
+
+    @Query("select count(m) from Moment m, User a "
+            + "where a.id = m.authorId and m.deletedAt is null and a.hibernatedAt is null and a.deleteRequestedAt is null "
+            + "and m.authorId = :author "
+            + "and not exists (select 1 from Block b where (b.blockerId = :viewer and b.blockedId = m.authorId) "
+            + "or (b.blockerId = m.authorId and b.blockedId = :viewer)) "
+            + "and not exists (select 1 from ItemReport r where r.kind = 'MOMENT' and r.itemId = m.id and r.reporterId = :viewer)")
+    long countVisible(@Param("viewer") Long viewer, @Param("author") Long author);
 }
