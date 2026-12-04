@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-04 05:02 UTC
+Last updated: 2026-12-04 05:31 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -75,21 +75,21 @@ Health: ✅
 | 70 | ✅ done | Backend: voice note upload and voice messages |  |
 | 71 | ✅ done | App: voice notes in chat |  |
 | 72 | ✅ done | Backend: voice call signalling, rules and call log |  |
-| 73 | 🔄 running | App: voice calls | task-73-app-voice-calls |
+| 73 | 🔍 review | App: voice calls | task-73-app-voice-calls |
 
 ## Last run
 
-Started task 73 (App: voice calls) on `task-73-app-voice-calls` in /home/bkarpand/talkin-worktrees/task-73.
+Nothing to start: no todo tasks left.
 
 ## Last 7 runs
 
+  2026-12-04  ✅ success     task-73  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-72  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-71  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-70  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-69  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-68  tests: 0✅ 0❌
-  2026-12-03  ✅ success     task-67  tests: 0✅ 0❌
 
 ## Health check
 
