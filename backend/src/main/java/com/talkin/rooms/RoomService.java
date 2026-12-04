@@ -2,6 +2,8 @@ package com.talkin.rooms;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.talkin.calls.CallService;
 import com.talkin.rooms.Room.JoinPolicy;
 import com.talkin.rooms.RoomMember.Role;
 import com.talkin.users.*;
@@ -10,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -18,6 +21,8 @@ import java.util.*;
 @Service
 public class RoomService {
 
+    static final int MAX_SIGNAL_BYTES = 16 * 1024;
+    static final Set<String> SIGNAL_KINDS = Set.of("offer", "answer", "ice");
     static final int SEATS = 10;
     static final int WATCHERS = 10;
     static final int PAGE_SIZE = 20;
@@ -30,12 +35,15 @@ public class RoomService {
 
     public record Face(Long userId, String displayName, String username, Avatar avatar, String country, String gender,
                        Integer age) {}
-    public record MemberView(Face user, Role role, boolean handRaised, Instant joinedAt) {}
+    public record MemberView(Face user, Role role, boolean handRaised, Instant joinedAt, boolean muted,
+                             boolean muteLocked) {}
+    public record Seated(Long userId, Instant joinedAt) {}
     public record RoomDetail(Long id, String topic, String language, JoinPolicy joinPolicy, Room.State state,
-                             boolean autoAccept, Face host, List<MemberView> members, Role myRole, long seatCount,
-                             long watcherCount, Instant createdAt) {}
+                             boolean autoAccept, boolean voice, Face host, List<MemberView> members,
+                             List<MemberView> waiting, List<Seated> seated, List<CallService.IceServer> iceServers,
+                             Role myRole, long seatCount, long watcherCount, Instant createdAt) {}
     public record RoomItem(Long id, String topic, String language, Face host, long seatCount, long watcherCount,
-                           JoinPolicy joinPolicy, List<Face> firstFaces) {}
+                           JoinPolicy joinPolicy, boolean voice, List<Face> firstFaces) {}
     public record Page(List<RoomItem> items, int page, boolean hasMore) {}
     public record MessageView(Long id, Long roomId, Long senderId, Face sender, String body, String clientId,
                               Instant createdAt) {}
@@ -51,13 +59,14 @@ public class RoomService {
     private final FollowRepository follows;
     private final AvatarProvider avatars;
     private final RoomEvents events;
+    private final CallService callService;
     private final ObjectMapper json;
     private final Clock clock;
 
     public RoomService(RoomRepository rooms, RoomMemberRepository members, RoomMessageRepository messages,
                        RoomInviteRepository invites, RoomReportRepository reports, UserRepository users,
                        BlockRepository blocks, FollowRepository follows, AvatarProvider avatars, RoomEvents events,
-                       ObjectMapper json, Clock clock) {
+                       CallService callService, ObjectMapper json, Clock clock) {
         this.rooms = rooms;
         this.members = members;
         this.messages = messages;
@@ -68,6 +77,7 @@ public class RoomService {
         this.follows = follows;
         this.avatars = avatars;
         this.events = events;
+        this.callService = callService;
         this.json = json;
         this.clock = clock;
     }
@@ -75,11 +85,12 @@ public class RoomService {
     // ---- create, list, read
 
     @Transactional
-    public RoomDetail create(Long me, String rawTopic, String rawLanguage, JoinPolicy policy) {
+    public RoomDetail create(Long me, String rawTopic, String rawLanguage, JoinPolicy policy, boolean voice) {
         users.findById(me).filter(u -> !u.isInactive()).orElseThrow(() -> new UserNotFoundException(me));
         String topic = cleanTopic(rawTopic);
         String language = rawLanguage == null ? "" : rawLanguage.trim().toLowerCase(Locale.ROOT);
         if (language.isEmpty() || language.length() > 10) throw bad("INVALID_LANGUAGE", "language is required");
+        if (voice) requirePrivate(policy);
         Instant now = Instant.now(clock);
         if (rooms.existsByHostIdAndState(me, Room.State.LIVE)) {
             throw new RoomException(HttpStatus.CONFLICT, "ALREADY_HOSTING", "You already host a live room");
@@ -87,7 +98,9 @@ public class RoomService {
         if (rooms.countByHostIdAndCreatedAtAfter(me, now.minus(Duration.ofDays(1))) >= DAILY_ROOMS) {
             throw new RoomException(HttpStatus.TOO_MANY_REQUESTS, "ROOM_LIMIT", "You can create 5 rooms per day");
         }
-        Room room = rooms.save(new Room(topic, language, me, policy == null ? JoinPolicy.EVERYONE : policy, now));
+        Room room = new Room(topic, language, me, policy == null ? JoinPolicy.EVERYONE : policy, now);
+        room.setVoice(voice);
+        room = rooms.save(room);
         members.save(new RoomMember(room.getId(), me, Role.HOST, now));
         return detail(me, room);
     }
@@ -132,7 +145,7 @@ public class RoomService {
                             .thenComparing(RoomMember::getJoinedAt).thenComparing(RoomMember::getId))
                     .limit(4).map(m -> face(m.getUserId())).toList();
             items.add(new RoomItem(r.getId(), r.getTopic(), r.getLanguage(), face(r.getHostId()), seats,
-                    all.size() - seats, r.getJoinPolicy(), faces));
+                    all.size() - seats, r.getJoinPolicy(), r.isVoice(), faces));
         }
         return new Page(items, Math.max(0, page), from + PAGE_SIZE < visible.size());
     }
@@ -168,11 +181,15 @@ public class RoomService {
             }
         }
         Role role;
-        if (members.countSeats(id) < SEATS) role = Role.MEMBER;
+        boolean seatNow = (!room.isVoice() || room.isAutoAccept()) && members.countSeats(id) < SEATS;
+        if (seatNow) role = Role.MEMBER;
         else if (members.countWatchers(id) < WATCHERS) role = Role.WATCHER;
         else throw new RoomException(HttpStatus.CONFLICT, "ROOM_FULL", "This room is full");
         RoomMember m = members.save(new RoomMember(id, me, role, Instant.now(clock)));
         emit(room, RoomEvents.MEMBER_JOINED, me, Map.of("member", memberView(m)));
+        if (room.isVoice() && role == Role.WATCHER) {
+            emitManagers(room, RoomEvents.HAND_RAISED, me, Map.of("userId", me, "waiting", true));
+        }
         return detail(me, room);
     }
 
@@ -223,6 +240,11 @@ public class RoomService {
         Room room = liveLocked(id);
         manager(room, me);
         RoomMember target = watcher(room, userId);
+        if (room.isVoice()) {
+            takeOut(room, target, false);
+            events.send(RoomEvents.REMOVED, id, Map.of("userId", userId, "declined", true), List.of(userId));
+            return;
+        }
         if (target.getHandRaisedAt() != null) {
             target.setHandRaisedAt(null);
             emit(room, RoomEvents.HAND_LOWERED, null, Map.of("userId", userId, "declined", true));
@@ -261,7 +283,10 @@ public class RoomService {
         if (!me.equals(room.getHostId())) throw notAllowed();
         if (rawTopic == null && policy == null) throw bad("INVALID_REQUEST", "Nothing to change");
         if (rawTopic != null) room.setTopic(cleanTopic(rawTopic));
-        if (policy != null) room.setJoinPolicy(policy);
+        if (policy != null) {
+            if (room.isVoice()) requirePrivate(policy);
+            room.setJoinPolicy(policy);
+        }
         emit(room, RoomEvents.UPDATED, null, Map.of("topic", room.getTopic(), "joinPolicy", room.getJoinPolicy(),
                 "autoAccept", room.isAutoAccept()));
         return detail(me, room);
@@ -294,6 +319,49 @@ public class RoomService {
         endRoom(room);
     }
 
+    // ---- mute and voice signalling
+
+    @Transactional
+    public void muteSelf(Long me, Long id, boolean mute) {
+        Room room = liveLocked(id);
+        RoomMember m = seated(room, me);
+        if (!mute && m.isMuteLocked()) {
+            throw new RoomException(HttpStatus.FORBIDDEN, "MUTE_LOCKED", "The host locked your microphone");
+        }
+        m.setMuted(mute);
+        emitMic(room, m, me);
+    }
+
+    @Transactional
+    public void muteOther(Long me, Long id, Long userId, boolean mute, boolean lock) {
+        Room room = liveLocked(id);
+        RoomMember actor = manager(room, me);
+        if (me.equals(userId)) throw bad("INVALID_TARGET", "Use me/mute or me/unmute for yourself");
+        RoomMember target = seated(room, userId);
+        if (target.getRole() == Role.HOST
+                || (actor.getRole() == Role.COHOST && target.getRole() == Role.COHOST)) throw notAllowed();
+        target.setMuted(mute);
+        target.setMuteLocked(mute && lock);
+        emitMic(room, target, me);
+    }
+
+    /** Forwards opaque WebRTC data between two seated people of one live voice room; anything else is dropped. */
+    @Transactional(readOnly = true)
+    public void relay(Long me, Long roomId, Long to, String kind, JsonNode data) {
+        if (roomId == null || to == null || to.equals(me) || kind == null || !SIGNAL_KINDS.contains(kind) || data == null) return;
+        if (data.toString().getBytes(StandardCharsets.UTF_8).length > MAX_SIGNAL_BYTES) return;
+        Room room = rooms.findById(roomId).orElse(null);
+        if (room == null || !room.isLive() || !room.isVoice()) return;
+        RoomMember a = members.findByRoomIdAndUserId(roomId, me).filter(x -> !x.isBanned() && x.isSeated()).orElse(null);
+        RoomMember b = members.findByRoomIdAndUserId(roomId, to).filter(x -> !x.isBanned() && x.isSeated()).orElse(null);
+        if (a == null || b == null || paired(me, to)) return;
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("from", me);
+        payload.put("kind", kind);
+        payload.put("data", data);
+        events.send(RoomEvents.SIGNAL, roomId, payload, List.of(to));
+    }
+
     // ---- chat
 
     @Transactional
@@ -304,6 +372,9 @@ public class RoomService {
         if (!room.isLive()) throw ended();
         if (!m.isSeated()) {
             throw new RoomException(HttpStatus.FORBIDDEN, "WATCHER_READ_ONLY", "Watchers cannot write in the room");
+        }
+        if (m.isMuted() && !room.isVoice()) {
+            throw new RoomException(HttpStatus.FORBIDDEN, "MUTED", "You are muted in this room");
         }
         String body = rawBody == null ? "" : rawBody.trim();
         if (body.isEmpty() || body.length() > MAX_BODY) throw bad("INVALID_MESSAGE", "Message must be 1 to 500 characters");
@@ -438,7 +509,7 @@ public class RoomService {
 
     private void fillSeats(Room room) {
         while (members.countSeats(room.getId()) < SEATS) {
-            List<RoomMember> hands = members.handsUp(room.getId());
+            List<RoomMember> hands = room.isVoice() ? waiting(room.getId()) : members.handsUp(room.getId());
             if (hands.isEmpty()) return;
             seat(room, hands.get(0));
             members.flush();
@@ -463,6 +534,45 @@ public class RoomService {
             if (actor == null || !paired(actor, m.getUserId())) to.add(m.getUserId());
         }
         events.send(type, room.getId(), payload, to);
+    }
+
+    private void emitManagers(Room room, String type, Long actor, Map<String, Object> payload) {
+        List<Long> to = new ArrayList<>();
+        for (RoomMember m : members.findByRoomIdAndBannedFalseOrderByJoinedAtAscIdAsc(room.getId())) {
+            if ((m.getRole() == Role.HOST || m.getRole() == Role.COHOST) && !paired(actor, m.getUserId())) to.add(m.getUserId());
+        }
+        events.send(type, room.getId(), payload, to);
+    }
+
+    private void emitMic(Room room, RoomMember m, Long by) {
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("userId", m.getUserId());
+        p.put("muted", m.isMuted());
+        p.put("locked", m.isMuteLocked());
+        p.put("byUserId", by);
+        emit(room, RoomEvents.MIC, null, p);
+    }
+
+    private List<RoomMember> waiting(Long roomId) {
+        return members.findByRoomIdAndBannedFalseOrderByJoinedAtAscIdAsc(roomId).stream()
+                .filter(x -> x.getRole() == Role.WATCHER)
+                .sorted(Comparator.comparing((RoomMember x) -> x.getHandRaisedAt() == null)
+                        .thenComparing(x -> x.getHandRaisedAt() == null ? x.getJoinedAt() : x.getHandRaisedAt())
+                        .thenComparing(RoomMember::getId))
+                .toList();
+    }
+
+    private RoomMember seated(Room room, Long userId) {
+        RoomMember m = members.findByRoomIdAndUserId(room.getId(), userId).filter(x -> !x.isBanned())
+                .orElseThrow(() -> new RoomException(HttpStatus.NOT_FOUND, "NOT_IN_ROOM", "That person is not in this room"));
+        if (!m.isSeated()) throw new RoomException(HttpStatus.CONFLICT, "NOT_SEATED", "Only seated people can do this");
+        return m;
+    }
+
+    private static void requirePrivate(JoinPolicy policy) {
+        if (policy == null || policy == JoinPolicy.EVERYONE) {
+            throw bad("VOICE_NEEDS_PRIVATE_ROOM", "A voice room must be for people the host follows or by invite");
+        }
     }
 
     private Room lock(Long id) {
@@ -500,12 +610,19 @@ public class RoomService {
                 .sorted(Comparator.comparing((RoomMember m) -> m.getRole() == Role.WATCHER)
                         .thenComparing(m -> m.getRole() != Role.HOST).thenComparing(RoomMember::getJoinedAt))
                 .map(this::memberView).toList();
+        List<MemberView> waiting = all.stream().filter(m -> m.getRole() == Role.WATCHER && !paired(me, m.getUserId()))
+                .map(this::memberView).toList();
+        List<Seated> seated = all.stream().filter(m -> m.isSeated() && !paired(me, m.getUserId()))
+                .map(m -> new Seated(m.getUserId(), m.getJoinedAt())).toList();
+        List<CallService.IceServer> ice = room.isVoice() ? callService.iceServers() : List.of();
         return new RoomDetail(room.getId(), room.getTopic(), room.getLanguage(), room.getJoinPolicy(), room.getState(),
-                room.isAutoAccept(), face(room.getHostId()), views, mine, seats, all.size() - seats, room.getCreatedAt());
+                room.isAutoAccept(), room.isVoice(), face(room.getHostId()), views, waiting, seated, ice, mine, seats,
+                all.size() - seats, room.getCreatedAt());
     }
 
     private MemberView memberView(RoomMember m) {
-        return new MemberView(face(m.getUserId()), m.getRole(), m.getHandRaisedAt() != null, m.getJoinedAt());
+        return new MemberView(face(m.getUserId()), m.getRole(), m.getHandRaisedAt() != null, m.getJoinedAt(), m.isMuted(),
+                m.isMuteLocked());
     }
 
     private MessageView messageView(RoomMessage m) {
