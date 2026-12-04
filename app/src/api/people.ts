@@ -111,6 +111,9 @@ export interface OtherProfile {
   likesCount?: number;
   isLikedByMe?: boolean;
   canCall?: boolean;
+  followsMe?: boolean;
+  mutual?: boolean;
+  momentCount?: number;
 }
 
 export interface FollowUser {

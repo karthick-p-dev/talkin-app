@@ -82,3 +82,6 @@ export const deleteComment = (api: ApiClient, id: number) => api.delete<unknown>
 export const likeComment = (api: ApiClient, id: number, like: boolean) =>
   (like ? api.post<{ likeCount: number; likedByMe: boolean }>(`/api/comments/${id}/like`) : api.delete<{ likeCount: number; likedByMe: boolean }>(`/api/comments/${id}/like`));
 export const reportComment = (api: ApiClient, id: number, reason: string) => api.post<unknown>(`/api/comments/${id}/report`, { reason });
+
+export const listUserMoments = (api: ApiClient, userId: number, cursor: string | null) =>
+  api.get<MomentPage>(`/api/users/${userId}/moments${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
