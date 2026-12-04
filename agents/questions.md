@@ -75,3 +75,22 @@ If the gateway stops on logout, nightly cron jobs won't run.
 Q12 | blocks: pre-launch | priority: HIGH before launch | status: open (deferred by Karthick 2026-12-02)
 India DPDP (data protection law) requires a privacy policy, consent at sign-up, and data deletion on request.
 When do you want to plan this?
+
+---
+
+## Scaling and launch (see agents/scaling-plan.md)
+
+Q13 | blocks: task-94 deploy kit | priority: medium | status: open
+How many servers will you run at launch, and how big (CPU, RAM, disk)? One box can hold Postgres, Redis, coturn and 2 app copies at the start.
+
+Q14 | blocks: task-93 load test targets | priority: medium | status: open
+How many people do you expect in the first month, and how many online at the same time at the busiest hour? A guess is fine.
+
+Q15 | blocks: task-96 LiveKit | priority: low | status: open
+Voice rooms: how many people may sit and talk at once, and how many may only listen? Do you want to use LiveKit Cloud (paid by use) or run LiveKit on your own server?
+
+Q16 | blocks: task-94 deploy kit | priority: medium | status: open
+Do you have a domain name for the app and API? Caddy needs it to make the HTTPS certificate.
+
+Q17 | blocks: task-80 backups | priority: medium | status: open
+Where should daily backups go that is not the same disk? Examples: a second server, R2, or S3.
