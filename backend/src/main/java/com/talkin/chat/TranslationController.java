@@ -22,8 +22,9 @@ public class TranslationController {
     @GetMapping
     public TranslationResponse get(@RequestAttribute(JwtAuthFilter.USER_ID_ATTRIBUTE) Long userId,
                                    @PathVariable Long messageId,
-                                   @RequestParam(required = false) String lang) {
-        var r = service.translate(userId, messageId, lang);
+                                   @RequestParam(required = false) String lang,
+                                   @RequestParam(required = false) String target) {
+        var r = service.translate(userId, messageId, lang != null ? lang : target);
         return new TranslationResponse(r.text(), r.translated(), r.reason());
     }
 

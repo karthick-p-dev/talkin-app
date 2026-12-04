@@ -24,6 +24,22 @@ public class TranslationService {
         public InvalidTextException() { super("text is required (max 1000 characters)"); }
     }
 
+    public static class TooLongException extends RuntimeException {
+        public TooLongException() { super("text is too long (max 1000 characters)"); }
+    }
+
+    public static class LimitReachedException extends RuntimeException {
+        private final int limit;
+        private final int used;
+        public LimitReachedException(int limit, int used) {
+            super("Daily translation limit reached");
+            this.limit = limit;
+            this.used = used;
+        }
+        public int getLimit() { return limit; }
+        public int getUsed() { return used; }
+    }
+
     public static final int MAX_TEXT = 1000;
 
     private final TextTranslationCacheRepository textCache;
@@ -69,7 +85,7 @@ public class TranslationService {
         String key = lang.toLowerCase();
         var hit = cache.findById(new TranslationCache.Key(messageId, key));
         if (hit.isPresent()) return new Result(hit.get().getTranslated(), true);
-        if (!withinLimit(userId, m.getBody().length())) return limited(m.getBody());
+        requireWithinLimit(userId, m.getBody().length());
         try {
             String t = provider.translate(m.getBody(), key);
             cache.save(new TranslationCache(messageId, key, t));
@@ -81,13 +97,14 @@ public class TranslationService {
     }
 
     public Result translateText(Long userId, String text, String lang) {
-        if (text == null || text.isBlank() || text.length() > MAX_TEXT) throw new InvalidTextException();
+        if (text == null || text.isBlank()) throw new InvalidTextException();
+        if (text.length() > MAX_TEXT) throw new TooLongException();
         if (lang == null || !lang.matches("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?")) throw new InvalidLanguageException();
         String key = lang.toLowerCase();
         String hash = sha256(text);
         var hit = textCache.findById(new TextTranslationCache.Key(hash, key));
         if (hit.isPresent()) return new Result(hit.get().getTranslated(), true);
-        if (!withinLimit(userId, text.length())) return limited(text);
+        requireWithinLimit(userId, text.length());
         try {
             String t = provider.translate(text, key);
             textCache.save(new TextTranslationCache(hash, key, t));
@@ -104,11 +121,13 @@ public class TranslationService {
 
     public int dailyLimit() { return dailyLimit; }
 
-    private static Result limited(String text) { return new Result(text, false, "DAILY_LIMIT"); }
 
     private static LocalDate today() { return LocalDate.now(ZoneOffset.UTC); }
 
-    private boolean withinLimit(Long userId, int chars) { return usedToday(userId) + chars <= dailyLimit; }
+    private void requireWithinLimit(Long userId, int chars) {
+        int used = usedToday(userId);
+        if (used + chars > dailyLimit) throw new LimitReachedException(dailyLimit, used);
+    }
 
     private synchronized void charge(Long userId, int chars) {
         var key = new TranslationUsage.Key(userId, today());
