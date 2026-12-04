@@ -4,6 +4,8 @@ import { ApiClient } from '../api/client';
 import { TokenStore } from '../api/tokenStore';
 import { listConversations } from '../api/chats';
 import { publishNewMessage, publishPresence } from '../realtime/presence';
+import { publishRoomEvent, ROOM_RESYNC } from '../realtime/roomEvents';
+import { RoomItem } from '../api/rooms';
 import { ChatSocket } from '../realtime/socket';
 import { CallController } from '../features/calls/callController';
 import { barVisible, CallOverlay } from '../features/calls/CallOverlay';
@@ -18,6 +20,9 @@ import { finishStep, MyProfile } from '../features/me/meApi';
 import { getMyProfile } from '../features/profile/profileApi';
 import { ProfileSetupScreen } from '../features/profile/ProfileSetupScreen';
 import { SettingsScreen } from '../features/me/SettingsScreen';
+import { NewRoomScreen } from '../features/rooms/NewRoomScreen';
+import { RoomScreen } from '../features/rooms/RoomScreen';
+import { RoomPreview } from '../features/rooms/RoomStates';
 import { OtherProfileScreen } from '../features/search/OtherProfileScreen';
 import { SearchScreen } from '../features/search/SearchScreen';
 import { TabBar, TabItem } from '../ui';
@@ -30,7 +35,12 @@ export const TABS: TabItem[] = [
   { key: 'me', label: 'Me', icon: 'person-outline' },
 ];
 
-type Layer = { kind: 'profile'; id: number } | { kind: 'chat'; id: number; name: string; userId?: number };
+type Layer =
+  | { kind: 'profile'; id: number }
+  | { kind: 'chat'; id: number; name: string; userId?: number }
+  | { kind: 'room'; id: number; topic?: string }
+  | { kind: 'newroom' }
+  | { kind: 'preview'; room: RoomItem };
 
 export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: TokenStore; onLoggedOut: () => void }) {
   const [active, setActive] = useState('home');
@@ -41,6 +51,7 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
   const [myId, setMyId] = useState<number | null>(null);
   const [anyUnread, setAnyUnread] = useState(false);
   const [homeFull, setHomeFull] = useState(false);
+  const [roomsKey, setRoomsKey] = useState(0);
   const socket = useRef<ChatSocket | null>(null);
   const rtc = useMemo(() => defaultRtc(), []);
   const calls = useMemo(() => new CallController({ api, rtc, send: (d, b) => socket.current?.send(d, b) ?? false }), [api, rtc]);
@@ -58,8 +69,12 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
         if (e.type === 'message.new') publishNewMessage();
         if (e.type === 'presence' && e.data?.userId != null) publishPresence(Number(e.data.userId), e.data.online === true);
         if (e.type.startsWith('call.')) calls.handleEvent(e);
+        if (e.type.startsWith('room.')) publishRoomEvent({ type: e.type, roomId: e.roomId, data: e.data });
       },
-      onConnected: () => void calls.reconcile(),
+      onConnected: () => {
+        void calls.reconcile();
+        publishRoomEvent({ type: ROOM_RESYNC });
+      },
       onDisconnected: () => {},
     });
     socket.current = presence;
@@ -82,7 +97,16 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
   }, [api, active, open, layers.length]);
 
   const top = layers[layers.length - 1];
-  const pop = () => setLayers((l) => l.slice(0, -1));
+  const roomLayer = layers.find((x): x is Extract<Layer, { kind: 'room' }> => x.kind === 'room');
+  const pop = () => {
+    setLayers((l) => l.slice(0, -1));
+  };
+  const openRoom = (id: number, topic?: string) =>
+    setLayers((l) => {
+      const t = l[l.length - 1];
+      const base = t && (t.kind === 'preview' || t.kind === 'newroom') ? l.slice(0, -1) : l;
+      return [...base, { kind: 'room', id, topic }];
+    });
   const openChatSheet = (id: number, name: string, userId?: number) => setLayers((l) => [...l, { kind: 'chat', id, name, userId }]);
   const openProfile = (id: number) => {
     if (myId != null && id === myId) {
@@ -114,7 +138,14 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
         {active === 'moments' ? <MomentsScreen api={api} onOpenProfile={openProfile} onFullScreen={setHomeFull} /> : null}
         {active === 'search' ? <SearchScreen api={api} onOpenProfile={openProfile} /> : null}
         {active === 'chats' && !open ? (
-          <ChatsScreen api={api} onOpenProfile={openProfile} onOpen={(c, name) => setOpen({ id: c.id, name, userId: c.otherUser?.id })} />
+          <ChatsScreen
+            api={api}
+            roomsKey={roomsKey}
+            onNewRoom={() => setLayers((l) => [...l, { kind: 'newroom' }])}
+            onPreviewRoom={(room) => setLayers((l) => [...l, { kind: 'preview', room }])}
+            onOpenRoom={openRoom}
+            onOpenProfile={openProfile}
+            onOpen={(c, name) => setOpen({ id: c.id, name, userId: c.otherUser?.id })} />
         ) : null}
         {active === 'chats' && open ? (
           <ChatScreen api={api} conversationId={open.id} title={open.name} userId={open.userId} onOpenProfile={openProfile} onBack={() => setOpen(null)} />
@@ -124,6 +155,21 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
           <SettingsScreen api={api} store={store} onBack={() => setSettings(false)} onLoggedOut={onLoggedOut} />
         ) : null}
       </View>
+      {roomLayer ? (
+        <View style={[StyleSheet.absoluteFill, top !== roomLayer ? styles.hidden : null]} testID="room-sheet">
+          <RoomScreen key={roomLayer.id} api={api} roomId={roomLayer.id} myId={myId} topic={roomLayer.topic} onBack={() => { setLayers((l) => l.filter((x) => x !== roomLayer)); setRoomsKey((k) => k + 1); }} onOpenProfile={openProfile} />
+        </View>
+      ) : null}
+      {top?.kind === 'newroom' ? (
+        <View style={StyleSheet.absoluteFill} testID="newroom-sheet">
+          <NewRoomScreen api={api} onCancel={pop} onCreated={openRoom} />
+        </View>
+      ) : null}
+      {top?.kind === 'preview' ? (
+        <View style={StyleSheet.absoluteFill} testID="preview-sheet">
+          <RoomPreview api={api} room={top.room} onBack={pop} onJoined={(id) => openRoom(id, top.room.topic)} />
+        </View>
+      ) : null}
       {top?.kind === 'profile' ? (
         <View style={StyleSheet.absoluteFill} testID="profile-sheet">
           <OtherProfileScreen key={`p${top.id}-${layers.length}`} api={api} userId={top.id} onBack={pop} onOpenChat={openChatSheet} onOpenProfile={openProfile} />

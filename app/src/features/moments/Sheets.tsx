@@ -53,13 +53,13 @@ const REASONS: [string, string][] = [
   ['other', 'Something else'],
 ];
 
-export function ReportSheet({ name, onReport, onCancel }: { name: string; onReport: (reason: string) => void; onCancel: () => void }) {
+export function ReportSheet({ name, onReport, onCancel, title = 'Report comment', note }: { name: string; onReport: (reason: string) => void; onCancel: () => void; title?: string; note?: string }) {
   const { colors } = useTheme();
   const [pick, setPick] = useState<string | null>(null);
   return (
     <Sheet testID="report-sheet" onClose={onCancel}>
-      <Text style={[styles.h, { color: colors.text }]}>Report comment</Text>
-      <Text style={[styles.p, { color: colors.textMuted }]}>{`${name} won't know you reported. We hide it for you right away.`}</Text>
+      <Text style={[styles.h, { color: colors.text }]}>{title}</Text>
+      <Text style={[styles.p, { color: colors.textMuted }]}>{note ?? `${name} won't know you reported. We hide it for you right away.`}</Text>
       {REASONS.map(([k, label]) => (
         <Pressable
           key={k}
