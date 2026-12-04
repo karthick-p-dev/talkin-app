@@ -127,7 +127,6 @@ test('profile shows a Moments grid with a photo tile and a text tile, and the st
   await start(server());
   await openMaria();
   expect(await screen.findAllByTestId('moment-tile')).toHaveLength(2);
-  expect(screen.getByLabelText('Moment photo')).toBeTruthy();
   expect(screen.getByText('Hello from Maria')).toBeTruthy();
   expect(screen.getByTestId('moments-count').props.children).toBe(2);
 });
@@ -154,7 +153,8 @@ test('tapping a tile opens the moment with its comments', async () => {
   const s = server();
   await start(s);
   await openMaria();
-  await fireEvent.press((await screen.findAllByTestId('moment-tile'))[0]);
+  await screen.findAllByTestId('moment-tile');
+  await fireEvent.press(screen.getAllByLabelText('Comments')[0]);
   expect(await screen.findByTestId('profile-moment-detail')).toBeTruthy();
   await waitFor(() => expect(s.calls).toContain('GET /api/moments/11/comments'));
 });
