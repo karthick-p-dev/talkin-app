@@ -130,10 +130,21 @@ public class ChatService {
 
     public SendResult send(Long userId, Long conversationId, String body, Long replyToId, String clientId,
                            String voiceId) {
+        return send(userId, conversationId, body, replyToId, clientId, voiceId, null, null);
+    }
+
+    public SendResult send(Long userId, Long conversationId, String body, Long replyToId, String clientId,
+                           String voiceId, String originalBody, String originalLang) {
         requireParticipant(userId, conversationId);
         boolean voice = voiceId != null && !voiceId.isBlank();
         if (voice && body != null && !body.isBlank()) {
             throw new InvalidMessageException("A message is either text or a voice note, not both");
+        }
+        if (originalBody != null && originalBody.length() > TranslationService.MAX_TEXT) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TOO_LONG", "originalBody is too long (max 1000 characters)");
+        }
+        if (originalLang != null && !originalLang.matches("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?")) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_LANG", "originalLang is not a language code");
         }
         if (clientId != null && clientId.length() > MAX_CLIENT_ID) throw new InvalidMessageException("clientId too long");
         if (clientId != null) {
@@ -174,6 +185,9 @@ public class ChatService {
         m.setSentAt(clock.instant());
         m.setReplyToId(replyToId);
         m.setClientId(clientId);
+        if (!voice && originalBody != null && !originalBody.isBlank()) {
+            m.setOriginal(originalBody, originalLang == null ? null : originalLang.toLowerCase());
+        }
         m = messages.save(m);
         if (upload != null) {
             upload.setAttachedTo(m.getId());
@@ -248,6 +262,7 @@ public class ChatService {
         if (body.length() > MAX_BODY) throw new InvalidMessageException("Message is too long");
         m.setBody(body);
         m.setEditedAt(now);
+        m.setOriginal(null, null);
         translations.deleteByMessageId(messageId);
         publish(ChatEvent.MESSAGE_EDITED, m.getConversationId(), userId,
                 othersIn(userId, m.getConversationId()), Map.of("messageId", messageId));
@@ -275,6 +290,7 @@ public class ChatService {
         }
         m.setBody(null);
         m.setDeletedAt(now);
+        m.setOriginal(null, null);
         removeVoice(m);
         translations.deleteByMessageId(messageId);
         publish(ChatEvent.MESSAGE_DELETED, m.getConversationId(), userId,
