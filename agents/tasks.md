@@ -349,7 +349,7 @@ Same rule as the polish round: every app task walks its flows on the web build, 
 
 ## Walk-through fixes (Karthick, 2026-12-04, after walking the fresh build). Rooms are now called "Party" in the app.
 
-79. [in-progress] Backend: rooms live 1 hour, profile counts and mutual flag
+79. [review] Backend: rooms live 1 hour, profile counts and mutual flag
     Done when: every Room gets `endsAt` = createdAt + 1 hour (config talkin.rooms.max-minutes, default 60, tests can shorten it); a scheduled check every 30 seconds (and on read) ENDS any LIVE room past endsAt exactly as the host's /end does (state ENDED, voice links closed through the same room.ended event, watchers told), and the event carries reason `time_up`; join on an ended room is 409 ROOM_ENDED. `endsAt` is returned in the room list items and in GET /api/rooms/{id}. A `room.expiring` event is pushed to everyone in the room 5 minutes before the end with {roomId, endsAt}. GET /api/users/{id} (OtherProfileResponse) gains `followsMe` (they follow me), `mutual` (both follow each other) and `momentCount` (moments I may see: blocked and reported hidden, same visibility rule as GET /api/users/{id}/moments); GET /api/users/me gains `momentCount`, `followerCount`, `followingCount` if they are not there yet. Tests: a room past endsAt with a fixed Clock is ended by the scheduler and by a read, room.ended carries time_up, room.expiring fires once at 5 minutes, join after the end is 409, followsMe/mutual for all four follow combinations, momentCount hides blocked users' and reported moments.
 
 80. [todo] App: profile moments and reviews, mutual button, interest emoji, voice note end fix
@@ -357,7 +357,7 @@ Same rule as the polish round: every app task walks its flows on the web build, 
     Flows (browser, two tabs Karthick and Maria who follow each other): Maria's profile shows "Mutual ⇄"; Maria posts a moment with a photo and one with only text, Karthick opens her profile and sees both tiles and the stat Moments 2; tapping the Reviews and Moments stats opens them; Karthick unfollows Maria -> the button says Follow back on Maria's side of the view when she still follows him; interests show their emoji (use a fake emoji-capable check: the text contains the emoji); a voice note plays to the end and the icon returns to play (use a short note).
     Depends: 79
 
-81. [todo] App: Home filter gender dropdown with symbols
+81. [in-progress] App: Home filter gender dropdown with symbols
     Done when: in the Home filters page the Gender row is a dropdown row like Language and Country (label "Gender", the chosen value with its symbol on the right, a chevron) that opens a picker sheet with: Any ⚥, Female ♀, Male ♂, Non-binary ⚧ (use the same set of gender values the server filter and the profile already use; a value the server does not know must not be offered). Only one gender at a time as before; the chosen gender shows as a chip with its symbol and can be removed with the x like the other chips. Keep the "Online" and "Recent active" switches. Tests for opening the picker, choosing, clearing and the request URL. Matches apple.html, light and dark, no console errors.
     Flows (browser): Home -> filter icon -> Gender opens the sheet with symbols -> pick Female -> the chip shows ♀ Female and the list shows only women; remove the chip -> everyone again; dark mode.
 
