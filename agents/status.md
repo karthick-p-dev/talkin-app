@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-04 15:11 UTC
+Last updated: 2026-12-04 15:14 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -92,17 +92,17 @@ Health: ✅
 
 ## Last run
 
-Started task 86 (App: the + menu with Camera and Photo library, photos in chat) on `task-86-app-the-menu-with` in /home/bkarpand/talkin-worktrees/task-86.
+Nothing to start: no todo tasks left.
 
 ## Last 7 runs
 
+  2026-12-04  ✅ success     task-86  tests: 0✅ 0❌
   2026-12-04  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-85  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-84  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-83  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-82  tests: 0✅ 0❌
-  2026-12-04  ✅ success     task-80  tests: 0✅ 0❌
 
 ## Health check
 
