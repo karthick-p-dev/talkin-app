@@ -121,24 +121,36 @@ public class ChatService {
     }
 
     public Message send(Long userId, Long conversationId, String body) {
-        return send(userId, conversationId, body, null, null, null).message();
+        return send(userId, conversationId, body, null, null, null, null).message();
     }
 
     public SendResult send(Long userId, Long conversationId, String body, Long replyToId, String clientId) {
-        return send(userId, conversationId, body, replyToId, clientId, null);
+        return send(userId, conversationId, body, replyToId, clientId, null, null);
+    }
+
+    public SendResult send(Long userId, Long conversationId, String body, Long replyToId, String clientId,
+                           String voiceId, String imageId) {
+        return send(userId, conversationId, body, replyToId, clientId, voiceId, imageId, null, null);
     }
 
     public SendResult send(Long userId, Long conversationId, String body, Long replyToId, String clientId,
                            String voiceId) {
-        return send(userId, conversationId, body, replyToId, clientId, voiceId, null, null);
+        return send(userId, conversationId, body, replyToId, clientId, voiceId, null, null, null);
     }
 
     public SendResult send(Long userId, Long conversationId, String body, Long replyToId, String clientId,
                            String voiceId, String originalBody, String originalLang) {
+        return send(userId, conversationId, body, replyToId, clientId, voiceId, null, originalBody, originalLang);
+    }
+
+    public SendResult send(Long userId, Long conversationId, String body, Long replyToId, String clientId,
+                           String voiceId, String imageId, String originalBody, String originalLang) {
         requireParticipant(userId, conversationId);
         boolean voice = voiceId != null && !voiceId.isBlank();
-        if (voice && body != null && !body.isBlank()) {
-            throw new InvalidMessageException("A message is either text or a voice note, not both");
+        boolean photo = imageId != null && !imageId.isBlank();
+        boolean hasBody = body != null && !body.isBlank();
+        if ((voice ? 1 : 0) + (photo ? 1 : 0) + (hasBody ? 1 : 0) > 1) {
+            throw new InvalidMessageException("A message is text, a voice note or a photo, not more than one");
         }
         if (originalBody != null && originalBody.length() > TranslationService.MAX_TEXT) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "TOO_LONG", "originalBody is too long (max 1000 characters)");
@@ -156,14 +168,21 @@ public class ChatService {
             if (!users.existsActiveById(id)) throw new UserNotFoundException(id);
         }
         if (others.stream().anyMatch(id -> moderation.isBlocked(id, userId))) throw new BlockedException();
-        if (!voice && (body == null || body.isBlank())) throw new InvalidMessageException("Message body is required");
-        if (!voice && body.length() > MAX_BODY) throw new InvalidMessageException("Message is too long");
+        if (!voice && !photo && (body == null || body.isBlank())) throw new InvalidMessageException("Message body is required");
+        if (!voice && !photo && body.length() > MAX_BODY) throw new InvalidMessageException("Message is too long");
         Media upload = null;
         if (voice) {
             upload = mediaRows.findById(voiceId).orElse(null);
             if (upload == null || !userId.equals(upload.getOwnerId()) || upload.getAttachedTo() != null
                     || upload.getKind() != Media.Kind.AUDIO) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "INVALID_VOICE", "Not one of your unused voice uploads");
+            }
+        }
+        if (photo) {
+            upload = mediaRows.findById(imageId).orElse(null);
+            if (upload == null || !userId.equals(upload.getOwnerId()) || upload.getAttachedTo() != null
+                    || upload.getKind() != Media.Kind.IMAGE) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "INVALID_IMAGE", "Not one of your unused photo uploads");
             }
         }
         Integer left = sendLimitRemaining(userId, conversationId);
@@ -177,7 +196,11 @@ public class ChatService {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REPLY", "Cannot reply to that message");
             }
         }
-        Message m = new Message(conversationId, userId, voice ? null : body);
+        Message m = new Message(conversationId, userId, voice || photo ? null : body);
+        if (photo) {
+            m.setType("image");
+            m.setImageId(imageId);
+        }
         if (voice) {
             m.setType("voice");
             m.setVoiceId(voiceId);
@@ -185,7 +208,7 @@ public class ChatService {
         m.setSentAt(clock.instant());
         m.setReplyToId(replyToId);
         m.setClientId(clientId);
-        if (!voice && originalBody != null && !originalBody.isBlank()) {
+        if (!voice && !photo && originalBody != null && !originalBody.isBlank()) {
             m.setOriginal(originalBody, originalLang == null ? null : originalLang.toLowerCase());
         }
         m = messages.save(m);
@@ -249,8 +272,8 @@ public class ChatService {
         Message m = requireMessage(messageId);
         requireParticipant(userId, m.getConversationId());
         requireSender(userId, m);
-        if ("voice".equals(m.getType())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_EDITABLE", "Voice messages cannot be edited");
+        if ("voice".equals(m.getType()) || "image".equals(m.getType())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_EDITABLE", "Voice and photo messages cannot be edited");
         }
         if (m.isDeleted() || !"text".equals(m.getType())) throw new InvalidMessageException("Message cannot be edited");
         requireNotBlocked(userId, m.getConversationId());
@@ -291,21 +314,22 @@ public class ChatService {
         m.setBody(null);
         m.setDeletedAt(now);
         m.setOriginal(null, null);
-        removeVoice(m);
+        removeFile(m.getVoiceId());
+        m.setVoiceId(null);
+        removeFile(m.getImageId());
+        m.setImageId(null);
         translations.deleteByMessageId(messageId);
         publish(ChatEvent.MESSAGE_DELETED, m.getConversationId(), userId,
                 othersIn(userId, m.getConversationId()), Map.of("messageId", messageId));
     }
 
-    private void removeVoice(Message m) {
-        String id = m.getVoiceId();
+    private void removeFile(String id) {
         if (id == null) return;
-        m.setVoiceId(null);
         mediaRows.deleteById(id);
         try {
             mediaStore.delete(id);
         } catch (java.io.IOException e) {
-            org.slf4j.LoggerFactory.getLogger(ChatService.class).warn("could not delete voice file {}", id, e);
+            org.slf4j.LoggerFactory.getLogger(ChatService.class).warn("could not delete media file {}", id, e);
         }
     }
 

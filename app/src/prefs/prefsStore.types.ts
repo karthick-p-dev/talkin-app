@@ -4,6 +4,7 @@ export interface Prefs {
   writeTo: 'their' | 'ask';
   showYouWrote: boolean;
   account?: { method: string; email?: string };
+  partyRulesSeen?: boolean;
 }
 
 export interface PrefsStore {
@@ -22,6 +23,7 @@ export function parsePrefs(raw: string | null | undefined): Prefs {
       notifyFollowers: o.notifyFollowers !== false,
       writeTo: o.writeTo === 'ask' ? 'ask' : 'their',
       showYouWrote: o.showYouWrote !== false,
+      partyRulesSeen: o.partyRulesSeen === true ? true : undefined,
       account: o.account && typeof o.account.method === 'string' ? o.account : undefined,
     };
   } catch {
