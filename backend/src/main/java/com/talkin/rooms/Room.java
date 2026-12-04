@@ -43,6 +43,10 @@ public class Room {
 
     private Instant endedAt;
 
+    private Instant endsAt;
+
+    private boolean expiringSent;
+
     protected Room() {}
 
     public Room(String topic, String language, Long hostId, JoinPolicy joinPolicy, Instant createdAt) {
@@ -63,6 +67,10 @@ public class Room {
     public boolean isVoice() { return voice; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getEndedAt() { return endedAt; }
+    public Instant getEndsAt() { return endsAt; }
+    public boolean isExpiringSent() { return expiringSent; }
+    public void setEndsAt(Instant v) { this.endsAt = v; }
+    public void setExpiringSent(boolean v) { this.expiringSent = v; }
     public boolean isLive() { return state == State.LIVE; }
 
     public void setTopic(String v) { this.topic = v; }

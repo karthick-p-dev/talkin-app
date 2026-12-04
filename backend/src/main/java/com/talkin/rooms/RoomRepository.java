@@ -22,5 +22,11 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
 
     List<Room> findByState(Room.State state);
 
+    @Query("select r.id from Room r where r.state = 'LIVE' and r.endsAt is not null and r.endsAt <= :at")
+    List<Long> liveEndingBy(@Param("at") Instant at);
+
+    @Query("select r.id from Room r where r.state = 'LIVE' and r.expiringSent = false and r.endsAt is not null and r.endsAt <= :at")
+    List<Long> liveToWarnBy(@Param("at") Instant at);
+
     List<Room> findByHostId(Long hostId);
 }

@@ -1,5 +1,6 @@
 package com.talkin.users;
 
+import com.talkin.moments.MomentRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,10 +29,12 @@ public class ProfileService {
     private final ReviewService reviews;
     private final LikeVisitService likeVisits;
     private final UserAuthRepository auths;
+    private final MomentRepository moments;
 
     public ProfileService(UserRepository users, AvatarProvider avatars, GeoLocationProvider geo,
                           FollowRepository follows, BlockRepository blocks, ReviewService reviews, LikeVisitService likeVisits,
-                          UserAuthRepository auths) {
+                          UserAuthRepository auths, MomentRepository moments) {
+        this.moments = moments;
         this.auths = auths;
         this.likeVisits = likeVisits;
         this.reviews = reviews;
@@ -164,7 +167,7 @@ public class ProfileService {
                 u.getAppLanguage(), u.getTranslateTo() != null ? u.getTranslateTo() : u.getNativeLang(),
                 u.isAutoTranslate(), ageOf(u.getBirthYear()),
                 u.getEmail(), auths.providersOf(u.getId()),
-                u.isShowReadReceipts(), u.getLastSeenVisibility());
+                u.isShowReadReceipts(), u.getLastSeenVisibility(), moments.countVisible(u.getId(), u.getId()));
     }
 
     public static Integer ageOf(Integer birthYear) {
@@ -181,6 +184,8 @@ public class ProfileService {
         if (!me.equals(id) && u.isInactive()) throw new UserNotFoundException(id);
         if (blocks.existsByBlockerIdAndBlockedId(id, me)) throw new BlockedException();
         likeVisits.recordVisit(me, id);
+        boolean iFollow = follows.existsByFollowerIdAndFollowedId(me, id);
+        boolean followsMe = follows.existsByFollowerIdAndFollowedId(id, me);
         return new OtherProfileResponse(u.getId(), u.getUsername(), u.getDisplayName(), avatars.avatarFor(u),
                 u.getCountry(), u.getNativeLang(), split(u.getLearningLangs()), split(u.getInterests()),
                 u.getIntro(), follows.countByFollowedId(id), follows.countByFollowerId(id),
@@ -189,7 +194,8 @@ public class ProfileService {
                 likeVisits.likesCount(id), likeVisits.isLikedBy(me, id),
                 u.getGender(), ageOf(u.getBirthYear()),
                 !me.equals(id) && !u.isInactive() && !blocks.existsByBlockerIdAndBlockedId(me, id)
-                        && follows.existsByFollowerIdAndFollowedId(me, id) && follows.existsByFollowerIdAndFollowedId(id, me));
+                        && iFollow && followsMe,
+                followsMe, iFollow && followsMe, moments.countVisible(me, id));
     }
 
     @Transactional(readOnly = true)
