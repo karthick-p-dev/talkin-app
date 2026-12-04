@@ -29,6 +29,7 @@ import java.util.List;
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     public static final String EVENTS_DESTINATION = "/user/queue/events";
+    public static final String ROOMS_DESTINATION = "/user/queue/rooms";
     public static final String TYPING_DESTINATION = "/app/typing";
     public static final String CALL_SIGNAL_DESTINATION = "/app/call.signal";
     static final int MAX_FRAME_BYTES = 64 * 1024;
@@ -104,7 +105,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 } else if (acc.getUser() == null) {
                     throw new MessageDeliveryException("Not authenticated");
                 } else if (StompCommand.SUBSCRIBE.equals(cmd)) {
-                    if (!EVENTS_DESTINATION.equals(acc.getDestination())) {
+                    if (!EVENTS_DESTINATION.equals(acc.getDestination())
+                            && !ROOMS_DESTINATION.equals(acc.getDestination())) {
                         throw new MessageDeliveryException("Destination not allowed");
                     }
                 } else if (StompCommand.SEND.equals(cmd)) {
