@@ -76,8 +76,8 @@ export function RoomsList({ api, reloadKey = 0, onNewRoom, onPreview, onOpenRoom
 
   return (
     <View style={styles.fill} testID="rooms-list">
-      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load rooms.</Text> : null}
-      {items && items.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.lg }}>No live rooms right now. Start one.</Text> : null}
+      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load parties.</Text> : null}
+      {items && items.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.lg }}>No live parties right now. Start one.</Text> : null}
       <FlatList
         testID="rooms-flat"
         contentContainerStyle={{ paddingHorizontal: spacing.md, paddingBottom: 170 }}
@@ -90,12 +90,12 @@ export function RoomsList({ api, reloadKey = 0, onNewRoom, onPreview, onOpenRoom
       />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Start a room"
+        accessibilityLabel="Start a party"
         onPress={onNewRoom}
         style={[styles.fab, { backgroundColor: colors.accent }]}
       >
         <Icon name="add" size={20} color={colors.onAccent} />
-        <Text style={{ color: colors.onAccent, fontWeight: '700', fontSize: 14 }}>Start a room</Text>
+        <Text style={{ color: colors.onAccent, fontWeight: '700', fontSize: 14 }}>Start a party</Text>
       </Pressable>
     </View>
   );
@@ -106,7 +106,7 @@ function RoomCard({ room, note, onPress, onJoin }: { room: RoomItem; note?: stri
   const kind = joinKind(room);
   return (
     <View testID="room-card" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Open room ${room.topic}`} onPress={onPress}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Open party ${room.topic}`} onPress={onPress}>
         <Text style={{ color: colors.text, fontWeight: '700', fontSize: 15 }}>{room.topic}</Text>
         <View style={styles.meta}>
           <View style={[styles.live, { backgroundColor: colors.danger }]}>

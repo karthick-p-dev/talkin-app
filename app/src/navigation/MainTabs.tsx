@@ -34,7 +34,7 @@ import { TabBar, TabItem } from '../ui';
 export const TABS: TabItem[] = [
   { key: 'home', label: 'Home', icon: 'home-outline' },
   { key: 'moments', label: 'Moments', icon: 'images-outline', activeIcon: 'images' },
-  { key: 'rooms', label: 'Rooms', icon: 'people-outline', activeIcon: 'people' },
+  { key: 'rooms', label: 'Party', icon: 'people-outline', activeIcon: 'people' },
   { key: 'chats', label: 'Chats', icon: 'chatbubbles-outline' },
   { key: 'me', label: 'Me', icon: 'person-outline' },
 ];
@@ -226,10 +226,10 @@ function RoomBarHost({ voice, topic, onOpen, onLeave }: { voice: RoomVoice; topi
   const seated = (room?.members ?? []).filter((m) => m.role !== 'WATCHER');
   const names = voice.talkingNames;
   const talking = vs.talking.includes(vs.myId ?? -1) ? ['You', ...names] : names;
-  const line = talking.length ? `${talking.slice(0, 2).join(', ')} ${talking.length > 1 ? 'are' : 'is'} talking` : room?.voice && room.myRole === 'WATCHER' ? 'Waiting for the host' : `${seated.length}/10 in the room`;
+  const line = talking.length ? `${talking.slice(0, 2).join(', ')} ${talking.length > 1 ? 'are' : 'is'} talking` : room?.voice && room.myRole === 'WATCHER' ? 'Waiting for the host' : `${seated.length}/10 in the party`;
   return (
     <RoomBar
-      topic={room?.topic ?? topic ?? 'Room'}
+      topic={room?.topic ?? topic ?? 'Party'}
       faces={seated.map((m) => ({ initials: initialsOfFace(m.user), color: m.user.avatar?.color }))}
       line={line}
       voice={room?.voice === true && room.myRole != null && room.myRole !== 'WATCHER'}
@@ -246,7 +246,7 @@ function RoomsTab({ api, roomsKey, onNewRoom, onPreview, onOpenRoom }: { api: Ap
   const { colors, spacing } = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <Text style={[styles.title, { color: colors.text, marginHorizontal: spacing.lg, marginTop: spacing.xl }]}>Rooms</Text>
+      <Text style={[styles.title, { color: colors.text, marginHorizontal: spacing.lg, marginTop: spacing.xl }]}>Party</Text>
       <RoomsList api={api} reloadKey={roomsKey} onNewRoom={onNewRoom} onPreview={onPreview} onOpenRoom={onOpenRoom} />
     </View>
   );

@@ -60,7 +60,7 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
       if (voice && auto) await setAutoAccept(api, room.id, true).catch(() => {});
       onCreated(room.id, room.topic);
     } catch (e) {
-      setError(errorText(e, 'Could not start the room. Try again.'));
+      setError(errorText(e, 'Could not start the party. Try again.'));
       setBusy(false);
     }
   }
@@ -87,7 +87,7 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
         <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={onCancel} hitSlop={8} style={styles.side}>
           <Text style={{ color: colors.text, fontSize: 14 }}>Cancel</Text>
         </Pressable>
-        <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>New room</Text>
+        <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>New party</Text>
         <View style={styles.side} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xl }} keyboardShouldPersistTaps="handled">
@@ -108,7 +108,7 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
           ))}
           <Choice label="+ More" on={false} onPress={() => setPicker(true)} />
         </View>
-        <Label text="ROOM TYPE" />
+        <Label text="PARTY TYPE" />
         <View style={styles.chips}>
           <Choice label="Voice + chat" on={voice} onPress={() => { setVoice(true); if (policy === 'EVERYONE') setPolicy('FOLLOWING'); }} />
           <Choice label="Chat only" on={!voice} onPress={() => setVoice(false)} />
@@ -128,11 +128,12 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
           </View>
         ) : null}
         <Line left="Waiting list" right={String(WATCHERS)} />
+        <Text testID="party-limit" style={{ color: colors.textMuted, fontSize: 12, marginTop: 10 }}>A party lasts up to 1 hour</Text>
         {voice ? (
           <View testID="network-note" style={[styles.note, { backgroundColor: colors.fill }]}>
             <Icon name="lock-closed-outline" size={14} color={colors.textMuted} />
             <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17, flex: 1 }}>
-              Voice rooms show your network address to the others in the room. Use "People I follow" or "Invite only" for voice.
+              Voice parties show your network address to the others in the party. Use "People I follow" or "Invite only" for voice.
             </Text>
           </View>
         ) : null}
@@ -140,13 +141,13 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
       </ScrollView>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Start room"
+        accessibilityLabel="Start party"
         accessibilityState={{ disabled: !ready }}
         disabled={!ready}
         onPress={start}
         style={[styles.cta, { backgroundColor: colors.accent, margin: spacing.lg, marginBottom: spacing.xl + 8, opacity: ready ? 1 : 0.4 }]}
       >
-        <Text style={{ color: colors.onAccent, fontWeight: '700' }}>Start room</Text>
+        <Text style={{ color: colors.onAccent, fontWeight: '700' }}>Start party</Text>
       </Pressable>
     </View>
   );

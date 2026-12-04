@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import App from '../../../App';
 import { ApiClient } from '../../api/client';
 import { MemoryTokenStore } from '../../api/tokenStore';
@@ -60,27 +60,29 @@ async function openRooms(w: World) {
     if (path.match(/^\/api\/rooms\/\d+$/)) return ok(w.room);
     if (method === 'POST' && path.startsWith('/api/rooms/')) return ok(undefined, 204);
     if (path.startsWith('/api/users/presence')) return ok({});
+    if (path.match(/^\/api\/users\/\d+$/)) return ok({ id: 2, username: 'maria', displayName: 'Maria', nativeLang: 'es', learningLangs: ['en'], interests: ['Music'], intro: 'Hola', momentCount: 3, reviewCount: 2, isFollowing: false });
+    if (path.match(/^\/api\/users\/\d+\/follow$/)) return ok(undefined, 204);
     return ok([]);
   });
   const api = new ApiClient(store, 'http://x', fetchFn as unknown as typeof fetch);
   await render(<App store={store} api={api} />);
-  await fireEvent.press(await screen.findByLabelText('Rooms'));
+  await fireEvent.press(await screen.findByLabelText('Party'));
 }
 
 const world = (over: Partial<World> = {}): World => ({ rooms: [item(7)], room: detail(), messages: [], calls: [], bodies: {}, ...over });
 
-test('Rooms tab shows cards with Join, Watch and Full, and a Start a room button', async () => {
+test('Rooms tab shows cards with Join, Watch and Full, and a Start a party button', async () => {
   await openRooms(world({ rooms: [item(7), item(8, { seatCount: 10, watcherCount: 2 }), item(9, { seatCount: 10, watcherCount: 10 })] }));
   expect(await screen.findByText('Room 7')).toBeTruthy();
   expect(screen.getByLabelText('Join Room 7')).toBeTruthy();
   expect(screen.getByLabelText('Watch Room 8')).toBeTruthy();
   expect(screen.getByLabelText('Full Room 9')).toBeTruthy();
   expect(screen.getByText('3/10')).toBeTruthy();
-  expect(screen.getByLabelText('Start a room')).toBeTruthy();
+  expect(screen.getByLabelText('Start a party')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Chats'));
   expect(await screen.findByLabelText('New chat')).toBeTruthy();
   expect(screen.queryByTestId('rooms-switch')).toBeNull();
-  expect(screen.queryByLabelText('Start a room')).toBeNull();
+  expect(screen.queryByLabelText('Start a party')).toBeNull();
 });
 
 test('the Rooms list loads 20 at a time and fetches the next page on scroll', async () => {
@@ -107,7 +109,7 @@ test('Join opens the room: seats, host crown, free seats, and chat', async () =>
   expect(screen.getAllByTestId('crown')).toHaveLength(1);
   expect(await screen.findByText(/Hola a todos/)).toBeTruthy();
   expect(screen.queryByLabelText('Raise hand')).toBeNull();
-  await fireEvent.changeText(screen.getByLabelText('Room message'), 'Buenos días');
+  await fireEvent.changeText(screen.getByLabelText('Party message'), 'Buenos días');
   await fireEvent.press(screen.getByLabelText('Send'));
   await waitFor(() => expect(w.bodies['POST /api/rooms/7/messages']).toMatchObject({ body: 'Buenos días' }));
   expect(await screen.findByText(/Buenos días/)).toBeTruthy();
@@ -131,7 +133,7 @@ test('watcher cannot type, sees the waiting list position and raises a hand', as
   await openRooms(w);
   await fireEvent.press(await screen.findByLabelText('Watch Room 7'));
   expect(await screen.findByText('Waiting list 1/10 · you are #1')).toBeTruthy();
-  const input = screen.getByLabelText('Room message');
+  const input = screen.getByLabelText('Party message');
   expect(input.props.editable).toBe(false);
   expect(input.props.placeholder).toBe("Watchers can't type yet");
   expect(screen.queryByLabelText('Send')).toBeNull();
@@ -141,51 +143,79 @@ test('watcher cannot type, sees the waiting list position and raises a hand', as
   await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/raise-hand'));
 });
 
-test('host sees "wants to join" with Accept, then "Seat free: accept" when a seat opens', async () => {
+test('host sees a raised hand under the face with a one-tap Accept chip', async () => {
   const noor = face(30, 'Noor');
   const full = Array.from({ length: 10 }, (_, i) => member(i === 0 ? ME : face(10 + i, `P${i}`), i === 0 ? 'HOST' : 'MEMBER')).concat([member(noor, 'WATCHER', true)]);
   const w = world({ room: detail({ members: full, myRole: 'HOST', host: ME }) });
   await openRooms(w);
   await fireEvent.press(await screen.findByLabelText('Join Room 7'));
-  expect(await screen.findByText('Noor wants to join')).toBeTruthy();
-  w.room = detail({ members: full.filter((m) => m.user.userId !== 11), myRole: 'HOST', host: ME });
-  await act(async () => publishRoomEvent({ type: 'room.member_left', roomId: 7, data: { userId: 11 } }));
-  expect(await screen.findByText('Seat free: accept Noor?')).toBeTruthy();
+  expect(await screen.findByText('Waiting · 1')).toBeTruthy();
+  expect(screen.getByTestId('hand-up')).toBeTruthy();
+  expect(screen.queryByText('Noor wants to join')).toBeNull();
   await fireEvent.press(screen.getByLabelText('Accept Noor'));
   await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/members/30/accept'));
 });
 
-test('host waiting list: accept, decline, auto-accept toggle', async () => {
+test('waiting row: faces for everyone, no Accept chip without a hand or for a member, empty row hidden', async () => {
   const noor = face(30, 'Noor');
   const eva = face(31, 'Eva');
-  const members = [member(ME, 'HOST'), member(MARIA, 'MEMBER'), member(noor, 'WATCHER', true), member(eva, 'WATCHER', true)];
+  const members = [member(MARIA, 'HOST'), member(ME, 'MEMBER'), member(noor, 'WATCHER', true), member(eva, 'WATCHER', false)];
+  await openRooms(world({ room: detail({ members, myRole: 'MEMBER' }) }));
+  await fireEvent.press(await screen.findByLabelText('Join Room 7'));
+  expect(await screen.findAllByTestId('waiting-face')).toHaveLength(2);
+  expect(screen.getByText('Noor')).toBeTruthy();
+  expect(screen.getAllByTestId('hand-up')).toHaveLength(1);
+  expect(screen.queryByLabelText('Accept Noor')).toBeNull();
+});
+
+test('waiting row is hidden when nobody waits, and a host without a hand-up face has no Accept chip', async () => {
+  const eva = face(31, 'Eva');
+  const w = world({ room: detail({ members: [member(ME, 'HOST'), member(MARIA, 'MEMBER')], myRole: 'HOST', host: ME }) });
+  await openRooms(w);
+  await fireEvent.press(await screen.findByLabelText('Join Room 7'));
+  await screen.findByTestId('room-screen');
+  expect(screen.queryByTestId('waiting-row')).toBeNull();
+  w.room = detail({ members: [member(ME, 'HOST'), member(MARIA, 'MEMBER'), member(eva, 'WATCHER', false)], myRole: 'HOST', host: ME });
+  await act(async () => publishRoomEvent({ type: 'room.member_joined', roomId: 7, data: { member: member(eva, 'WATCHER', false) } }));
+  expect(await screen.findByLabelText('Waiting Eva')).toBeTruthy();
+  expect(screen.queryByLabelText('Accept Eva')).toBeNull();
+});
+
+test('tap a face: the profile drawer has Accept and Decline for a waiting person, the party stays underneath', async () => {
+  const noor = face(30, 'Noor');
+  const members = [member(ME, 'HOST'), member(MARIA, 'MEMBER'), member(noor, 'WATCHER', true)];
   const w = world({ room: detail({ members, myRole: 'HOST', host: ME }) });
   await openRooms(w);
   await fireEvent.press(await screen.findByLabelText('Join Room 7'));
-  await fireEvent.press(await screen.findByLabelText('Waiting list 2'));
-  expect(await screen.findAllByTestId('waiting-row')).toHaveLength(2);
-  await fireEvent.press(screen.getByLabelText('Decline Eva'));
-  await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/members/31/decline'));
-  await fireEvent.press(screen.getByLabelText('Accept Noor'));
-  await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/members/30/accept'));
-  await fireEvent(screen.getByLabelText('Auto-accept first in line'), 'valueChange', true);
-  await waitFor(() => expect(w.bodies['POST /api/rooms/7/auto-accept']).toEqual({ enabled: true }));
+  await fireEvent.press(await screen.findByLabelText('Waiting Noor'));
+  expect(await screen.findByTestId('profile-drawer')).toBeTruthy();
+  expect(screen.getByLabelText('Accept')).toBeTruthy();
+  expect(screen.getByLabelText('Decline')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Decline'));
+  await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/members/30/decline'));
+  expect(screen.queryByTestId('profile-drawer')).toBeNull();
+  expect(screen.getByTestId('room-screen')).toBeTruthy();
 });
 
-test('tap-a-person sheet: host gets co-host, remove, report; a member gets profile, report, block', async () => {
+test('profile drawer: host actions on top, profile facts inside, closing returns to the party', async () => {
   const w = world({ room: detail({ members: [member(ME, 'HOST'), member(MARIA, 'MEMBER')], myRole: 'HOST', host: ME }) });
   await openRooms(w);
   await fireEvent.press(await screen.findByLabelText('Join Room 7'));
   await fireEvent.press(await screen.findByLabelText('Seat Maria'));
-  expect(screen.getByLabelText('View profile')).toBeTruthy();
-  expect(screen.getByLabelText('Make co-host')).toBeTruthy();
-  expect(screen.getByLabelText('Remove from room')).toBeTruthy();
+  expect(await screen.findByTestId('profile-drawer')).toBeTruthy();
+  expect(screen.getByLabelText('Make cohost')).toBeTruthy();
+  expect(screen.getByLabelText('Remove')).toBeTruthy();
   expect(screen.getByLabelText('Report')).toBeTruthy();
+  expect(within(screen.getByTestId('drawer-actions')).getByLabelText('Mute')).toBeTruthy();
   expect(screen.queryByLabelText('Block')).toBeNull();
-  expect(screen.queryByLabelText('Make listener')).toBeNull();
-  expect(screen.getByLabelText('Mute Maria')).toBeTruthy();
-  expect(screen.queryByLabelText(/Mute and lock/)).toBeNull();
-  await fireEvent.press(screen.getByLabelText('Remove from room'));
+  expect(screen.getByLabelText('Follow')).toBeTruthy();
+  expect(screen.getByText('Moments')).toBeTruthy();
+  expect(screen.getByText('Reviews')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Close profile'));
+  expect(screen.queryByTestId('profile-drawer')).toBeNull();
+  expect(screen.getByTestId('room-screen')).toBeTruthy();
+  await fireEvent.press(await screen.findByLabelText('Seat Maria'));
+  await fireEvent.press(screen.getByLabelText('Remove'));
   await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/members/2/remove'));
 });
 
@@ -194,8 +224,8 @@ test('a plain member sees view profile, report and block; report sends the reaso
   await openRooms(w);
   await fireEvent.press(await screen.findByLabelText('Join Room 7'));
   await fireEvent.press(await screen.findByLabelText('Seat Maria'));
-  expect(screen.queryByLabelText('Make co-host')).toBeNull();
-  expect(screen.queryByLabelText('Remove from room')).toBeNull();
+  expect(screen.queryByLabelText('Make cohost')).toBeNull();
+  expect(screen.queryByLabelText('Remove')).toBeNull();
   expect(screen.getByLabelText('Block')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Report'));
   await fireEvent.press(await screen.findByLabelText('Rude or bullying'));
@@ -203,29 +233,29 @@ test('a plain member sees view profile, report and block; report sends the reaso
   await waitFor(() => expect(w.bodies['POST /api/rooms/7/report']).toEqual({ reason: 'rude', memberId: 2 }));
 });
 
-test('removed shows the removed screen and ends at Back to Rooms; the ended room shows "This room ended"', async () => {
+test('removed shows the removed screen and ends at Back to Party; the ended room shows "This party ended"', async () => {
   const w = world();
   await openRooms(w);
   await fireEvent.press(await screen.findByLabelText('Join Room 7'));
   await screen.findByTestId('room-screen');
   await act(async () => publishRoomEvent({ type: 'room.removed', roomId: 7, data: { userId: 1 } }));
-  expect(await screen.findByText('You were removed')).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText('Back to Rooms'));
-  await waitFor(() => expect(screen.queryByText('You were removed')).toBeNull());
+  expect(await screen.findByText('You were removed from the party')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Back to Party'));
+  await waitFor(() => expect(screen.queryByText('You were removed from the party')).toBeNull());
 
   await fireEvent.press(await screen.findByLabelText('Join Room 7'));
   await screen.findByTestId('room-screen');
   await act(async () => publishRoomEvent({ type: 'room.ended', roomId: 7, data: {} }));
-  expect(await screen.findByText('This room ended')).toBeTruthy();
+  expect(await screen.findByText('This party ended')).toBeTruthy();
 });
 
 test('joining a room where I was removed opens the removed screen', async () => {
-  const gone = { status: 403, code: 'REMOVED', error: 'You were removed from this room' };
+  const gone = { status: 403, code: 'REMOVED', error: 'You were removed from this party' };
   const w = world({ joinError: gone, getError: gone });
   await openRooms(w);
   await fireEvent.press(await screen.findByLabelText('Join Room 7'));
-  expect(await screen.findByText('You were removed')).toBeTruthy();
-  expect(screen.getByText(/can't join this room again/)).toBeTruthy();
+  expect(await screen.findByText('You were removed from the party')).toBeTruthy();
+  expect(screen.getByText(/can't join this party again/)).toBeTruthy();
 });
 
 test('a join the server refuses shows its text on the card', async () => {
@@ -239,7 +269,7 @@ test('a join the server refuses shows its text on the card', async () => {
 test('tapping a card for a room I am already in opens the room, not the join screen', async () => {
   const w = world({ room: detail({ myRole: 'HOST' }) });
   await openRooms(w);
-  await fireEvent.press(await screen.findByLabelText('Open room Room 7'));
+  await fireEvent.press(await screen.findByLabelText('Open party Room 7'));
   expect(await screen.findByTestId('room-screen')).toBeTruthy();
   expect(screen.queryByTestId('room-preview')).toBeNull();
 });
@@ -247,24 +277,24 @@ test('tapping a card for a room I am already in opens the room, not the join scr
 test('tapping a card opens the before-you-join screen without a network address note', async () => {
   const w = world({ room: detail({ myRole: null }) });
   await openRooms(w);
-  await fireEvent.press(await screen.findByLabelText('Open room Room 7'));
+  await fireEvent.press(await screen.findByLabelText('Open party Room 7'));
   expect(await screen.findByTestId('room-preview')).toBeTruthy();
   expect(screen.queryByText(/network address/i)).toBeNull();
-  await fireEvent.press(screen.getByLabelText('Join room'));
+  await fireEvent.press(screen.getByLabelText('Join party'));
   expect(await screen.findByTestId('room-screen')).toBeTruthy();
 });
 
-test('Start a room: topic, language, who can join, then the room opens with me as host', async () => {
+test('Start a party: topic, language, who can join, then the room opens with me as host', async () => {
   const w = world({ room: detail({ members: [member(ME, 'HOST')], myRole: 'HOST', host: ME }) });
   await openRooms(w);
-  await fireEvent.press(await screen.findByLabelText('Start a room'));
+  await fireEvent.press(await screen.findByLabelText('Start a party'));
   expect(await screen.findByTestId('new-room')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Chat only'));
-  expect(screen.getByLabelText('Start room').props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByLabelText('Start party').props.accessibilityState.disabled).toBe(true);
   await fireEvent.changeText(screen.getByLabelText('Topic'), 'Coffee chat');
   await fireEvent.press(screen.getByLabelText('People I follow'));
-  await fireEvent.press(screen.getByLabelText('Start room'));
+  await fireEvent.press(screen.getByLabelText('Start party'));
   await waitFor(() => expect(w.bodies['POST /api/rooms']).toEqual({ topic: 'Coffee chat', language: 'es', joinPolicy: 'FOLLOWING', voice: false }));
   expect(await screen.findByTestId('room-screen')).toBeTruthy();
-  expect(screen.getByLabelText('End room')).toBeTruthy();
+  expect(screen.getByLabelText('End party')).toBeTruthy();
 });
