@@ -331,7 +331,7 @@ Same rule as the polish round: every app task walks its flows on the web build, 
 
 ## Navigation (Karthick, 2026-12-04: remove the Search tab and put Rooms there)
 
-78. [todo] App: Rooms tab replaces the Search tab
+78. [in-progress] App: Rooms tab replaces the Search tab
     Done when: the bottom tabs become Home, Moments, Rooms, Chats, Me. The Search tab is removed from the tab bar (keep the SearchScreen code and its tests only if other screens use it; otherwise delete the screen, its route and its tests, and keep no dead code). The Rooms tab shows the existing rooms list with the "Start a room" button and the same room, new-room, preview and watcher screens from task 75. Chats loses the "Chats | Rooms" switch and shows only chats. A Rooms icon (people or door line icon, same style as the others) in the tab bar, selected state like the other tabs. Finding people stays possible through the Chats "New chat" icon (search by username) and the Home filters; the Follow chips and Recent searches from the old Search screen go away. Anything that opened the Search tab (links, tests) is updated. Light and dark, no console errors. Update the existing tests (App, MainTabs, Chats59, Rooms75, Search tests) and add one that the tab bar has five tabs in this order.
     Flows (browser): sign in as Karthick; the tab bar shows Home, Moments, Rooms, Chats, Me and no Search; Rooms tab lists live rooms and Start a room works; Chats shows only chats and the New chat icon still finds a user by username; opening a room, leaving, and coming back to the Rooms tab works; dark mode.
     Depends: 75
