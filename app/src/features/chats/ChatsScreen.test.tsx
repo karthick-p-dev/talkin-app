@@ -22,9 +22,9 @@ async function openChats(body: unknown) {
   return fetchFn;
 }
 
-test('tab bar has five tabs in order: Home, Moments, Rooms, Chats, Me, and no Search', async () => {
+test('tab bar has five tabs in order: Home, Moments, Party, Chats, Me, and no Search', async () => {
   await openChats([]);
-  expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['Home', 'Moments', 'Rooms', 'Chats', 'Me']);
+  expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['Home', 'Moments', 'Party', 'Chats', 'Me']);
   expect(screen.queryByLabelText('Search')).toBeNull();
   expect(TABS.map((t) => t.key)).toEqual(['home', 'moments', 'rooms', 'chats', 'me']);
   expect(TABS[2]).toMatchObject({ icon: 'people-outline', activeIcon: 'people' });

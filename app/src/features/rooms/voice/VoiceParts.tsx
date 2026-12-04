@@ -66,7 +66,7 @@ export function RoomBar({ topic, faces, line, voice, muted, locked, onOpen, onMi
   const { colors } = useTheme();
   return (
     <View testID="room-bar" style={[styles.bar, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Return to room ${topic}`} onPress={onOpen} style={styles.barMain}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Return to party ${topic}`} onPress={onOpen} style={styles.barMain}>
         <View style={{ flexDirection: 'row' }}>
           {faces.slice(0, 3).map((f, i) => (
             <View key={i} style={{ marginLeft: i ? -8 : 0 }}>
@@ -80,7 +80,7 @@ export function RoomBar({ topic, faces, line, voice, muted, locked, onOpen, onMi
         </View>
       </Pressable>
       {voice ? <MicButton muted={muted} locked={locked} onPress={onMic} size={34} /> : null}
-      <Pressable accessibilityRole="button" accessibilityLabel="Leave room" onPress={onLeave} style={[styles.leave, { backgroundColor: 'rgba(255,59,48,0.12)' }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Leave party" onPress={onLeave} style={[styles.leave, { backgroundColor: 'rgba(255,59,48,0.12)' }]}>
         <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 12 }}>Leave</Text>
       </Pressable>
     </View>

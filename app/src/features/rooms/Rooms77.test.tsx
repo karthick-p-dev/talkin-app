@@ -73,7 +73,7 @@ async function openRooms(w: World, rooms: unknown[] = [item()]) {
   });
   const api = new ApiClient(store, 'http://x', fetchFn as unknown as typeof fetch);
   await render(<App store={store} api={api} />);
-  await fireEvent.press(await screen.findByLabelText('Rooms'));
+  await fireEvent.press(await screen.findByLabelText('Party'));
 }
 
 const world = (members: M[], over: Record<string, unknown> = {}): World => ({ room: detail(members, over), calls: [], bodies: {} });
@@ -87,14 +87,14 @@ beforeEach(() => {
 test('New room: Voice + chat is the default, Everyone is chat only, the switch and the network note show', async () => {
   const w = world([member(ME, 'HOST')], { myRole: 'HOST', host: ME });
   await openRooms(w);
-  await fireEvent.press(await screen.findByLabelText('Start a room'));
+  await fireEvent.press(await screen.findByLabelText('Start a party'));
   expect(screen.getByLabelText('Voice + chat').props.accessibilityState.selected).toBe(true);
   expect(screen.getByLabelText('Everyone · chat only').props.accessibilityState.disabled).toBe(true);
   expect(screen.getByTestId('network-note')).toBeTruthy();
   expect(screen.getByText('People who can talk')).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Topic'), 'Coffee');
   await fireEvent(screen.getByLabelText('Let people in without asking'), 'valueChange', true);
-  await fireEvent.press(screen.getByLabelText('Start room'));
+  await fireEvent.press(screen.getByLabelText('Start party'));
   await waitFor(() => expect(w.bodies['POST /api/rooms']).toEqual({ topic: 'Coffee', language: 'es', joinPolicy: 'FOLLOWING', voice: true }));
   await waitFor(() => expect(w.bodies['POST /api/rooms/7/auto-accept']).toEqual({ enabled: true }));
 });
@@ -102,20 +102,20 @@ test('New room: Voice + chat is the default, Everyone is chat only, the switch a
 test('New room: Chat only allows Everyone and hides the voice parts', async () => {
   const w = world([member(ME, 'HOST')], { myRole: 'HOST', host: ME, voice: false });
   await openRooms(w);
-  await fireEvent.press(await screen.findByLabelText('Start a room'));
+  await fireEvent.press(await screen.findByLabelText('Start a party'));
   await fireEvent.press(screen.getByLabelText('Chat only'));
   expect(screen.getByLabelText('Everyone · chat only').props.accessibilityState.disabled).toBe(false);
   expect(screen.queryByTestId('network-note')).toBeNull();
   expect(screen.queryByLabelText('Let people in without asking')).toBeNull();
   await fireEvent.press(screen.getByLabelText('Everyone · chat only'));
   await fireEvent.changeText(screen.getByLabelText('Topic'), 'Coffee');
-  await fireEvent.press(screen.getByLabelText('Start room'));
+  await fireEvent.press(screen.getByLabelText('Start party'));
   await waitFor(() => expect(w.bodies['POST /api/rooms']).toEqual({ topic: 'Coffee', language: 'es', joinPolicy: 'EVERYONE', voice: false }));
 });
 
-test('before you join a voice room: network address note and "you join as a listener"', async () => {
+test('before you join a voice party: network address note and "you join as a listener"', async () => {
   await openRooms(world([member(MARIA, 'HOST')]));
-  await fireEvent.press(await screen.findByLabelText('Open room Spanish coffee'));
+  await fireEvent.press(await screen.findByLabelText('Open party Spanish coffee'));
   expect(await screen.findByTestId('room-preview')).toBeTruthy();
   expect(screen.getByTestId('network-note')).toBeTruthy();
   expect(screen.getByText('You join as a listener. Raise a hand to talk.')).toBeTruthy();
@@ -132,14 +132,15 @@ test('a joiner waits: seats and chat, a Waiting for the host card, no mic', asyn
   expect(screen.getAllByTestId('seat')).toHaveLength(2);
 });
 
-test('the host sees every waiter with Accept and Decline and the let-people-in switch', async () => {
+test('the host sees every waiter with an Accept chip, and Decline in the drawer', async () => {
   const members = [member(ME, 'HOST'), member(MARIA, 'WATCHER', {}, 4), member(KENJI, 'WATCHER', {}, 5)];
   const w = world(members, { myRole: 'HOST', host: ME });
   await openRooms(w);
   await enter();
-  await fireEvent.press(await screen.findByLabelText('Waiting list 2'));
-  expect(await screen.findAllByTestId('waiting-row')).toHaveLength(2);
-  await fireEvent.press(screen.getByLabelText('Decline Kenji'));
+  expect(await screen.findAllByTestId('waiting-face')).toHaveLength(2);
+  expect(screen.getByText('Waiting · 2')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Waiting Kenji'));
+  await fireEvent.press(await screen.findByLabelText('Decline'));
   await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/members/3/decline'));
   await fireEvent.press(screen.getByLabelText('Accept Maria'));
   await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/members/2/accept'));
@@ -168,7 +169,7 @@ test('mic refused: I stay muted and the card offers Open Settings with the reaso
   await openRooms(w);
   await enter();
   expect(await screen.findByTestId('mic-denied-card')).toBeTruthy();
-  expect(screen.getByText(/So you can talk in the room/)).toBeTruthy();
+  expect(screen.getByText(/So you can talk in the party/)).toBeTruthy();
   expect(screen.getByLabelText('Open Settings')).toBeTruthy();
   await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/me/mute'));
   expect(screen.getByTestId('mic-button').props.accessibilityLabel).toBe('Unmute');
@@ -179,16 +180,16 @@ test('the host mutes someone, mutes and locks, and unmutes from the person sheet
   await openRooms(w);
   await enter();
   await fireEvent.press(await screen.findByLabelText('Seat Kenji'));
-  await fireEvent.press(screen.getByLabelText('Mute Kenji'));
+  await fireEvent.press(within(screen.getByTestId('drawer-actions')).getByLabelText('Mute'));
   await waitFor(() => expect(w.bodies['POST /api/rooms/7/members/3/mute']).toEqual({ lock: false }));
   await fireEvent.press(await screen.findByLabelText('Seat Kenji'));
-  await fireEvent.press(screen.getByLabelText("Mute and lock (Kenji can't unmute)"));
+  await fireEvent.press(screen.getByLabelText('Mute and lock'));
   await waitFor(() => expect(w.bodies['POST /api/rooms/7/members/3/mute']).toEqual({ lock: true }));
   w.room = detail([member(ME, 'HOST'), member(KENJI, 'MEMBER', { muted: true, muteLocked: true }, 2)], { myRole: 'HOST', host: ME });
   await act(async () => publishRoomEvent({ type: 'room.mic', roomId: 7, data: { userId: 3, muted: true, locked: true, byUserId: 1 } }));
   await fireEvent.press(await screen.findByLabelText('Seat Kenji'));
-  expect(screen.queryByLabelText('Mute Kenji')).toBeNull();
-  await fireEvent.press(screen.getByLabelText('Unlock and unmute Kenji'));
+  expect(within(screen.getByTestId('drawer-actions')).queryByLabelText('Mute')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Unlock and unmute'));
   await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/members/3/unmute'));
 });
 
@@ -196,7 +197,7 @@ test('a plain member sees no mute rows in the person sheet', async () => {
   await openRooms(world([member(MARIA, 'HOST'), member(KENJI, 'MEMBER', {}, 2), member(ME, 'MEMBER', {}, 3)], { myRole: 'MEMBER' }));
   await enter();
   await fireEvent.press(await screen.findByLabelText('Seat Kenji'));
-  expect(screen.queryByLabelText('Mute Kenji')).toBeNull();
+  expect(within(screen.getByTestId('drawer-actions')).queryByLabelText('Mute')).toBeNull();
 });
 
 test('"Maria muted you" shows with Unmute; a lock shows a grey mic and "Muted by host"', async () => {
@@ -230,15 +231,15 @@ test('minimise leaves a bar on every tab with the mic and Leave; tapping the bar
   const w = world([member(MARIA, 'HOST'), member(ME, 'MEMBER', {}, 3)], { myRole: 'MEMBER' });
   await openRooms(w);
   await enter();
-  await fireEvent.press(await screen.findByLabelText('Minimise room'));
+  await fireEvent.press(await screen.findByLabelText('Minimise party'));
   expect(await screen.findByTestId('room-bar')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Home'));
   expect(screen.getByTestId('room-bar')).toBeTruthy();
   expect(screen.getByLabelText('Mute')).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText('Return to room Spanish coffee'));
+  await fireEvent.press(screen.getByLabelText('Return to party Spanish coffee'));
   expect(await screen.findByTestId('room-screen')).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText('Minimise room'));
-  await fireEvent.press(screen.getByLabelText('Leave room'));
+  await fireEvent.press(screen.getByLabelText('Minimise party'));
+  await fireEvent.press(screen.getByLabelText('Leave party'));
   await waitFor(() => expect(w.calls).toContain('POST /api/rooms/7/leave'));
   await waitFor(() => expect(screen.queryByTestId('room-bar')).toBeNull());
 });
