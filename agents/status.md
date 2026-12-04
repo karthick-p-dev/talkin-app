@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-04 02:40 UTC
+Last updated: 2026-12-04 03:31 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -73,21 +73,21 @@ Health: ✅
 | 68 | ✅ done | Home cards show moment photos |  |
 | 69 | ✅ done | Backend: store photos in Cloudflare R2 (Karthick chose R2, 2026-12-03; started 2026-12-04) |  |
 | 70 | ✅ done | Backend: voice note upload and voice messages |  |
-| 71 | 🔄 running | App: voice notes in chat | task-71-app-voice-notes-in |
+| 71 | 🔍 review | App: voice notes in chat | task-71-app-voice-notes-in |
 
 ## Last run
 
-Started task 71 (App: voice notes in chat) on `task-71-app-voice-notes-in` in /home/bkarpand/talkin-worktrees/task-71.
+Nothing to start: no todo tasks left.
 
 ## Last 7 runs
 
+  2026-12-04  ✅ success     task-71  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-70  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-69  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-68  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-67  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-66  tests: 0✅ 0❌
   2026-12-03  ✅ success     task-65  tests: 0✅ 0❌
-  2026-12-03  ⛔ blocked     —  tests: 0✅ 0❌
 
 ## Health check
 
