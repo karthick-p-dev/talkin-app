@@ -117,6 +117,11 @@ public class MediaService {
         return store.load(id);
     }
 
+    public Optional<String> publicUrl(String id) {
+        if (id == null || !VALID_ID.matcher(id).matches()) return Optional.empty();
+        return store.publicUrl(id);
+    }
+
     static boolean hasImageMagic(byte[] d) {
         if (d.length < 12) return false;
         boolean jpeg = (d[0] & 0xFF) == 0xFF && (d[1] & 0xFF) == 0xD8 && (d[2] & 0xFF) == 0xFF;

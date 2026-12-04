@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.net.URI;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -32,7 +33,7 @@ public class MediaController {
         Media m = media.upload(userId, file.getBytes());
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("id", m.getId());
-        body.put("url", "/api/media/" + m.getId());
+        body.put("url", media.publicUrl(m.getId()).orElse("/api/media/" + m.getId()));
         body.put("width", m.getWidth());
         body.put("height", m.getHeight());
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
@@ -62,6 +63,14 @@ public class MediaController {
                                       @RequestHeader(value = HttpHeaders.RANGE, required = false) String range)
             throws IOException {
         Optional<Media> row = media.find(id);
+        // Photos go straight to the public R2 address when one is set. Voice notes are always streamed
+        // here, so they keep their own content type and Range support.
+        if (row.isPresent() && row.get().getKind() != Media.Kind.AUDIO) {
+            Optional<String> redirect = media.publicUrl(id);
+            if (redirect.isPresent()) {
+                return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(redirect.get())).build();
+            }
+        }
         Optional<byte[]> loaded = row.isPresent() ? media.load(id) : Optional.empty();
         if (loaded.isEmpty()) return ResponseEntity.notFound().build();
         byte[] bytes = loaded.get();
