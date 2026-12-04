@@ -55,6 +55,7 @@ export interface ChatMessage {
   canDelete?: boolean;
   senderName?: string;
   voice?: { url: string; durationMs: number } | null;
+  image?: { url: string; width: number; height: number } | null;
   call?: { endReason: string; durationMs: number; outgoing: boolean } | null;
   original?: { body: string; lang: string | null } | null;
 }
@@ -112,6 +113,9 @@ export interface UploadedAudio {
 }
 export const sendVoiceMessage = (api: ApiClient, conversationId: number, voiceId: string, clientId?: string, replyToId?: number) =>
   api.post<ChatMessage>(`/api/conversations/${conversationId}/messages`, { voiceId, ...(replyToId != null ? { replyToId } : {}), ...(clientId ? { clientId } : {}) });
+
+export const sendImageMessage = (api: ApiClient, conversationId: number, imageId: string, clientId?: string, replyToId?: number) =>
+  api.post<ChatMessage>(`/api/conversations/${conversationId}/messages`, { imageId, ...(replyToId != null ? { replyToId } : {}), ...(clientId ? { clientId } : {}) });
 
 export async function uploadAudio(api: ApiClient, uri: string, durationMs: number): Promise<UploadedAudio> {
   const form = new FormData();

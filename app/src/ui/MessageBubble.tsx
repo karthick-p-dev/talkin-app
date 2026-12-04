@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useTheme } from '../theme';
 import { Icon } from './Icon';
 
@@ -9,6 +9,8 @@ interface Props {
   text: string | null;
   /** A voice note's player; replaces the text. */
   voice?: ReactNode;
+  /** A photo; the bubble keeps its shape and is at most 70 percent wide. Tap opens it full screen. */
+  image?: { uri: string; width: number; height: number; onPress?: () => void };
   mine?: boolean;
   translation?: string;
   /** Open translation block, shown inside the bubble instead of `translation`. */
@@ -18,7 +20,7 @@ interface Props {
   /** What I typed before it was translated. */
   youWrote?: string;
   reactions?: { glyph: string; count: number; mine: boolean }[];
-  quote?: { name: string; body: string | null; deleted: boolean } | null;
+  quote?: { name: string; body: string | null; deleted: boolean; imageUri?: string } | null;
   edited?: boolean;
   /** Short time shown in the corner, e.g. "14:05". */
   time?: string;
@@ -33,8 +35,12 @@ interface Props {
 
 export const DELETED_TEXT = 'This message was deleted';
 
-export function MessageBubble({ text, voice, mine, translation, extra, side, youWrote, reactions, quote, edited, deleted, tick, time, highlighted, onPress, onLongPress, onQuotePress, onTickPress }: Props) {
+export function MessageBubble({ text, voice, image, mine, translation, extra, side, youWrote, reactions, quote, edited, deleted, tick, time, highlighted, onPress, onLongPress, onQuotePress, onTickPress }: Props) {
   const { colors, radius, spacing, typography } = useTheme();
+  const win = useWindowDimensions();
+  const photo = image && !deleted ? image : null;
+  const photoW = Math.min(win.width * 0.7, 360);
+  const ratio = photo && photo.width > 0 && photo.height > 0 ? Math.min(1.5, Math.max(0.5, photo.height / photo.width)) : 0.75;
   const fg = mine ? colors.onAccent : colors.text;
   const sub = mine ? colors.onAccent : colors.textMuted;
   const shown = deleted ? DELETED_TEXT : text ?? '';
@@ -43,17 +49,17 @@ export function MessageBubble({ text, voice, mine, translation, extra, side, you
     <View style={side ? styles.sideRow : undefined}>
     <Pressable
       testID={mine ? 'bubble-mine' : 'bubble-theirs'}
-      accessibilityLabel={voice && !deleted ? 'Voice message' : `Message: ${shown}`}
-      onPress={onPress}
+      accessibilityLabel={photo ? 'Photo' : voice && !deleted ? 'Voice message' : `Message: ${shown}`}
+      onPress={onPress ?? photo?.onPress}
       onLongPress={onLongPress}
       delayLongPress={350}
       style={[
         side ? { flexShrink: 1 } : null,
         {
           backgroundColor: mine ? colors.accent : colors.bubbleTheirs,
-          paddingVertical: spacing.sm + 1,
+          paddingVertical: photo ? 4 : spacing.sm + 1,
           borderRadius: radius.bubble,
-          padding: spacing.md,
+          padding: photo ? 4 : spacing.md,
           borderWidth: highlighted ? 2 : 0,
           borderColor: colors.tickRead,
         },
@@ -70,11 +76,14 @@ export function MessageBubble({ text, voice, mine, translation, extra, side, you
         >
           <Text numberOfLines={1} style={{ color: fg, fontSize: 12, fontWeight: '600' }}>{quote.name}</Text>
           <Text numberOfLines={2} style={{ color: sub, opacity: 0.8, fontSize: 12, fontStyle: quote.deleted ? 'italic' : 'normal' }}>
-            {quote.deleted ? DELETED_TEXT : quote.body ?? 'Voice message'}
+            {quote.deleted ? DELETED_TEXT : quote.body ?? (quote.imageUri ? 'Photo' : 'Voice message')}
           </Text>
+          {quote.imageUri && !quote.deleted ? <Image testID="quote-thumb" source={{ uri: quote.imageUri }} style={styles.thumb} /> : null}
         </Pressable>
       ) : null}
-      {voice && !deleted ? voice : (
+      {photo ? (
+        <Image testID="bubble-photo" source={{ uri: photo.uri }} style={{ width: photoW, height: photoW * ratio, borderRadius: radius.bubble - 4 }} resizeMode="cover" />
+      ) : voice && !deleted ? voice : (
         <Text style={{ color: fg, fontSize: typography.body.fontSize, fontStyle: deleted ? 'italic' : 'normal', opacity: deleted ? 0.7 : 1 }}>{shown}</Text>
       )}
       {extra && !deleted ? extra : null}
@@ -88,7 +97,7 @@ export function MessageBubble({ text, voice, mine, translation, extra, side, you
         <Text testID="you-wrote" style={{ color: sub, opacity: 0.65, fontSize: 11, marginTop: 5 }}>You wrote: {youWrote}</Text>
       ) : null}
       {(edited && !deleted) || tick || time ? (
-        <View style={styles.meta}>
+        <View style={[styles.meta, photo ? { paddingHorizontal: 6, paddingBottom: 2 } : null]}>
           {edited && !deleted ? <Text style={{ color: sub, opacity: 0.7, fontSize: 11 }}>edited</Text> : null}
           {time ? <Text testID="bubble-time" style={{ color: sub, opacity: 0.7, fontSize: 11 }}>{time}</Text> : null}
           {tick ? <TickIcon tick={tick} onPress={onTickPress} /> : null}
@@ -135,6 +144,7 @@ function TickIcon({ tick, onPress }: { tick: Tick; onPress?: () => void }) {
 const styles = StyleSheet.create({
   base: { maxWidth: '78%' },
   sideRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  thumb: { width: 44, height: 44, borderRadius: 6, marginTop: 4 },
   quote: { borderLeftWidth: 3, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, marginBottom: 6 },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 2 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: -6, paddingHorizontal: 8 },
