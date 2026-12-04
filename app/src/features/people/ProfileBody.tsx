@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme';
 import { Avatar, Chip, GenderAgeBadge, Icon } from '../../ui';
 import { flagLabel } from '../../ui/Flag';
+import { interestLabel } from '../profile/interestEmoji';
 import { LANGUAGES } from '../profile/languages';
 
 // One layout for every profile (mine and other people's), matching design/apple.html screen 6.
@@ -19,6 +20,8 @@ export interface ProfileFacts {
   interests?: string[] | null;
   followersCount?: number | null;
   followingCount?: number | null;
+  momentCount?: number | null;
+  reviewCount?: number | null;
   likesCount?: number | null;
   visitorsCount?: number | null;
 }
@@ -29,6 +32,8 @@ interface Props {
   right?: ReactNode;
   onFollowing: () => void;
   onFollowers: () => void;
+  onMoments?: () => void;
+  onReviews?: () => void;
   onLikes?: () => void;
   onVisitors?: () => void;
   aboutFooter?: ReactNode;
@@ -39,7 +44,7 @@ interface Props {
 
 const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
 
-export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes, onVisitors, aboutFooter, emptyAbout, online }: Props) {
+export function ProfileBody({ p, left, right, onFollowing, onFollowers, onMoments, onReviews, onLikes, onVisitors, aboutFooter, emptyAbout, online }: Props) {
   const { colors, spacing, scheme } = useTheme();
   const name = p.displayName || p.username;
   const place = flagLabel(p.country);
@@ -79,6 +84,14 @@ export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes,
           <Pressable accessibilityRole="button" accessibilityLabel="Followers list" onPress={onFollowers} style={styles.count}>
             <Text testID="followers-count" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.followersCount ?? 0}</Text>
             <Text style={{ color: colors.textMuted, fontSize: 11 }}>Followers</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Moments" onPress={onMoments} style={styles.count}>
+            <Text testID="moments-count" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.momentCount ?? 0}</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 11 }}>Moments</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Reviews" onPress={onReviews} style={styles.count}>
+            <Text testID="reviews-count" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.reviewCount ?? 0}</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 11 }}>Reviews</Text>
           </Pressable>
           {p.likesCount != null ? (
             <Pressable accessibilityRole={onLikes ? 'button' : 'text'} accessibilityLabel="Likes" disabled={!onLikes} onPress={onLikes} style={styles.count}>
@@ -137,7 +150,7 @@ export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes,
             </View>
             <View style={styles.chips}>
               {interests.map((i) => (
-                <Chip key={i} kind="tag" label={i} />
+                <Chip key={i} kind="tag" label={interestLabel(i)} />
               ))}
             </View>
           </View>

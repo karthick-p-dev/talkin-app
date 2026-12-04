@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { ApiClient } from '../../api/client';
 import { useTheme } from '../../theme';
 import { Avatar, Button, Chip, Icon, TextField } from '../../ui';
+import { interestLabel } from './interestEmoji';
 import { INTERESTS, LANGUAGES } from './languages';
 import { Profile, saveMyProfile } from './profileApi';
 import { genderToSend, useBasicFields, yearToSend } from './basicFields';
@@ -72,7 +73,7 @@ export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Pr
       <View style={styles.side} />
     </View>
   );
-  const picker = (items: { key: string; name: string }[], selected: string[], onPick: (k: string) => void, kind: 'speak' | 'learning' | 'on') => (
+  const picker = (items: { key: string; name: string }[], selected: string[], onPick: (k: string) => void, kind: 'speak' | 'learning' | 'on', emoji = false) => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
       {items.map((i) => (
         <Pressable
@@ -82,7 +83,7 @@ export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Pr
           accessibilityState={{ selected: selected.includes(i.key) }}
           onPress={() => onPick(i.key)}
         >
-          <Chip label={i.name} kind={selected.includes(i.key) ? kind : 'plain'} />
+          <Chip label={emoji ? interestLabel(i.name) : i.name} kind={selected.includes(i.key) ? kind : 'plain'} />
         </Pressable>
       ))}
     </View>
@@ -120,7 +121,7 @@ export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Pr
           </View>
           <View>
             {label('INTERESTS')}
-            {picker(INTERESTS.map((i) => ({ key: i, name: i })), interests, (k) => setInterests(toggle(interests, k)), 'on')}
+            {picker(INTERESTS.map((i) => ({ key: i, name: i })), interests, (k) => setInterests(toggle(interests, k)), 'on', true)}
           </View>
           <View>
             {label('ABOUT ME')}

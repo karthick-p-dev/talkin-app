@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { getUser, hideReview, OtherProfile, unhideReview } from '../../api/people';
 import { useTheme } from '../../theme';
 import { Button, Group, Icon } from '../../ui';
+import { ProfileMoments } from '../people/ProfileMoments';
 import { ProfileBody } from '../people/ProfileBody';
 import { ProfileSheets, SheetState } from '../people/ProfileSheets';
 import { ReviewsSection } from '../people/ReviewsSection';
@@ -23,6 +24,9 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
   const [stats, setStats] = useState<OtherProfile | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [version, setVersion] = useState(0);
+  const scroll = useRef<ScrollView>(null);
+  const momentsY = useRef(0);
+  const wrapY = useRef(0);
 
   useEffect(() => {
     getMe(api).then(setMe, () => setFailed(true));
@@ -39,12 +43,12 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-    <ScrollView style={sheet ? { display: 'none' } : { backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: 100 }}>
+    <ScrollView ref={scroll} style={sheet ? { display: 'none' } : { backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: 100 }}>
       {failed ? <Text style={{ color: colors.danger, margin: spacing.lg, marginTop: 60 }}>Could not load your profile.</Text> : null}
       {me ? (
         <>
           <ProfileBody
-            p={{ ...me, username: me.username ?? "", followersCount: stats?.followersCount ?? me.followersCount, followingCount: stats?.followingCount ?? me.followingCount, age: me.age ?? stats?.age ?? null, gender: me.gender ?? stats?.gender ?? null, likesCount: stats?.likesCount ?? me.likesCount ?? 0, visitorsCount: me.visitorsCount ?? 0 }}
+            p={{ ...me, username: me.username ?? "", followersCount: stats?.followersCount ?? me.followersCount, followingCount: stats?.followingCount ?? me.followingCount, age: me.age ?? stats?.age ?? null, gender: me.gender ?? stats?.gender ?? null, momentCount: stats?.momentCount ?? 0, reviewCount: stats?.reviewCount ?? 0, likesCount: stats?.likesCount ?? me.likesCount ?? 0, visitorsCount: me.visitorsCount ?? 0 }}
             left={<Text style={[styles.title, { color: colors.text }]}>Me</Text>}
             right={
               <Pressable
@@ -58,11 +62,13 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
             }
             onFollowing={() => setSheet({ kind: 'list', tab: 'Following' })}
             onFollowers={() => setSheet({ kind: 'list', tab: 'Followers' })}
+            onMoments={() => scroll.current?.scrollTo({ y: wrapY.current + momentsY.current, animated: true })}
+            onReviews={() => setSheet({ kind: 'reviews' })}
             onLikes={() => setSheet({ kind: 'likes' })}
             onVisitors={() => setSheet({ kind: 'visits' })}
             emptyAbout="Tell people about yourself."
           />
-          <View style={{ paddingHorizontal: spacing.lg, gap: spacing.lg, marginTop: spacing.lg }}>
+          <View onLayout={(e) => (wrapY.current = e.nativeEvent.layout.y)} style={{ paddingHorizontal: spacing.lg, gap: spacing.lg, marginTop: spacing.lg }}>
           {progress < 100 ? (
           <Group>
             <View style={{ padding: spacing.lg }}>
@@ -103,11 +109,10 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
               onOpenProfile={open}
             />
           ) : null}
-          <Group>
-            <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center', paddingVertical: 28 }}>
-              Moments come in the next version
-            </Text>
-          </Group>
+          <View testID="moments-section" onLayout={(e) => (momentsY.current = e.nativeEvent.layout.y)} style={{ gap: spacing.sm }}>
+            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 17 }}>Moments</Text>
+            {myId != null ? <ProfileMoments api={api} userId={myId} onOpenProfile={open} onRemoved={loadStats} /> : null}
+          </View>
           </View>
         </>
       ) : null}

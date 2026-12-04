@@ -12,9 +12,10 @@ interface Props {
   icon?: IconName;
   size?: 'md' | 'sm';
   style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
-export function Button({ title, onPress, variant = 'primary', disabled, icon, size = 'md', style }: Props) {
+export function Button({ title, onPress, variant = 'primary', disabled, icon, size = 'md', style, testID }: Props) {
   const { colors, radius, spacing, typography } = useTheme();
   const palette = {
     primary: { bg: colors.accent, fg: colors.onAccent, border: 'transparent' },
@@ -24,6 +25,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, icon, si
   }[variant];
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}

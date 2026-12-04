@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { getPresence } from '../../api/chats';
@@ -10,6 +10,7 @@ import { ProfileSheets, SheetFrame, SheetState } from '../people/ProfileSheets';
 import { ReviewsSection } from '../people/ReviewsSection';
 import { AboutTranslate } from '../people/AboutTranslate';
 import { ProfileBody } from '../people/ProfileBody';
+import { ProfileMoments } from '../people/ProfileMoments';
 
 interface Props {
   api: ApiClient;
@@ -21,7 +22,7 @@ interface Props {
 
 const REASONS = ['Spam or scam', 'Harassment or abuse', 'Inappropriate content', 'Underage user', 'Something else'];
 
-type Mode = 'profile' | 'menu' | 'report' | 'confirmBlock';
+type Mode = 'profile' | 'menu' | 'report' | 'confirmBlock' | 'confirmUnfollow';
 
 export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProfile }: Props) {
   const { colors, spacing, scheme } = useTheme();
@@ -34,6 +35,9 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
   const [picked, setPicked] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const scroll = useRef<ScrollView>(null);
+  const momentsY = useRef(0);
+  const wrapY = useRef(0);
 
   const load = useCallback(() => {
     getUser(api, userId).then(
@@ -80,6 +84,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
 
   const name = p ? p.displayName || p.username : '';
   const following = !!p?.isFollowing;
+  const followLabel = p?.mutual ? 'Mutual' : following ? 'Following' : p?.followsMe ? 'Follow back' : 'Follow';
   const blocked = !!p?.isBlockedByMe;
 
   async function run(fn: () => Promise<void>, fail: string) {
@@ -103,7 +108,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
       if (following) await unfollowUser(api, userId);
       else await followUser(api, userId);
       setP((cur) =>
-        cur ? { ...cur, isFollowing: !following, followersCount: Math.max(0, (cur.followersCount ?? 0) + (following ? -1 : 1)) } : cur,
+        cur ? { ...cur, isFollowing: !following, mutual: !following && !!cur.followsMe, followersCount: Math.max(0, (cur.followersCount ?? 0) + (following ? -1 : 1)) } : cur,
       );
     }, 'Could not update follow. Try again.');
 
@@ -142,7 +147,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.surface }]} testID="other-profile">
-      <ScrollView style={hidden ? styles.none : undefined} contentContainerStyle={{ paddingBottom: spacing.xl * 2 }}>
+      <ScrollView ref={scroll} style={hidden ? styles.none : undefined} contentContainerStyle={{ paddingBottom: spacing.xl * 2 }}>
 
         {p ? (
           <ProfileBody
@@ -178,6 +183,8 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
             }
             onFollowing={() => setSheet({ kind: 'list', tab: 'Following' })}
             onFollowers={() => setSheet({ kind: 'list', tab: 'Followers' })}
+            onMoments={() => scroll.current?.scrollTo({ y: wrapY.current + momentsY.current, animated: true })}
+            onReviews={() => setSheet({ kind: 'reviews' })}
             aboutFooter={p.intro ? <AboutTranslate api={api} text={p.intro} /> : null}
           />
         ) : (
@@ -202,7 +209,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
         {loadFailed && !p ? <Text style={{ color: colors.danger, margin: spacing.lg }}>Could not load this profile.</Text> : null}
 
         {p ? (
-          <View style={{ paddingHorizontal: spacing.lg, gap: spacing.lg, marginTop: spacing.lg }}>
+          <View onLayout={(e) => (wrapY.current = e.nativeEvent.layout.y)} style={{ paddingHorizontal: spacing.lg, gap: spacing.lg, marginTop: spacing.lg }}>
             <ReviewsSection
               api={api}
               userId={userId}
@@ -214,6 +221,20 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
               onDelete={removeReview}
               onOpenProfile={(id) => onOpenProfile?.(id)}
             />
+
+            <View testID="moments-section" onLayout={(e) => (momentsY.current = e.nativeEvent.layout.y)} style={{ gap: spacing.sm }}>
+              <Text style={{ color: colors.text, fontWeight: '700', fontSize: 17 }}>Moments</Text>
+              {blocked ? null : <ProfileMoments api={api} userId={userId} onOpenProfile={(id) => onOpenProfile?.(id)} />}
+            </View>
+
+            {mode === 'confirmUnfollow' ? (
+              <View testID="unfollow-confirm" style={[styles.about, { backgroundColor: colors.fill }]}>
+                <Text style={{ color: colors.text, fontWeight: '700' }}>Unfollow?</Text>
+                <Text style={{ color: colors.textMuted }}>You will stop following {name}.</Text>
+                <Button variant="danger" title="Unfollow" onPress={async () => { setMode('profile'); await toggleFollow(); }} />
+                <Button variant="glass" title="Cancel" onPress={() => setMode('profile')} />
+              </View>
+            ) : null}
 
             {mode === 'confirmBlock' ? (
               <View style={[styles.about, { backgroundColor: colors.fill }]}>
@@ -238,7 +259,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
                 >
                   <Icon name={p.isLikedByMe ? 'heart' : 'heart-outline'} size={22} color={p.isLikedByMe ? colors.danger : colors.text} />
                 </Pressable>
-                <Button style={styles.grow} variant="glass" title={following ? 'Following' : 'Follow'} onPress={toggleFollow} />
+                <Button testID="follow-button" style={styles.grow} variant="glass" title={followLabel} icon={p.mutual ? 'swap-horizontal' : undefined} onPress={following ? () => setMode('confirmUnfollow') : toggleFollow} />
               </View>
             )}
           </View>

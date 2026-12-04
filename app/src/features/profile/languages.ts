@@ -11,4 +11,4 @@ export const LANGUAGES: { code: string; name: string }[] = [
   { code: 'ar', name: 'Arabic' },
 ];
 
-export const INTERESTS = ['Music', 'Movies', 'Travel', 'Food', 'Sports', 'Books', 'Tech', 'Art', 'Gaming'];
+export const INTERESTS = ['Music', 'Movies', 'Travel', 'Food', 'Sports', 'Books', 'Tech', 'Art', 'Gaming', 'Fitness', 'Photography', 'Fashion', 'Cooking', 'Nature', 'Dance', 'Pets', 'Coffee', 'Languages', 'Anime', 'Business'];
