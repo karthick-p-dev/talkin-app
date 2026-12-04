@@ -101,7 +101,7 @@ test('Feedback posts the text and shows Thanks', async () => {
 });
 
 test('Account shows email and method, Hibernate confirms then signs out', async () => {
-  const prefs = new MemoryPrefsStore({ notifyMessages: true, notifyFollowers: true, account: { method: 'email', email: 'k@x.com' } });
+  const prefs = new MemoryPrefsStore({ notifyMessages: true, notifyFollowers: true, writeTo: 'their', showYouWrote: true, account: { method: 'email', email: 'k@x.com' } });
   const { calls, store } = await setup({ prefs });
   await openSettingsRow('Account');
   expect(await screen.findByText('k@x.com')).toBeTruthy();

@@ -26,6 +26,7 @@ export interface Pending {
   state: 'sending' | 'failed';
   sentAt: string;
   voice?: { uri: string; durationMs: number; voiceId?: string };
+  original?: { body: string; lang: string };
 }
 
 export interface ChatState {
@@ -234,11 +235,11 @@ export class ChatStore {
     if (n % 5 === 0 && this.state.sendLimit != null) void this.loadLimit();
   }
 
-  send(body: string, reply: ChatMessage | null, clientId = newClientId()) {
+  send(body: string, reply: ChatMessage | null, clientId = newClientId(), original?: { body: string; lang: string }) {
     const replyTo: ReplyView | null = reply
       ? { id: reply.id, senderId: reply.senderId, senderName: reply.senderName ?? '', body: reply.body, deleted: !!reply.deleted }
       : null;
-    const p: Pending = { clientId, body, replyTo, replyToId: reply?.id, state: 'sending', sentAt: new Date().toISOString() };
+    const p: Pending = { clientId, body, replyTo, replyToId: reply?.id, state: 'sending', sentAt: new Date().toISOString(), ...(original ? { original } : {}) };
     this.set({ pending: [...this.state.pending, p], error: null });
     return this.post(p);
   }
@@ -277,7 +278,7 @@ export class ChatStore {
         }
         sent = await sendVoiceMessage(this.api, this.conversationId, voiceId, p.clientId, p.replyToId);
       } else {
-        sent = await sendMessage(this.api, this.conversationId, p.body, p.clientId, p.replyToId);
+        sent = await sendMessage(this.api, this.conversationId, p.body, p.clientId, p.replyToId, p.original);
       }
       this.merge([sent]);
       const left = this.state.sendLimit;

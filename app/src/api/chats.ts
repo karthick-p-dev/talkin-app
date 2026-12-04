@@ -56,6 +56,7 @@ export interface ChatMessage {
   senderName?: string;
   voice?: { url: string; durationMs: number } | null;
   call?: { endReason: string; durationMs: number; outgoing: boolean } | null;
+  original?: { body: string; lang: string | null } | null;
 }
 
 export type ReactionKind = 'heart' | 'laugh' | 'wow' | 'sad' | 'thumbs_up';
@@ -80,8 +81,13 @@ export const reactToMessage = (api: ApiClient, messageId: number, kind: Reaction
   api.put<unknown>(`/api/messages/${messageId}/reaction`, { kind });
 export const removeReaction = (api: ApiClient, messageId: number) =>
   api.delete<unknown>(`/api/messages/${messageId}/reaction`);
-export const sendMessage = (api: ApiClient, conversationId: number, body: string, clientId?: string, replyToId?: number) =>
-  api.post<ChatMessage>(`/api/conversations/${conversationId}/messages`, { body, ...(replyToId != null ? { replyToId } : {}), ...(clientId ? { clientId } : {}) });
+export const sendMessage = (api: ApiClient, conversationId: number, body: string, clientId?: string, replyToId?: number, original?: { body: string; lang: string }) =>
+  api.post<ChatMessage>(`/api/conversations/${conversationId}/messages`, {
+    body,
+    ...(replyToId != null ? { replyToId } : {}),
+    ...(clientId ? { clientId } : {}),
+    ...(original ? { originalBody: original.body, originalLang: original.lang } : {}),
+  });
 export const editMessage = (api: ApiClient, messageId: number, body: string) => api.request<ChatMessage>('PATCH', `/api/messages/${messageId}`, { body });
 export const deleteMessage = (api: ApiClient, messageId: number, scope: 'everyone' | 'me') =>
   api.delete<unknown>(`/api/messages/${messageId}?for=${scope}`);
