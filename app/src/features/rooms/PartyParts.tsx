@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { TranslatableText } from '../chat/translate/TranslatableText';
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { followUser, getUser, OtherProfile, unfollowUser } from '../../api/people';
@@ -227,7 +228,7 @@ export function ProfileDrawer({ api, member, myId, myRole, voice, onPick, onClos
             {p?.intro ? (
               <View style={[styles.box, { backgroundColor: colors.fill }]}>
                 <Text style={{ color: colors.text, fontWeight: '700' }}>About</Text>
-                <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20 }}>{p.intro}</Text>
+                <TranslatableText api={api} text={p.intro} kind="About" mine={self} theirLang={p.nativeLang} style={{ color: colors.text, fontSize: 14, lineHeight: 20 }} />
               </View>
             ) : null}
             {p?.nativeLang || learning.length ? (

@@ -16,11 +16,11 @@ export function LangChip({ code, onPress, label = 'Change language' }: { code: s
   );
 }
 
-export function TranslateButton({ onPress }: { onPress: () => void }) {
+export function TranslateButton({ onPress, label = 'Translate message', small }: { onPress: () => void; label?: string; small?: boolean }) {
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Translate message" onPress={onPress} hitSlop={6} style={[styles.tbtn, { backgroundColor: colors.fill }]}>
-      <Icon name="language-outline" size={14} color={colors.textMuted} />
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={[styles.tbtn, small ? styles.tsmall : null, { backgroundColor: colors.fill }]}>
+      <Icon name="language-outline" size={small ? 12 : 14} color={colors.textMuted} />
     </Pressable>
   );
 }
@@ -131,6 +131,7 @@ export function WriteLine({ code, state, canSend, onChip, onSend, onRetry }: { c
 const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   tbtn: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  tsmall: { width: 20, height: 20, borderRadius: 10 },
   bar: { height: 9, borderRadius: 5, marginVertical: 5 },
   card: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
   hr: { height: StyleSheet.hairlineWidth, marginBottom: 6 },

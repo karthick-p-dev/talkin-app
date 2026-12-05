@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { Moment } from '../../api/moments';
-import { translateText } from '../../api/translate';
 import { countryName } from '../../data/countries';
 import { useTheme } from '../../theme';
 import { Avatar, GenderAgeBadge, Icon } from '../../ui';
+import { TranslatableText } from '../chat/translate/TranslatableText';
 import { codeOf, flagOf } from '../profile/flag';
 import { PhotoGrid } from './PhotoGrid';
 import { timeAgo } from './timeAgo';
@@ -27,30 +27,10 @@ const LONG = 240;
 export function MomentCard({ api, moment: m, online, myLang, onOpenProfile, onLike, onMenu, onOpenPhoto, onOpen }: Props) {
   const { colors, spacing } = useTheme();
   const [expanded, setExpanded] = useState(false);
-  const [tr, setTr] = useState<{ state: 'idle' | 'busy' | 'done' | 'error'; text?: string; shown?: boolean }>({ state: 'idle' });
   const a = m.author;
   const name = a.displayName || a.username;
   const country = a.country ? countryName(codeOf(a.country)) || a.country : '';
   const long = m.text.length > LONG || m.text.split('\n').length > 6;
-  const body = tr.shown && tr.text != null ? tr.text : m.text;
-
-  async function translate() {
-    if (tr.state === 'done') {
-      setTr({ ...tr, shown: !tr.shown });
-      return;
-    }
-    if (!myLang) {
-      setTr({ state: 'error' });
-      return;
-    }
-    setTr({ state: 'busy' });
-    try {
-      const r = await translateText(api, m.text, myLang);
-      setTr({ state: 'done', text: r.translated, shown: true });
-    } catch {
-      setTr({ state: 'error' });
-    }
-  }
 
   return (
     <View testID="moment-card" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.glassBorder, marginHorizontal: spacing.md }]}>
@@ -71,7 +51,9 @@ export function MomentCard({ api, moment: m, online, myLang, onOpenProfile, onLi
       </View>
       {m.text ? (
         <Pressable accessibilityLabel="Open moment" disabled={!onOpen} onPress={() => onOpen?.(m)}>
-          <Text testID="moment-text" numberOfLines={expanded ? undefined : 6} style={{ color: colors.text, fontSize: 14, lineHeight: 20, marginTop: 8 }}>{body}</Text>
+          <View style={{ marginTop: 8 }}>
+            <TranslatableText api={api} text={m.text} kind="moment" mine={m.mine} myLang={myLang} textTestID="moment-text" numberOfLines={expanded ? undefined : 6} style={{ color: colors.text, fontSize: 14, lineHeight: 20 }} />
+          </View>
           {long && !expanded ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Show more" onPress={() => setExpanded(true)}>
               <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '600', marginTop: 2 }}>more</Text>
@@ -89,16 +71,7 @@ export function MomentCard({ api, moment: m, online, myLang, onOpenProfile, onLi
           <Icon name="chatbubble-outline" size={18} color={colors.textMuted} />
           <Text testID="comment-count" style={{ color: colors.textMuted, fontSize: 13 }}>{m.commentCount}</Text>
         </Pressable>
-        {m.text ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Translate" onPress={translate} style={[styles.act, { marginLeft: 'auto' }]}>
-            <Icon name="language-outline" size={18} color={colors.textMuted} />
-            <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '600' }}>
-              {tr.state === 'busy' ? 'Translating' : tr.state === 'done' && tr.shown ? 'Original' : 'Translate'}
-            </Text>
-          </Pressable>
-        ) : null}
       </View>
-      {tr.state === 'error' ? <Text style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>Could not translate.</Text> : null}
     </View>
   );
 }

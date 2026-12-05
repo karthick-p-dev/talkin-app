@@ -24,7 +24,10 @@ function server(translate: (body: any) => any = (b) => ({ translated: `EN: ${b.t
     calls.push({ url: path, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
     let m;
-    if (path === '/api/translate' && method === 'POST') return json(translate(JSON.parse(String(init?.body))));
+    if (path === '/api/translate' && method === 'POST') {
+      const r = translate(JSON.parse(String(init?.body)));
+      return json(r, r.status ?? 200);
+    }
     if ((m = path.match(/^\/api\/users\/(\d+)\/presence$/))) return json({ online: m[1] === '2', lastSeenAt: null });
     if (path === '/api/users/me') return json(me);
     if (path === '/api/users/me/following') return json([]);
@@ -106,7 +109,7 @@ test('Luna profile shows flag, age, languages, interests, About card, counts and
   expect(screen.getByTestId('about-card')).toBeTruthy();
   await fireEvent.press(await screen.findByLabelText('Reviews tab'));
   expect(screen.getByText('Hola, I love cats')).toBeTruthy();
-  expect(screen.getByText('Translate')).toBeTruthy();
+  expect(screen.getByLabelText('Translate About')).toBeTruthy();
   expect(screen.getByTestId('chip-speak')).toBeTruthy();
   expect(screen.getByText('🎵 Music')).toBeTruthy();
   expect(screen.getAllByText('Reviews').length).toBe(1);
@@ -260,26 +263,50 @@ test('Me shows follower lists and my reviews', async () => {
   expect(await screen.findByText(/@kenji/)).toBeTruthy();
 });
 
-test('About: Translate calls the API with my language, shows the line under the text, Show original hides it', async () => {
+test('About: the icon calls the API with my language and shows the translation under the original; the fold arrow hides it and the icon brings it back without a new request', async () => {
   const s = await start('Chats');
   await searchAndOpen('lu', 'luna');
-  await fireEvent.press(await screen.findByLabelText('Translate'));
+  await fireEvent.press(await screen.findByLabelText('Translate About'));
   expect(await screen.findByText('EN: Hola, I love cats')).toBeTruthy();
-  expect(within(screen.getByTestId('about-translation')).getByTestId('icon-globe-outline')).toBeTruthy();
+  expect(screen.getByText('Translated by AI')).toBeTruthy();
   expect(screen.getByText('Hola, I love cats')).toBeTruthy();
   expect(s.calls.find((c) => c.url === '/api/translate')?.body).toEqual({ text: 'Hola, I love cats', lang: 'ta' });
-  await fireEvent.press(screen.getByLabelText('Show original'));
+  await fireEvent.press(screen.getByLabelText('Hide translation'));
   expect(screen.queryByText('EN: Hola, I love cats')).toBeNull();
-  await fireEvent.press(screen.getByLabelText('Translate'));
+  await fireEvent.press(screen.getByLabelText('Translate About'));
   expect(screen.getByText('EN: Hola, I love cats')).toBeTruthy();
   expect(s.calls.filter((c) => c.url === '/api/translate')).toHaveLength(1);
 });
 
-test('About: DAILY_LIMIT shows the limit message', async () => {
-  await start('Chats', (b) => ({ translated: b.text, isTranslated: false, reason: 'DAILY_LIMIT' }));
+test('About: the daily limit shows the limit card, a server error shows the error card', async () => {
+  await start('Chats', () => ({ status: 429, code: 'DAILY_LIMIT', limit: 10000 }));
   await searchAndOpen('lu', 'luna');
-  await fireEvent.press(await screen.findByLabelText('Translate'));
-  expect(await screen.findByText('Daily translation limit reached')).toBeTruthy();
+  await fireEvent.press(await screen.findByLabelText('Translate About'));
+  expect(await screen.findByTestId('limit-card')).toBeTruthy();
+});
+
+test('About: a 503 shows the error card', async () => {
+  await start('Chats', () => ({ status: 503 }));
+  await searchAndOpen('lu', 'luna');
+  await fireEvent.press(await screen.findByLabelText('Translate About'));
+  expect(await screen.findByTestId('error-card')).toBeTruthy();
+});
+
+test('About: the chip opens the language page, a pick translates again into that language', async () => {
+  const s = await start('Chats');
+  await searchAndOpen('lu', 'luna');
+  await fireEvent.press(await screen.findByLabelText('Translate About'));
+  await screen.findByText('EN: Hola, I love cats');
+  await fireEvent.press(screen.getByLabelText('Change language'));
+  expect(await screen.findByText('Use for everything')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('French'));
+  await waitFor(() => expect(s.calls.filter((c) => c.url === '/api/translate').map((c) => c.body.lang)).toEqual(['ta', 'fr']));
+  expect(screen.queryByTestId('translate-language-page')).toBeNull();
+});
+
+test('About: no translate icon on my own profile', async () => {
+  await start('Me');
+  expect(screen.queryByLabelText('Translate About')).toBeNull();
 });
 
 test('profile avatar shows the green online dot while the person is online', async () => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { blockUser } from '../../api/people';
 import {
@@ -12,6 +12,11 @@ import { Avatar, Icon } from '../../ui';
 import { defaultRtc } from '../calls/rtc';
 import { BlockSheet, ReportSheet } from '../moments/Sheets';
 import { usePrefs } from '../../prefs';
+import { TranslatableText } from '../chat/translate/TranslatableText';
+import { TranslateLanguagePage } from '../chat/translate/TranslateLanguagePage';
+import { WriteLine } from '../chat/translate/TranslateParts';
+import { useWriteTranslate } from '../chat/translate/useWriteTranslate';
+import { getMe, MyProfile } from '../me/meApi';
 import { PartyRulesSheet, PersonAction, ProfileDrawer, RulesCard, WaitingRow } from './PartyParts';
 import { EndRoomSheet } from './RoomSheets';
 import { RoomEndState } from './RoomStates';
@@ -54,6 +59,11 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
   const [endsAtLive, setEndsAtLive] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const { prefs, update: updatePrefs } = usePrefs();
+  const [meP, setMeP] = useState<MyProfile | null>(null);
+  const [writeOn, setWriteOn] = useState(false);
+  const [writeLang, setWriteLang] = useState<string | null>(null);
+  const [writePage, setWritePage] = useState(false);
+  const [wrote, setWrote] = useState<Record<number, string>>({});
   const rulesAsked = useRef(false);
   const roomRef = useRef<RoomDetail | null>(null);
   const list = useRef<FlatList<Line>>(null);
@@ -91,6 +101,10 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
     void refresh();
     void loadMessages();
   }, [refresh, loadMessages]);
+
+  useEffect(() => {
+    getMe(api).then(setMeP, () => {});
+  }, [api]);
 
   useEffect(() => {
     rv.open(roomId);
@@ -172,6 +186,9 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
   const me = (room?.members ?? []).find((m) => m.user.userId === myId);
   const silenced = !isVoice && !!me?.muted;
   const canType = mine != null && !watching && room?.state === 'LIVE' && !silenced;
+  const myLang = meP ? meP.translateTo || meP.nativeLang || null : null;
+  const effectiveWriteLang = writeLang ?? room?.language ?? null;
+  const write = useWriteTranslate(api, draft, effectiveWriteLang, writeOn && canType);
   const seated = (room?.members ?? []).filter((m) => m.role !== 'WATCHER');
   const watchers = (room?.members ?? []).filter((m) => m.role === 'WATCHER');
   const failedLinks = isVoice ? seated.filter((m) => vs.links[m.user.userId] === 'failed') : [];
@@ -208,6 +225,21 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
       setLines((cur) => (cur.some((x) => x.key === `m${m.id}`) ? cur : [...cur, { key: `m${m.id}`, msg: m }]));
     } catch (e) {
       setDraft(body);
+      setNote(errorText(e, 'Could not send. Try again.'));
+    }
+  }
+
+  async function sendTranslation() {
+    const typed = draft.trim();
+    if (!canType || write.state.status !== 'ok' || write.state.source !== typed || !write.state.text.trim() || !typed) return;
+    setDraft('');
+    setNote(null);
+    try {
+      const m = await sendRoomMessage(api, roomId, write.state.text, `c${Date.now()}-${sendCounter++}`);
+      setWrote((cur) => ({ ...cur, [m.id]: typed }));
+      setLines((cur) => (cur.some((x) => x.key === `m${m.id}`) ? cur : [...cur, { key: `m${m.id}`, msg: m }]));
+    } catch (e) {
+      setDraft(typed);
       setNote(errorText(e, 'Could not send. Try again.'));
     }
   }
@@ -279,7 +311,7 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
           </Pressable>
         ) : null}
         <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 15 }}>{room.topic}</Text>
+          <TranslatableText api={api} text={room.topic} kind="topic" small mine={mine === 'HOST'} myLang={myLang} numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 15 }} />
           {left != null ? (
             <Text testID="party-time" style={{ color: warn ? colors.danger : colors.textMuted, fontSize: 11, fontWeight: warn ? '700' : '400' }}>{timeLeftText(left)}</Text>
           ) : null}
@@ -428,10 +460,20 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
             <View style={styles.msg}>
               <Avatar size={22} initials={initialsOfFace(item.msg.sender)} color={item.msg.sender.avatar?.color} />
               <View style={[styles.bub, { backgroundColor: colors.fill }]}>
-                <Text style={{ color: colors.text, fontSize: 12.5 }}>
-                  <Text style={{ fontWeight: '700', fontSize: 11.5 }}>{`${item.msg.senderId === myId ? 'You' : nameOfFace(item.msg.sender)}  `}</Text>
-                  {item.msg.body}
-                </Text>
+                <TranslatableText
+                  api={api}
+                  text={item.msg.body}
+                  kind="message"
+                  mine={item.msg.senderId === myId}
+                  myLang={myLang}
+                  theirLang={room.language}
+                  auto={meP != null && meP.autoTranslate !== false}
+                  style={{ color: colors.text, fontSize: 12.5 }}
+                  prefix={<Text style={{ fontWeight: '700', fontSize: 11.5 }}>{`${item.msg.senderId === myId ? 'You' : nameOfFace(item.msg.sender)}  `}</Text>}
+                />
+                {prefs.showYouWrote && wrote[item.msg.id] ? (
+                  <Text testID="you-wrote" style={{ color: colors.textMuted, opacity: 0.8, fontSize: 11, marginTop: 3 }}>You wrote: {wrote[item.msg.id]}</Text>
+                ) : null}
               </View>
             </View>
           )
@@ -444,7 +486,31 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
         <Text testID="muted-by-host" style={{ color: colors.textMuted, fontSize: 11, textAlign: 'right', paddingHorizontal: spacing.lg }}>Muted by host</Text>
       ) : null}
 
+      {writeOn && canType ? (
+        <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>
+          <WriteLine
+            code={effectiveWriteLang}
+            state={write.state}
+            canSend={write.state.source === draft.trim()}
+            onChip={() => setWritePage(true)}
+            onSend={() => void sendTranslation()}
+            onRetry={write.retry}
+          />
+        </View>
+      ) : null}
+
       <View style={[styles.bar, { borderTopColor: colors.glassBorder, paddingHorizontal: spacing.md }]}>
+        {canType ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Translate what I write"
+            accessibilityState={{ selected: writeOn }}
+            onPress={() => setWriteOn((on) => !on)}
+            style={[styles.send, { backgroundColor: writeOn ? colors.translateBg : colors.fill }]}
+          >
+            <Icon name="language-outline" size={20} color={writeOn ? colors.translate : colors.textMuted} />
+          </Pressable>
+        ) : null}
         <TextInput
           accessibilityLabel="Party message"
           placeholder={canType ? 'Say something…' : silenced ? 'You are muted' : isVoice && watching ? 'Waiting to be let in…' : "Watchers can't type yet"}
@@ -471,6 +537,23 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
         {isVoice && !watching && mine != null ? <MicButton muted={vs.muted} locked={vs.locked} onPress={() => void rv.toggleMute()} /> : null}
       </View>
 
+      {writePage ? (
+        <Modal visible animationType="slide" onRequestClose={() => setWritePage(false)}>
+          <View style={{ flex: 1, paddingTop: spacing.lg }}>
+            <TranslateLanguagePage
+              selected={effectiveWriteLang}
+              mine={meP?.nativeLang ?? null}
+              theirs={room.language}
+              allSwitch={false}
+              onPick={(code) => {
+                setWriteLang(code);
+                setWritePage(false);
+              }}
+              onBack={() => setWritePage(false)}
+            />
+          </View>
+        </Modal>
+      ) : null}
       {sheet?.kind === 'person' ? (
         <ProfileDrawer api={api} member={sheet.member} myId={myId} myRole={mine} voice={isVoice} onPick={(a) => pick(a, sheet.member)} onClose={() => setSheet(null)} />
       ) : null}

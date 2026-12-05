@@ -113,8 +113,8 @@ function PickerPage({ title, searchLabel, anyLabel, rows, selected, onPick, onBa
     <Pressable key={r.key} accessibilityRole="button" accessibilityLabel={r.primary} accessibilityState={{ selected: selected === r.key }} onPress={() => onPick(r.key)} style={[styles.row, { paddingHorizontal: spacing.md, borderBottomColor: colors.glassBorder }]}>
       {r.leading ? <Text style={{ fontSize: 22, width: 30 }}>{r.leading}</Text> : null}
       <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.text, fontSize: 16, fontWeight: '500' }}>{r.primary}</Text>
-        {r.secondary ? <Text style={{ color: colors.textMuted, fontSize: 12 }}>{r.secondary}</Text> : null}
+        <Text style={{ color: colors.text, fontSize: 16, fontWeight: '500', textAlign: 'left', writingDirection: 'ltr' }}>{r.primary}</Text>
+        {r.secondary ? <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'left', writingDirection: 'ltr' }}>{r.secondary}</Text> : null}
       </View>
       {r.trailing ? <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '700' }}>{r.trailing}</Text> : null}
       {selected === r.key ? <Icon name="checkmark" size={18} /> : null}

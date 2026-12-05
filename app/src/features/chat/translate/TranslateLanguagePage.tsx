@@ -14,11 +14,12 @@ interface Props {
   theirs: string | null;
   /** Shows the "Use for all my chats" switch. */
   allSwitch?: boolean;
+  allLabel?: string;
   onPick: (code: string, useForAll: boolean) => void;
   onBack: () => void;
 }
 
-export function TranslateLanguagePage({ title = 'Translate to', selected, mine, theirs, allSwitch = true, onPick, onBack }: Props) {
+export function TranslateLanguagePage({ title = 'Translate to', selected, mine, theirs, allSwitch = true, allLabel = 'Use for all my chats', onPick, onBack }: Props) {
   const { colors, spacing } = useTheme();
   const [q, setQ] = useState('');
   const [all, setAll] = useState(false);
@@ -47,7 +48,7 @@ export function TranslateLanguagePage({ title = 'Translate to', selected, mine, 
         onPress={() => onPick(l.code, all)}
         style={[styles.row, { paddingHorizontal: spacing.lg, borderBottomColor: colors.glassBorder }]}
       >
-        <Text style={{ color: colors.text, fontSize: 16, flex: 1 }}>
+        <Text style={{ color: colors.text, fontSize: 16, flex: 1, textAlign: 'left', writingDirection: 'ltr' }}>
           {l.native}
           {sub ? <Text style={{ color: colors.textMuted, fontSize: 12 }}>{`  ${sub}`}</Text> : null}
         </Text>
@@ -81,9 +82,9 @@ export function TranslateLanguagePage({ title = 'Translate to', selected, mine, 
       </ScrollView>
       {allSwitch ? (
         <View style={[styles.switchRow, { borderTopColor: colors.glassBorder, padding: spacing.lg }]}>
-          <Text style={{ color: colors.text, fontSize: 16, flex: 1 }}>Use for all my chats</Text>
+          <Text style={{ color: colors.text, fontSize: 16, flex: 1 }}>{allLabel}</Text>
           <Switch
-            accessibilityLabel="Use for all my chats"
+            accessibilityLabel={allLabel}
             value={all}
             onValueChange={setAll}
             trackColor={{ false: colors.fill, true: colors.onlineDot }}
