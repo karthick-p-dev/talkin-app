@@ -47,7 +47,7 @@ export function TranslateLanguagePage({ title = 'Translate to', selected, mine, 
         onPress={() => onPick(l.code, all)}
         style={[styles.row, { paddingHorizontal: spacing.lg, borderBottomColor: colors.glassBorder }]}
       >
-        <Text style={{ color: colors.text, fontSize: 16, flex: 1 }}>
+        <Text style={{ color: colors.text, fontSize: 16, flex: 1, textAlign: 'left', writingDirection: 'ltr' }}>
           {l.native}
           {sub ? <Text style={{ color: colors.textMuted, fontSize: 12 }}>{`  ${sub}`}</Text> : null}
         </Text>
