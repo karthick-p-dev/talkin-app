@@ -6,6 +6,7 @@ import { useTheme } from '../../theme';
 import { Avatar, Button, Chip, Icon, TextField } from '../../ui';
 import { interestEmoji } from './interestEmoji';
 import { INTERESTS, LANGUAGES } from './languages';
+import { languageName } from '../../i18n/region';
 import { Profile, saveMyProfile } from './profileApi';
 import { genderToSend, useBasicFields, yearToSend } from './basicFields';
 
@@ -90,7 +91,7 @@ export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Pr
       ))}
     </View>
   );
-  const langItems = LANGUAGES.map((l) => ({ key: l.code, name: l.name }));
+  const langItems = LANGUAGES.map((l) => ({ key: l.code, name: languageName(l.code, l.name) }));
   const initials = displayName.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
 
   return (

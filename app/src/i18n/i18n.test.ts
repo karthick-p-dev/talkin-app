@@ -66,3 +66,14 @@ test('plural forms are used where a count is shown', () => {
   const plurals = Object.keys(JSON.stringify(en).match(/"[\w]+_one"/g) ?? []);
   expect(plurals.length).toBeGreaterThan(0);
 });
+
+test('es, hi and ta are available and switch the app text', async () => {
+  const { availableLanguages, setAppLanguage, t } = require('./index');
+  expect(availableLanguages()).toEqual(expect.arrayContaining(['en', 'es', 'hi', 'ta']));
+  for (const c of ['es', 'hi', 'ta']) {
+    await setAppLanguage(c);
+    expect(t('auth.signIn')).not.toBe('Sign in');
+  }
+  await setAppLanguage('en');
+  expect(t('auth.signIn')).toBe('Sign in');
+});
