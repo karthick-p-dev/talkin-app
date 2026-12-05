@@ -8,6 +8,8 @@ import org.springframework.stereotype.Component;
 public class StubTranslationProvider implements TranslationProvider {
     @Override
     public String translate(String text, String targetLang) {
-        return "[" + targetLang + "] " + text;
+        // Stand-in until our own translation service is connected (talkin.translation.provider=http):
+        // the text comes back unchanged, with no language tag added.
+        return text;
     }
 }
