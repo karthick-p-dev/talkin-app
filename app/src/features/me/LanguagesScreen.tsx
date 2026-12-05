@@ -14,10 +14,15 @@ import { SettingsPage } from './SettingsPage';
 
 const nativeName = (code: string) => code === PSEUDO ? code : APP_LANGUAGES.find((l) => l.code === code)?.native ?? code;
 
-export function LanguagesScreen({ api, onBack }: { api: ApiClient; onBack: () => void }) {
+export function LanguagesScreen({ api, onBack, onFullScreen }: { api: ApiClient; onBack: () => void; onFullScreen?: (full: boolean) => void }) {
   const t = useT();
   const { update } = usePrefs();
   const [choosing, setChoosing] = useState(false);
+  // The Choose language page covers the whole screen, tab bar included.
+  useEffect(() => {
+    onFullScreen?.(choosing);
+    return () => onFullScreen?.(false);
+  }, [choosing, onFullScreen]);
   const { colors, spacing } = useTheme();
   const [me, setMe] = useState<MyProfile | null>(null);
   const [error, setError] = useState<string | null>(null);

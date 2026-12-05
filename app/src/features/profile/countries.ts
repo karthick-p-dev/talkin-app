@@ -1,3 +1,5 @@
+import { regionName } from '../../i18n/region';
+
 export interface Country {
   code: string;
   name: string;
@@ -258,4 +260,7 @@ const RAW: [string, string][] = [
 
 export const COUNTRIES: Country[] = RAW.map(([code, name]) => ({ code, name }));
 
-export const countryName = (code?: string | null) => COUNTRIES.find((c) => c.code === (code ?? "").toUpperCase())?.name ?? code ?? "";
+export const countryName = (code?: string | null) => {
+  const c = COUNTRIES.find((x) => x.code === (code ?? "").toUpperCase());
+  return c ? regionName(c.code, c.name) : code ?? "";
+};

@@ -88,9 +88,9 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
     <View testID="new-room" style={[styles.screen, { backgroundColor: colors.surface }]}>
       <View style={[styles.bar, { paddingHorizontal: spacing.lg }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={onCancel} hitSlop={8} style={styles.side}>
-          <Text style={{ color: colors.text, fontSize: 14 }}>{t('common.cancel')}</Text>
+          <Text numberOfLines={1} style={{ color: colors.text, fontSize: 14 }}>{t('common.cancel')}</Text>
         </Pressable>
-        <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{t('rooms.new.title')}</Text>
+        <Text numberOfLines={1} style={{ color: colors.text, fontSize: 16, fontWeight: '700', flex: 2, textAlign: 'center' }}>{t('rooms.new.title')}</Text>
         <View style={styles.side} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xl }} keyboardShouldPersistTaps="handled">
@@ -192,7 +192,7 @@ function Line({ left, right }: { left: string; right: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 44, paddingBottom: 8 },
-  side: { width: 56 },
+  side: { flex: 1, minWidth: 56 },
   input: { height: 40, borderRadius: 12, paddingHorizontal: 12, fontSize: 14 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999 },

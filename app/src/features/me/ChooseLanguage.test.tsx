@@ -49,6 +49,14 @@ test('the page lists 21 languages with Soon tags; only English can be picked', a
   expect(screen.getAllByRole('radio').length).toBeGreaterThanOrEqual(21);
 });
 
+test('the Choose language page covers the tab bar, and the bar comes back when it closes', async () => {
+  await openPage();
+  expect(await screen.findByText('Choose language')).toBeTruthy();
+  expect(screen.queryByLabelText('Chats')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Back'));
+  expect(await screen.findByLabelText('Chats')).toBeTruthy();
+});
+
 test('a letter jumps the list to that letter', async () => {
   await openPage();
   const list = screen.getByTestId('choose-language');
