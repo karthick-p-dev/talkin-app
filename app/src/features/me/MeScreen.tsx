@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { getUser, hideReview, OtherProfile, unhideReview } from '../../api/people';
 import { useTheme } from '../../theme';
 import { Button, Group, Icon } from '../../ui';
 import { ProfileMoments } from '../people/ProfileMoments';
+import { ProfileTab, ProfileTabs } from '../people/ProfileTabs';
 import { ProfileBody } from '../people/ProfileBody';
 import { ProfileSheets, SheetState } from '../people/ProfileSheets';
 import { ReviewsSection } from '../people/ReviewsSection';
@@ -24,9 +25,7 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
   const [stats, setStats] = useState<OtherProfile | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [version, setVersion] = useState(0);
-  const scroll = useRef<ScrollView>(null);
-  const momentsY = useRef(0);
-  const wrapY = useRef(0);
+  const [tab, setTab] = useState<ProfileTab>('Moments');
 
   useEffect(() => {
     getMe(api).then(setMe, () => setFailed(true));
@@ -43,7 +42,7 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-    <ScrollView ref={scroll} style={sheet ? { display: 'none' } : { backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: 100 }}>
+    <ScrollView style={sheet ? { display: 'none' } : { backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: 100 }}>
       {failed ? <Text style={{ color: colors.danger, margin: spacing.lg, marginTop: 60 }}>Could not load your profile.</Text> : null}
       {me ? (
         <>
@@ -62,13 +61,11 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
             }
             onFollowing={() => setSheet({ kind: 'list', tab: 'Following' })}
             onFollowers={() => setSheet({ kind: 'list', tab: 'Followers' })}
-            onMoments={() => scroll.current?.scrollTo({ y: wrapY.current + momentsY.current, animated: true })}
-            onReviews={() => setSheet({ kind: 'reviews' })}
             onLikes={() => setSheet({ kind: 'likes' })}
             onVisitors={() => setSheet({ kind: 'visits' })}
             emptyAbout="Tell people about yourself."
           />
-          <View onLayout={(e) => (wrapY.current = e.nativeEvent.layout.y)} style={{ paddingHorizontal: spacing.lg, gap: spacing.lg, marginTop: spacing.lg }}>
+          <View style={{ paddingHorizontal: spacing.lg, gap: spacing.lg, marginTop: spacing.lg }}>
           {progress < 100 ? (
           <Group>
             <View style={{ padding: spacing.lg }}>
@@ -91,27 +88,30 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
             </View>
           </Group>
           ) : null}
-          {myId != null ? (
-            <ReviewsSection
-              api={api}
-              userId={myId}
-              version={version}
-              summary={{ count: stats?.reviewCount ?? 0, average: stats?.averageStars ?? null, canReview: false, mine: null }}
-              onSeeAll={() => setSheet({ kind: 'reviews' })}
-              onWrite={() => {}}
-              onHide={async (r, hide) => {
-                try {
-                  await (hide ? hideReview : unhideReview)(api, r.id);
-                  loadStats();
-                  setVersion((v) => v + 1);
-                } catch {}
-              }}
-              onOpenProfile={open}
-            />
-          ) : null}
-          <View testID="moments-section" onLayout={(e) => (momentsY.current = e.nativeEvent.layout.y)} style={{ gap: spacing.sm }}>
-            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 17 }}>Moments</Text>
-            {myId != null ? <ProfileMoments api={api} userId={myId} onOpenProfile={open} onRemoved={loadStats} /> : null}
+          <View testID="moments-section" style={{ gap: spacing.sm }}>
+            <ProfileTabs tab={tab} onTab={setTab} moments={stats?.momentCount ?? 0} reviews={stats?.reviewCount ?? 0} />
+            {tab === 'Reviews' ? (
+              myId != null ? (
+              <ReviewsSection
+                api={api}
+                userId={myId}
+                version={version}
+                summary={{ count: stats?.reviewCount ?? 0, average: stats?.averageStars ?? null, canReview: false, mine: null }}
+                onSeeAll={() => setSheet({ kind: 'reviews' })}
+                onWrite={() => {}}
+                onHide={async (r, hide) => {
+                  try {
+                    await (hide ? hideReview : unhideReview)(api, r.id);
+                    loadStats();
+                    setVersion((v) => v + 1);
+                  } catch {}
+                }}
+                onOpenProfile={open}
+              />
+              ) : null
+            ) : (
+              myId != null ? <ProfileMoments api={api} userId={myId} onOpenProfile={open} onRemoved={loadStats} /> : null
+            )}
           </View>
           </View>
         </>

@@ -9,10 +9,12 @@ import {
   Presence,
   ReplyView,
   sendMessage,
+  sendImageMessage,
   sendVoiceMessage,
   uploadAudio,
 } from '../../api/chats';
 import { ChatSocketEvent } from '../../realtime';
+import { uploadPhoto } from '../moments/photos';
 
 export const PAGE = 30;
 export const WINDOW_MS = 3 * 60 * 1000;
@@ -26,6 +28,7 @@ export interface Pending {
   state: 'sending' | 'failed';
   sentAt: string;
   voice?: { uri: string; durationMs: number; voiceId?: string };
+  image?: { uri: string; width: number; height: number; imageId?: string };
   original?: { body: string; lang: string };
 }
 
@@ -255,6 +258,15 @@ export class ChatStore {
     return this.post(p);
   }
 
+  sendImage(img: { uri: string; width: number; height: number }, reply: ChatMessage | null, clientId = newClientId()) {
+    const replyTo: ReplyView | null = reply
+      ? { id: reply.id, senderId: reply.senderId, senderName: reply.senderName ?? '', body: reply.body, deleted: !!reply.deleted }
+      : null;
+    const p: Pending = { clientId, body: '', replyTo, replyToId: reply?.id, state: 'sending', sentAt: new Date().toISOString(), image: img };
+    this.set({ pending: [...this.state.pending, p], error: null });
+    return this.post(p);
+  }
+
   retry(clientId: string) {
     const p = this.state.pending.find((x) => x.clientId === clientId);
     if (!p || p.state === 'sending') return Promise.resolve();
@@ -277,6 +289,14 @@ export class ChatStore {
           this.set({ pending: this.state.pending.map((x) => (x.clientId === p.clientId ? { ...x, voice: kept } : x)) });
         }
         sent = await sendVoiceMessage(this.api, this.conversationId, voiceId, p.clientId, p.replyToId);
+      } else if (p.image) {
+        let imageId = p.image.imageId;
+        if (!imageId) {
+          imageId = (await uploadPhoto(this.api, p.image.uri, () => {})).id;
+          const kept = { ...p.image, imageId };
+          this.set({ pending: this.state.pending.map((x) => (x.clientId === p.clientId ? { ...x, image: kept } : x)) });
+        }
+        sent = await sendImageMessage(this.api, this.conversationId, imageId, p.clientId, p.replyToId);
       } else {
         sent = await sendMessage(this.api, this.conversationId, p.body, p.clientId, p.replyToId, p.original);
       }

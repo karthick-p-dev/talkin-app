@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { deleteMoment, likeMoment, listUserMoments, Moment, reportMoment, setCommentsOff } from '../../api/moments';
 import { useTheme } from '../../theme';
+import { MomentCard } from '../moments/MomentCard';
 import { MomentMenu } from '../moments/MomentMenu';
 import { MomentScreen } from '../moments/MomentScreen';
 import { PhotoViewer } from '../moments/PhotoViewer';
@@ -17,14 +18,13 @@ interface Props {
   onRemoved?: () => void;
 }
 
-// Moments grid for a profile, 3 per row, 12 shown at a time. Tapping a tile opens the moment with its comments.
+// Moments list for a profile: the same cards as the Moments tab, 12 shown at a time. Tapping a card opens the moment with its comments.
 export function ProfileMoments({ api, userId, onOpenProfile, onRemoved }: Props) {
   const { colors, spacing } = useTheme();
   const [items, setItems] = useState<Moment[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [shown, setShown] = useState(MOMENTS_STEP);
   const [failed, setFailed] = useState(false);
-  const [width, setWidth] = useState(0);
   const [detail, setDetail] = useState<Moment | null>(null);
   const [menu, setMenu] = useState<Moment | null>(null);
   const [viewer, setViewer] = useState<{ m: Moment; index: number } | null>(null);
@@ -104,7 +104,6 @@ export function ProfileMoments({ api, userId, onOpenProfile, onRemoved }: Props)
     }
   }
 
-  const tile = Math.max(0, (width - 4) / 3);
   const list = items ?? [];
   const visible = list.slice(0, shown);
   const more = list.length > shown || (next != null && list.length >= shown);
@@ -134,27 +133,26 @@ export function ProfileMoments({ api, userId, onOpenProfile, onRemoved }: Props)
   ) : null;
 
   return (
-    <View testID="profile-moments" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ gap: spacing.sm }}>
+    <View testID="profile-moments" style={{ gap: spacing.sm }}>
       {failed ? <Text style={{ color: colors.danger }}>Could not load moments.</Text> : null}
       {items && items.length === 0 && !failed ? (
         <Text testID="profile-moments-empty" style={{ color: colors.textMuted, textAlign: 'center', paddingVertical: 20 }}>No moments yet</Text>
       ) : null}
-      <View style={styles.grid}>
+      <View>
         {visible.map((m) => (
-          <Pressable
-            key={m.id}
-            testID="moment-tile"
-            accessibilityRole="button"
-            accessibilityLabel={m.photos.length ? 'Moment photo' : 'Moment text'}
-            onPress={() => setDetail(m)}
-            style={{ width: tile, height: tile, backgroundColor: colors.fill, overflow: 'hidden', padding: m.photos.length ? 0 : 6, justifyContent: 'center' }}
-          >
-            {m.photos.length ? (
-              <Image source={{ uri: api.url(m.photos[0].url) }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-            ) : (
-              <Text numberOfLines={5} style={{ color: colors.text, fontSize: 11 }}>{m.text}</Text>
-            )}
-          </Pressable>
+          <View key={m.id} testID="moment-tile">
+            <MomentCard
+              api={api}
+              moment={m}
+              online={m.author.online === true}
+              myLang={myLang}
+              onOpenProfile={onOpenProfile}
+              onLike={like}
+              onMenu={setMenu}
+              onOpenPhoto={(mm, index) => setViewer({ m: mm, index })}
+              onOpen={setDetail}
+            />
+          </View>
         ))}
       </View>
       {more ? (
@@ -166,7 +164,3 @@ export function ProfileMoments({ api, userId, onOpenProfile, onRemoved }: Props)
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
-});
