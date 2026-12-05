@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-05 01:27 UTC
+Last updated: 2026-12-05 01:32 UTC
 Health: ❌
 
 | # | Status | Task | Branch |
@@ -105,13 +105,13 @@ Health check failed, no task started.
 
 ## Last 7 runs
 
+  2026-12-05  ❌ health      —  tests: 0✅ 0❌
   2026-12-05  ✅ success     task-89  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-86  tests: 0✅ 0❌
   2026-12-04  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-85  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-84  tests: 0✅ 0❌
-  2026-12-04  ✅ success     task-83  tests: 0✅ 0❌
 
 ## Health check
 
