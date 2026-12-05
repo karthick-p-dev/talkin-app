@@ -24,6 +24,9 @@ import { TranslateLanguagePage } from './translate/TranslateLanguagePage';
 import { TranslateButton, TranslationBlock, WriteLine } from './translate/TranslateParts';
 import { useIncomingTranslate } from './translate/useIncomingTranslate';
 import { useWriteTranslate } from './translate/useWriteTranslate';
+import { PhotoViewer } from '../moments/PhotoViewer';
+import { PhotoSource, pickPhoto, PickedPhoto } from './photo/chatPhoto';
+import { PhotoDeniedCard, PhotoPreview, PlusMenu } from './photo/PhotoParts';
 import { VoiceBubble } from './voice/VoiceBubble';
 import { hashBars, levelsToBars } from './voice/voiceUtil';
 
@@ -92,6 +95,10 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
   const replyToRef = useRef<ChatMessage | null>(null);
   replyToRef.current = replyTo;
   const [editing, setEditing] = useState<ChatMessage | null>(null);
+  const [plusOpen, setPlusOpen] = useState(false);
+  const [photoDenied, setPhotoDenied] = useState<PhotoSource | null>(null);
+  const [preview, setPreview] = useState<PickedPhoto | null>(null);
+  const [viewing, setViewing] = useState<{ id: string; url: string; width: number; height: number } | null>(null);
   const [flash, setFlash] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -252,6 +259,25 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
     setTimeout(toEnd, 0);
   };
 
+  const choosePhoto = async (source: PhotoSource) => {
+    setPlusOpen(false);
+    setPhotoDenied(null);
+    const r = await pickPhoto(source);
+    if (r.status === 'ok') setPreview(r.photo);
+    else if (r.status === 'denied') setPhotoDenied(source);
+    else if (r.status === 'error') say('Could not open the photo');
+  };
+
+  const sendPhoto = () => {
+    const photo = preview;
+    if (!photo) return;
+    const reply = replyTo;
+    setPreview(null);
+    setReplyTo(null);
+    void store.sendImage(photo, reply);
+    setTimeout(toEnd, 0);
+  };
+
   const toggleWrite = () => {
     if (writeOn) {
       setWriteOn(false);
@@ -355,6 +381,12 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
     void calls.controller?.start(userId, name, other?.avatar ? { initials: other.avatar.initials, color: other.avatar.color } : { initials: initialsOf(name), color: '#7986cb' });
   };
 
+  const quoteOf = (r: ChatMessage['replyTo']) => {
+    if (!r) return null;
+    const img = st.messages.find((x) => x.id === r.id)?.image;
+    return { name: r.senderId === myId ? 'You' : r.senderName, body: r.body, deleted: r.deleted, ...(img && !r.deleted ? { imageUri: api.url(img.url) } : {}) };
+  };
+
   const renderRow = ({ item }: { item: Row }) => {
     if ('date' in item) return <Text testID="date-line" style={[styles.date, { color: colors.textMuted }]}>{item.date}</Text>;
     if ('pending' in item) {
@@ -364,7 +396,8 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           text={p.body}
           mine
           voice={p.voice ? <VoiceBubble id={p.clientId} uri={p.voice.uri} durationMs={p.voice.durationMs} mine bars={store.levels.has(p.clientId) ? levelsToBars(store.levels.get(p.clientId) ?? []) : hashBars(p.clientId)} /> : undefined}
-          quote={p.replyTo ? { name: p.replyTo.senderId === myId ? 'You' : p.replyTo.senderName, body: p.replyTo.body, deleted: p.replyTo.deleted } : null}
+          image={p.image ? { uri: p.image.uri, width: p.image.width, height: p.image.height } : undefined}
+          quote={quoteOf(p.replyTo)}
           youWrote={prefs.showYouWrote ? p.original?.body : undefined}
           tick={p.state === 'failed' ? 'failed' : 'sending'}
           time={clockTime(p.sentAt)}
@@ -393,7 +426,8 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           extra={entry?.open ? <TranslationBlock entry={entry} code={entry.lang ?? myLang} onChip={() => setLangPage({ kind: 'incoming', m })} onFold={() => inc.toggle(m)} onRetry={() => inc.retry(m)} /> : undefined}
           side={canTranslate && !entry?.open ? <TranslateButton onPress={() => inc.toggle(m)} /> : undefined}
           reactions={pillsOf(m)}
-          quote={m.replyTo ? { name: m.replyTo.senderId === myId ? 'You' : m.replyTo.senderName, body: m.replyTo.body, deleted: m.replyTo.deleted } : null}
+          image={m.image && !m.deleted ? { uri: api.url(m.image.url), width: m.image.width, height: m.image.height, onPress: () => setViewing({ id: String(m.id), ...m.image! }) } : undefined}
+          quote={quoteOf(m.replyTo)}
           tick={tick}
           highlighted={flash === m.id}
           onQuotePress={() => m.replyTo && jumpTo(m.replyTo.id)}
@@ -508,7 +542,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           <Icon name="arrow-undo-outline" size={16} color={colors.textMuted} />
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>Replying to {quoteName(replyTo)}</Text>
-            <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12 }}>{replyTo.body ?? 'Voice message'}</Text>
+            <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12 }}>{replyTo.body ?? (replyTo.image ? 'Photo' : 'Voice message')}</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Cancel reply" onPress={() => setReplyTo(null)} hitSlop={8}>
             <Icon name="close" size={18} />
@@ -535,6 +569,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
         </View>
       ) : null}
       {rec.denied ? <DeniedCard onClose={rec.dismissDenied} /> : null}
+      {photoDenied ? <PhotoDeniedCard source={photoDenied} onClose={() => setPhotoDenied(null)} /> : null}
       {writeOn && !editing && !blocked && rec.phase === 'idle' ? (
         <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>
           <WriteLine
@@ -557,9 +592,9 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           <LockedBar rec={rec} />
         ) : (
           <>
-            <View style={[styles.round, { backgroundColor: colors.fill }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Add photo" onPress={() => setPlusOpen(true)} style={[styles.round, { backgroundColor: colors.fill }]}>
               <Icon name="add" size={20} />
-            </View>
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Translate what I write"
@@ -597,6 +632,9 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
         )}
       </View>
       )}
+      {plusOpen ? <PlusMenu onPick={(s) => void choosePhoto(s)} onClose={() => setPlusOpen(false)} /> : null}
+      {preview ? <PhotoPreview photo={preview} onSend={sendPhoto} onCancel={() => setPreview(null)} /> : null}
+      {viewing ? <PhotoViewer api={api} photos={[viewing]} start={0} onClose={() => setViewing(null)} /> : null}
       {langPage ? (
         <TranslateLanguagePage
           selected={langPage.kind === 'write' ? effectiveWriteLang : inc.entries[langPage.m.id]?.lang ?? myLang}
