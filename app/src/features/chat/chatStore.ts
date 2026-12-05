@@ -9,10 +9,12 @@ import {
   Presence,
   ReplyView,
   sendMessage,
+  sendImageMessage,
   sendVoiceMessage,
   uploadAudio,
 } from '../../api/chats';
 import { ChatSocketEvent } from '../../realtime';
+import { uploadPhoto } from '../moments/photos';
 
 export const PAGE = 30;
 export const WINDOW_MS = 3 * 60 * 1000;
@@ -26,6 +28,8 @@ export interface Pending {
   state: 'sending' | 'failed';
   sentAt: string;
   voice?: { uri: string; durationMs: number; voiceId?: string };
+  image?: { uri: string; width: number; height: number; imageId?: string };
+  original?: { body: string; lang: string };
 }
 
 export interface ChatState {
@@ -234,11 +238,11 @@ export class ChatStore {
     if (n % 5 === 0 && this.state.sendLimit != null) void this.loadLimit();
   }
 
-  send(body: string, reply: ChatMessage | null, clientId = newClientId()) {
+  send(body: string, reply: ChatMessage | null, clientId = newClientId(), original?: { body: string; lang: string }) {
     const replyTo: ReplyView | null = reply
       ? { id: reply.id, senderId: reply.senderId, senderName: reply.senderName ?? '', body: reply.body, deleted: !!reply.deleted }
       : null;
-    const p: Pending = { clientId, body, replyTo, replyToId: reply?.id, state: 'sending', sentAt: new Date().toISOString() };
+    const p: Pending = { clientId, body, replyTo, replyToId: reply?.id, state: 'sending', sentAt: new Date().toISOString(), ...(original ? { original } : {}) };
     this.set({ pending: [...this.state.pending, p], error: null });
     return this.post(p);
   }
@@ -250,6 +254,15 @@ export class ChatStore {
     if (rec.levels.length) this.levels.set(clientId, rec.levels);
     const ms = Math.min(120000, Math.max(1000, rec.durationMs));
     const p: Pending = { clientId, body: '', replyTo, replyToId: reply?.id, state: 'sending', sentAt: new Date().toISOString(), voice: { uri: rec.uri, durationMs: ms } };
+    this.set({ pending: [...this.state.pending, p], error: null });
+    return this.post(p);
+  }
+
+  sendImage(img: { uri: string; width: number; height: number }, reply: ChatMessage | null, clientId = newClientId()) {
+    const replyTo: ReplyView | null = reply
+      ? { id: reply.id, senderId: reply.senderId, senderName: reply.senderName ?? '', body: reply.body, deleted: !!reply.deleted }
+      : null;
+    const p: Pending = { clientId, body: '', replyTo, replyToId: reply?.id, state: 'sending', sentAt: new Date().toISOString(), image: img };
     this.set({ pending: [...this.state.pending, p], error: null });
     return this.post(p);
   }
@@ -276,8 +289,16 @@ export class ChatStore {
           this.set({ pending: this.state.pending.map((x) => (x.clientId === p.clientId ? { ...x, voice: kept } : x)) });
         }
         sent = await sendVoiceMessage(this.api, this.conversationId, voiceId, p.clientId, p.replyToId);
+      } else if (p.image) {
+        let imageId = p.image.imageId;
+        if (!imageId) {
+          imageId = (await uploadPhoto(this.api, p.image.uri, () => {})).id;
+          const kept = { ...p.image, imageId };
+          this.set({ pending: this.state.pending.map((x) => (x.clientId === p.clientId ? { ...x, image: kept } : x)) });
+        }
+        sent = await sendImageMessage(this.api, this.conversationId, imageId, p.clientId, p.replyToId);
       } else {
-        sent = await sendMessage(this.api, this.conversationId, p.body, p.clientId, p.replyToId);
+        sent = await sendMessage(this.api, this.conversationId, p.body, p.clientId, p.replyToId, p.original);
       }
       this.merge([sent]);
       const left = this.state.sendLimit;

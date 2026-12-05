@@ -9,7 +9,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Talkin needs your photos so you can add pictures to a moment."
+          "photosPermission": "So you can choose a photo to send",
+          "cameraPermission": "So you can take a photo to send"
         }
       ],
       [
@@ -27,12 +28,14 @@
     ],
     "ios": {
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "So you can send voice notes and practise how words sound."
+        "NSMicrophoneUsageDescription": "So you can send voice notes and practise how words sound.",
+        "NSCameraUsageDescription": "So you can take a photo to send"
       }
     },
     "android": {
       "permissions": [
-        "RECORD_AUDIO"
+        "RECORD_AUDIO",
+        "CAMERA"
       ]
     }
   }

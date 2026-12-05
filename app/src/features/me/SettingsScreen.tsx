@@ -10,6 +10,7 @@ import { FeedbackScreen } from './FeedbackScreen';
 import { LanguagesScreen } from './LanguagesScreen';
 import { NotificationsScreen } from './NotificationsScreen';
 import { PrivacyScreen } from './PrivacyScreen';
+import { TranslationScreen } from './TranslationScreen';
 import { BlockedUser, getBlocked } from './meApi';
 
 interface Props {
@@ -26,7 +27,7 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
   const [showBlocked, setShowBlocked] = useState(false);
   const [showAppearance, setShowAppearance] = useState(false);
   const [showBasic, setShowBasic] = useState(false);
-  const [page, setPage] = useState<'account' | 'languages' | 'notifications' | 'privacy' | 'feedback' | null>(null);
+  const [page, setPage] = useState<'account' | 'languages' | 'notifications' | 'privacy' | 'feedback' | 'translation' | null>(null);
   const { mode, setMode } = useAppearance();
   const [error, setError] = useState<string | null>(null);
 
@@ -61,6 +62,7 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
   if (page === 'languages') return <LanguagesScreen api={api} onBack={back} />;
   if (page === 'notifications') return <NotificationsScreen onBack={back} />;
   if (page === 'privacy') return <PrivacyScreen api={api} onBack={back} />;
+  if (page === 'translation') return <TranslationScreen api={api} onBack={back} />;
   if (page === 'feedback') return <FeedbackScreen api={api} onBack={back} />;
   if (showBasic) return <BasicInfoScreen api={api} onBack={() => setShowBasic(false)} />;
 
@@ -125,6 +127,7 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
         <Cell icon="person-outline" label="Basic information" chevron onPress={() => setShowBasic(true)} />
         <Cell icon="key-outline" label="Account" chevron onPress={() => setPage('account')} />
         <Cell icon="globe-outline" label="Languages" chevron onPress={() => setPage('languages')} />
+        <Cell icon="language-outline" label="Translation" chevron onPress={() => setPage('translation')} />
       </Group>
       <Group>
         <Cell

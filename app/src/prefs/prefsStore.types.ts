@@ -1,7 +1,10 @@
 export interface Prefs {
   notifyMessages: boolean;
   notifyFollowers: boolean;
+  writeTo: 'their' | 'ask';
+  showYouWrote: boolean;
   account?: { method: string; email?: string };
+  partyRulesSeen?: boolean;
 }
 
 export interface PrefsStore {
@@ -10,7 +13,7 @@ export interface PrefsStore {
 }
 
 export const KEY = 'talkin.prefs';
-export const DEFAULT_PREFS: Prefs = { notifyMessages: true, notifyFollowers: true };
+export const DEFAULT_PREFS: Prefs = { notifyMessages: true, notifyFollowers: true, writeTo: 'their', showYouWrote: true };
 
 export function parsePrefs(raw: string | null | undefined): Prefs {
   try {
@@ -18,6 +21,9 @@ export function parsePrefs(raw: string | null | undefined): Prefs {
     return {
       notifyMessages: o.notifyMessages !== false,
       notifyFollowers: o.notifyFollowers !== false,
+      writeTo: o.writeTo === 'ask' ? 'ask' : 'their',
+      showYouWrote: o.showYouWrote !== false,
+      partyRulesSeen: o.partyRulesSeen === true ? true : undefined,
       account: o.account && typeof o.account.method === 'string' ? o.account : undefined,
     };
   } catch {
