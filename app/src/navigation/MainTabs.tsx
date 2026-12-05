@@ -28,15 +28,17 @@ import { RoomVoice } from '../features/rooms/voice/RoomVoice';
 import { useRoomVoice } from '../features/rooms/voice/useRoomVoice';
 import { RoomBar } from '../features/rooms/voice/VoiceParts';
 import { OtherProfileScreen } from '../features/search/OtherProfileScreen';
+import { useT } from '../i18n';
 import { useTheme } from '../theme';
 import { TabBar, TabItem } from '../ui';
 
+// Labels are i18n keys; MainTabs translates them when it renders the bar.
 export const TABS: TabItem[] = [
-  { key: 'home', label: 'Home', icon: 'home-outline' },
-  { key: 'moments', label: 'Moments', icon: 'images-outline', activeIcon: 'images' },
-  { key: 'rooms', label: 'Party', icon: 'people-outline', activeIcon: 'people' },
-  { key: 'chats', label: 'Chats', icon: 'chatbubbles-outline' },
-  { key: 'me', label: 'Me', icon: 'person-outline' },
+  { key: 'home', label: 'tabs.home', icon: 'home-outline' },
+  { key: 'moments', label: 'tabs.moments', icon: 'images-outline', activeIcon: 'images' },
+  { key: 'rooms', label: 'tabs.rooms', icon: 'people-outline', activeIcon: 'people' },
+  { key: 'chats', label: 'tabs.chats', icon: 'chatbubbles-outline' },
+  { key: 'me', label: 'tabs.me', icon: 'person-outline' },
 ];
 
 type Layer =
@@ -46,6 +48,7 @@ type Layer =
   | { kind: 'preview'; room: RoomItem };
 
 export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: TokenStore; onLoggedOut: () => void }) {
+  const t = useT();
   const [active, setActive] = useState('home');
   const [settings, setSettings] = useState(false);
   const [finishing, setFinishing] = useState<MyProfile | null>(null);
@@ -211,7 +214,7 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
       ) : null}
       {open || top || roomShown || ((active === 'home' || active === 'moments') && homeFull) ? null : (
         <View style={styles.bar}>
-          <TabBar tabs={TABS.map((t) => (t.key === 'chats' ? { ...t, dot: anyUnread } : t))} activeKey={active} onChange={(k) => { setLayers([]); setActive(k); }} />
+          <TabBar tabs={TABS.map((tab) => ({ ...tab, label: t(tab.label), ...(tab.key === 'chats' ? { dot: anyUnread } : {}) }))} activeKey={active} onChange={(k) => { setLayers([]); setActive(k); }} />
         </View>
       )}
     </View>
@@ -221,15 +224,16 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
 }
 
 function RoomBarHost({ voice, topic, onOpen, onLeave }: { voice: RoomVoice; topic?: string; onOpen: () => void; onLeave: () => void }) {
+  const t = useT();
   const vs = useRoomVoice(voice);
   const room = vs.room;
   const seated = (room?.members ?? []).filter((m) => m.role !== 'WATCHER');
   const names = voice.talkingNames;
-  const talking = vs.talking.includes(vs.myId ?? -1) ? ['You', ...names] : names;
-  const line = talking.length ? `${talking.slice(0, 2).join(', ')} ${talking.length > 1 ? 'are' : 'is'} talking` : room?.voice && room.myRole === 'WATCHER' ? 'Waiting for the host' : `${seated.length}/10 in the party`;
+  const talking = vs.talking.includes(vs.myId ?? -1) ? [t('nav.you'), ...names] : names;
+  const line = talking.length ? t('nav.talking', { count: talking.length, names: talking.slice(0, 2).join(', ') }) : room?.voice && room.myRole === 'WATCHER' ? t('nav.waitingHost') : t('nav.inParty', { count: seated.length });
   return (
     <RoomBar
-      topic={room?.topic ?? topic ?? 'Party'}
+      topic={room?.topic ?? topic ?? t('tabs.rooms')}
       faces={seated.map((m) => ({ initials: initialsOfFace(m.user), color: m.user.avatar?.color }))}
       line={line}
       voice={room?.voice === true && room.myRole != null && room.myRole !== 'WATCHER'}
@@ -243,10 +247,11 @@ function RoomBarHost({ voice, topic, onOpen, onLeave }: { voice: RoomVoice; topi
 }
 
 function RoomsTab({ api, roomsKey, onNewRoom, onPreview, onOpenRoom }: { api: ApiClient; roomsKey: number; onNewRoom: () => void; onPreview: (room: RoomItem) => void; onOpenRoom: (id: number, topic?: string) => void }) {
+  const t = useT();
   const { colors, spacing } = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <Text style={[styles.title, { color: colors.text, marginHorizontal: spacing.lg, marginTop: spacing.xl }]}>Party</Text>
+      <Text style={[styles.title, { color: colors.text, marginHorizontal: spacing.lg, marginTop: spacing.xl }]}>{t('tabs.rooms')}</Text>
       <RoomsList api={api} reloadKey={roomsKey} onNewRoom={onNewRoom} onPreview={onPreview} onOpenRoom={onOpenRoom} />
     </View>
   );

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Icon, SearchField } from '../../ui';
 
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function PickerSheet({ title, items, selected, searchable, onPick, onClose }: Props) {
+  const t = useT();
   const { colors, spacing } = useTheme();
   const [q, setQ] = useState('');
   const term = q.trim().toLowerCase();
@@ -26,7 +28,7 @@ export function PickerSheet({ title, items, selected, searchable, onPick, onClos
   return (
     <View testID="picker-sheet" style={{ flex: 1, backgroundColor: colors.surface, paddingTop: spacing.xl + spacing.lg }}>
       <View style={[styles.bar, { paddingHorizontal: spacing.lg }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close picker" onPress={onClose} style={styles.side}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('profile.closePicker')} onPress={onClose} style={styles.side}>
           <Icon name="chevron-back" size={20} />
         </Pressable>
         <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{title}</Text>
@@ -34,7 +36,7 @@ export function PickerSheet({ title, items, selected, searchable, onPick, onClos
       </View>
       {searchable ? (
         <View style={{ padding: spacing.lg }}>
-          <SearchField label={`Search ${title}`} placeholder="Search" value={q} onChangeText={setQ} autoCapitalize="none" />
+          <SearchField label={t('profile.searchTitle', { title })} placeholder={t('common.search')} value={q} onChangeText={setQ} autoCapitalize="none" />
         </View>
       ) : null}
       <FlatList
@@ -42,7 +44,7 @@ export function PickerSheet({ title, items, selected, searchable, onPick, onClos
         keyExtractor={(i) => i.key}
         initialNumToRender={items.length > 120 ? 30 : items.length}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={<Text style={{ color: colors.textMuted, margin: spacing.lg }}>Nothing found.</Text>}
+        ListEmptyComponent={<Text style={{ color: colors.textMuted, margin: spacing.lg }}>{t('profile.nothingFound')}</Text>}
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"

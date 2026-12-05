@@ -1,0 +1,54 @@
+{
+  "texts": [
+    "Talkin"
+  ],
+  "fileTexts": [
+    {
+      "file": "src/features/me/MeScreen.tsx",
+      "text": "Reviews"
+    },
+    {
+      "file": "src/features/search/OtherProfileScreen.tsx",
+      "text": "Spam or scam"
+    },
+    {
+      "file": "src/features/search/OtherProfileScreen.tsx",
+      "text": "Harassment or abuse"
+    },
+    {
+      "file": "src/features/search/OtherProfileScreen.tsx",
+      "text": "Inappropriate content"
+    },
+    {
+      "file": "src/features/search/OtherProfileScreen.tsx",
+      "text": "Underage user"
+    },
+    {
+      "file": "src/features/search/OtherProfileScreen.tsx",
+      "text": "Something else"
+    },
+    {
+      "file": "src/features/search/OtherProfileScreen.tsx",
+      "text": "Reviews"
+    },
+    {
+      "file": "src/features/search/OtherProfileScreen.tsx",
+      "text": "confirmUnfollow"
+    },
+    {
+      "file": "src/features/search/OtherProfileScreen.tsx",
+      "text": "confirmBlock"
+    },
+    {
+      "file": "src/features/me/ChooseLanguageScreen.tsx",
+      "text": "Pseudo (dev only)"
+    }
+  ],
+  "files": [
+    "src/data/countries.ts",
+    "src/features/profile/countries.ts",
+    "src/data/languages.ts",
+    "src/features/profile/languages.ts"
+  ],
+  "usedKeyPrefixes": []
+}

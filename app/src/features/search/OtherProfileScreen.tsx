@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { getPresence } from '../../api/chats';
 import { blockUser, deleteReview, followUser, getUser, likeUser, unlikeUser, openChatWith, OtherProfile, reportUser, unfollowUser } from '../../api/people';
-import { listPins, pinUser, PIN_LIMIT_NOTE, publishPinsChanged, unpinUser } from '../../api/pins';
+import { listPins, pinUser, pinLimitNote, publishPinsChanged, unpinUser } from '../../api/pins';
 import { useTheme } from '../../theme';
 import { Button, Group, Icon, TextField } from '../../ui';
 import { ProfileSheets, SheetFrame, SheetState } from '../people/ProfileSheets';
@@ -12,6 +12,8 @@ import { TranslatableText } from '../chat/translate/TranslatableText';
 import { ProfileBody } from '../people/ProfileBody';
 import { ProfileMoments } from '../people/ProfileMoments';
 import { ProfileTab, ProfileTabs } from '../people/ProfileTabs';
+import { useT } from '../../i18n';
+import { errorText } from '../../api/rooms';
 
 interface Props {
   api: ApiClient;
@@ -21,12 +23,20 @@ interface Props {
   onOpenProfile?: (id: number) => void;
 }
 
-const REASONS = ['Spam or scam', 'Harassment or abuse', 'Inappropriate content', 'Underage user', 'Something else'];
+// The English text is what the server stores; the label shown comes from the key.
+const REASONS = [
+  { id: 'Spam or scam', key: 'other.reason.spam' },
+  { id: 'Harassment or abuse', key: 'other.reason.harassment' },
+  { id: 'Inappropriate content', key: 'other.reason.inappropriate' },
+  { id: 'Underage user', key: 'other.reason.underage' },
+  { id: 'Something else', key: 'other.reason.other' },
+];
 
 type Mode = 'profile' | 'menu' | 'report' | 'confirmBlock' | 'confirmUnfollow';
 
 export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProfile }: Props) {
   const { colors, spacing, scheme } = useTheme();
+  const t = useT();
   const [p, setP] = useState<OtherProfile | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [mode, setMode] = useState<Mode>('profile');
@@ -51,10 +61,10 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
     let live = true;
     const check = () => getPresence(api, userId).then((r) => live && setOnline(!!r?.online), () => {});
     check();
-    const t = setInterval(check, 30000);
+    const timer = setInterval(check, 30000);
     return () => {
       live = false;
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [api, userId]);
 
@@ -75,15 +85,15 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
         await unpinUser(api, userId);
         setPinned(false);
       } else if ((await pinUser(api, userId)) === 'limit') {
-        setNotice(PIN_LIMIT_NOTE);
+        setNotice(pinLimitNote());
         return;
       } else setPinned(true);
       publishPinsChanged();
-    }, 'Could not update pin. Try again.');
+    }, t('other.pinFailed'));
 
   const name = p ? p.displayName || p.username : '';
   const following = !!p?.isFollowing;
-  const followLabel = p?.mutual ? 'Mutual' : following ? 'Following' : p?.followsMe ? 'Follow back' : 'Follow';
+  const followLabel = p?.mutual ? t('other.mutual') : following ? t('people.following') : p?.followsMe ? t('other.followBack') : t('other.follow');
   const blocked = !!p?.isBlockedByMe;
 
   async function run(fn: () => Promise<void>, fail: string) {
@@ -91,8 +101,8 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
     setNotice(null);
     try {
       await fn();
-    } catch {
-      setError(fail);
+    } catch (e) {
+      setError(errorText(e, fail));
     }
   }
 
@@ -100,7 +110,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
     run(async () => {
       const chat = await openChatWith(api, userId);
       onOpenChat?.(chat.id, name, userId);
-    }, 'Could not open the chat. Try again.');
+    }, t('other.openChatFailed'));
 
   const toggleFollow = () =>
     run(async () => {
@@ -109,28 +119,28 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
       setP((cur) =>
         cur ? { ...cur, isFollowing: !following, mutual: !following && !!cur.followsMe, followersCount: Math.max(0, (cur.followersCount ?? 0) + (following ? -1 : 1)) } : cur,
       );
-    }, 'Could not update follow. Try again.');
+    }, t('other.followFailed'));
 
   const toggleLike = () =>
     run(async () => {
       const r = await (p?.isLikedByMe ? unlikeUser : likeUser)(api, userId);
       setP((cur) => (cur ? { ...cur, isLikedByMe: r.isLikedByMe, likesCount: r.likesCount } : cur));
-    }, 'Could not update like. Try again.');
+    }, t('other.likeFailed'));
 
   const removeReview = () =>
     run(async () => {
       await deleteReview(api, userId);
       load();
       setVersion((v) => v + 1);
-    }, 'Could not delete your review. Try again.');
+    }, t('other.deleteReviewFailed'));
 
   const block = () =>
     run(async () => {
       await blockUser(api, userId);
       setMode('profile');
       setP((cur) => (cur ? { ...cur, isBlockedByMe: true } : cur));
-      setNotice(`${name} is blocked.`);
-    }, 'Could not block. Try again.');
+      setNotice(t('other.blocked', { name }));
+    }, t('other.blockFailed'));
 
   const sendReport = () =>
     run(async () => {
@@ -139,8 +149,8 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
       setMode('profile');
       setPicked(null);
       setDetails('');
-      setNotice('Reported');
-    }, picked ? 'Could not send the report. Try again.' : 'Pick a reason first.');
+      setNotice(t('other.reported'));
+    }, picked ? t('other.reportFailed') : t('other.pickReason'));
 
   const hidden = mode === 'report' || sheet !== null;
 
@@ -153,7 +163,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
             p={p}
             online={online}
             left={
-              <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={onBack} style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}>
                 <Icon name="chevron-back" size={20} />
               </Pressable>
             }
@@ -162,7 +172,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
                 {blocked ? null : (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={pinned ? 'Unpin' : 'Pin'}
+                    accessibilityLabel={pinned ? t('chats.unpin') : t('chats.pin')}
                     accessibilityState={{ selected: pinned }}
                     onPress={togglePin}
                     style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}
@@ -172,7 +182,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
                 )}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="More"
+                  accessibilityLabel={t('other.more')}
                   onPress={() => setMode(mode === 'menu' ? 'profile' : 'menu')}
                   style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}
                 >
@@ -182,11 +192,11 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
             }
             onFollowing={() => setSheet({ kind: 'list', tab: 'Following' })}
             onFollowers={() => setSheet({ kind: 'list', tab: 'Followers' })}
-            aboutText={(t, style) => <TranslatableText api={api} text={t} kind="About" theirLang={p.nativeLang} style={style} />}
+            aboutText={(text, style) => <TranslatableText api={api} text={text} kind="About" theirLang={p.nativeLang} style={style} />}
           />
         ) : (
           <View style={[styles.hero, { backgroundColor: scheme === 'dark' ? '#2C2C2E' : '#E8E8ED' }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={onBack} style={[styles.glassBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}>
               <Icon name="chevron-back" size={20} />
             </Pressable>
           </View>
@@ -194,16 +204,16 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
 
         {mode === 'menu' ? (
           <View style={[styles.menu, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Report" onPress={() => setMode('report')} style={styles.menuItem}>
-              <Text style={{ color: colors.text, fontSize: 17 }}>Report</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('other.report')} onPress={() => setMode('report')} style={styles.menuItem}>
+              <Text style={{ color: colors.text, fontSize: 17 }}>{t('other.report')}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Block" onPress={() => setMode('confirmBlock')} style={styles.menuItem}>
-              <Text style={{ color: colors.danger, fontSize: 17 }}>Block</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('other.block')} onPress={() => setMode('confirmBlock')} style={styles.menuItem}>
+              <Text style={{ color: colors.danger, fontSize: 17 }}>{t('other.block')}</Text>
             </Pressable>
           </View>
         ) : null}
 
-        {loadFailed && !p ? <Text style={{ color: colors.danger, margin: spacing.lg }}>Could not load this profile.</Text> : null}
+        {loadFailed && !p ? <Text style={{ color: colors.danger, margin: spacing.lg }}>{t('other.loadFailed')}</Text> : null}
 
         {p ? (
           <View style={{ paddingHorizontal: spacing.lg, gap: spacing.lg, marginTop: spacing.lg }}>
@@ -231,18 +241,18 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
 
             {mode === 'confirmUnfollow' ? (
               <View testID="unfollow-confirm" style={[styles.about, { backgroundColor: colors.fill }]}>
-                <Text style={{ color: colors.text, fontWeight: '700' }}>Unfollow?</Text>
-                <Text style={{ color: colors.textMuted }}>You will stop following {name}.</Text>
-                <Button variant="danger" title="Unfollow" onPress={async () => { setMode('profile'); await toggleFollow(); }} />
-                <Button variant="glass" title="Cancel" onPress={() => setMode('profile')} />
+                <Text style={{ color: colors.text, fontWeight: '700' }}>{t('other.unfollowTitle')}</Text>
+                <Text style={{ color: colors.textMuted }}>{t('other.unfollowBody', { name })}</Text>
+                <Button variant="danger" title={t('other.unfollow')} onPress={async () => { setMode('profile'); await toggleFollow(); }} />
+                <Button variant="glass" title={t('common.cancel')} onPress={() => setMode('profile')} />
               </View>
             ) : null}
 
             {mode === 'confirmBlock' ? (
               <View style={[styles.about, { backgroundColor: colors.fill }]}>
-                <Text style={{ color: colors.text }}>Block {name}? They will not be able to message you.</Text>
-                <Button variant="danger" title="Confirm block" onPress={block} />
-                <Button variant="glass" title="Cancel" onPress={() => setMode('profile')} />
+                <Text style={{ color: colors.text }}>{t('other.blockConfirm', { name })}</Text>
+                <Button variant="danger" title={t('other.confirmBlock')} onPress={block} />
+                <Button variant="glass" title={t('common.cancel')} onPress={() => setMode('profile')} />
               </View>
             ) : null}
 
@@ -251,10 +261,10 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
 
             {blocked ? null : (
               <View style={styles.actions}>
-                <Button style={styles.grow} title="Say Hi" onPress={sayHi} />
+                <Button style={styles.grow} title={t('other.sayHi')} onPress={sayHi} />
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={p.isLikedByMe ? 'Unlike' : 'Like'}
+                  accessibilityLabel={p.isLikedByMe ? t('other.unlike') : t('other.like')}
                   accessibilityState={{ selected: !!p.isLikedByMe }}
                   onPress={toggleLike}
                   style={[styles.heart, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}
@@ -269,21 +279,21 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
       </ScrollView>
 
       {mode === 'report' ? (
-        <SheetFrame testID="report-sheet" title={`Report ${name}`} onClose={() => setMode('profile')}>
+        <SheetFrame testID="report-sheet" title={t('other.reportTitle', { name })} onClose={() => setMode('profile')}>
           <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
-            <Text style={{ color: colors.textMuted, fontSize: 12 }}>WHY ARE YOU REPORTING {name.toUpperCase()}?</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 12 }}>{t('other.reportWhy', { name }).toUpperCase()}</Text>
             <Group testID="reasons">
               {REASONS.map((r) => (
-                <Pressable key={r} accessibilityRole="radio" accessibilityLabel={r} accessibilityState={{ selected: picked === r }} onPress={() => setPicked(r)} style={styles.reason}>
-                  <Text style={{ color: colors.text, fontSize: 17, flex: 1 }}>{r}</Text>
-                  {picked === r ? <Icon name="checkmark" size={18} /> : null}
+                <Pressable key={r.id} accessibilityRole="radio" accessibilityLabel={t(r.key)} accessibilityState={{ selected: picked === r.id }} onPress={() => setPicked(r.id)} style={styles.reason}>
+                  <Text style={{ color: colors.text, fontSize: 17, flex: 1 }}>{t(r.key)}</Text>
+                  {picked === r.id ? <Icon name="checkmark" size={18} /> : null}
                 </Pressable>
               ))}
             </Group>
-            <TextField label="Add details (optional)" value={details} onChangeText={setDetails} multiline />
+            <TextField label={t('other.details')} value={details} onChangeText={setDetails} multiline />
             {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-            <Button title="Submit Report" onPress={sendReport} />
-            <Button variant="dangerText" title={`Block ${name}`} onPress={() => setMode('confirmBlock')} />
+            <Button title={t('other.submitReport')} onPress={sendReport} />
+            <Button variant="dangerText" title={t('other.blockName', { name })} onPress={() => setMode('confirmBlock')} />
           </ScrollView>
         </SheetFrame>
       ) : null}

@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 export type ProviderName = 'google' | 'meta' | 'email';
 
 export interface Credential {
@@ -14,7 +16,7 @@ export interface AuthProvider {
 export class EmailAuthProvider implements AuthProvider {
   name = 'email' as const;
   async getCredential(input?: { email: string; password: string }): Promise<Credential> {
-    if (!input) throw new Error('Email and password are required');
+    if (!input) throw new Error(t('auth.emailPasswordRequired'));
     return { identifier: input.email, credential: input.password };
   }
 }
@@ -23,6 +25,6 @@ export class EmailAuthProvider implements AuthProvider {
 export class UnconfiguredAuthProvider implements AuthProvider {
   constructor(public name: ProviderName) {}
   async getCredential(): Promise<Credential> {
-    throw new Error(`${this.name} sign-in is not set up yet`);
+    throw new Error(t('auth.notSetUp', { name: this.name }));
   }
 }

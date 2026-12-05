@@ -1,7 +1,8 @@
+import { t } from '../i18n';
 import { ApiClient, ApiError } from './client';
 
 export const PIN_LIMIT = 10;
-export const PIN_LIMIT_NOTE = 'You can pin up to 10 people';
+export const pinLimitNote = () => t('pins.limitNote', { count: PIN_LIMIT });
 
 export interface PinnedPerson {
   id: number;

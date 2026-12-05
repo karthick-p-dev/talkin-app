@@ -1,13 +1,15 @@
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useT } from '../../../i18n';
 import { useTheme } from '../../../theme';
 import { Avatar, Icon, IconName } from '../../../ui';
 
 // Design screens 10 and 12: the round mic button. Red slash = off, grey = the host locked it.
 export function MicButton({ muted, locked, onPress, size = 38 }: { muted: boolean; locked: boolean; onPress: () => void; size?: number }) {
+  const t = useT();
   const { colors } = useTheme();
   const bg = locked ? colors.fill : muted ? 'rgba(255,59,48,0.12)' : colors.accent;
   const fg = locked ? colors.textMuted : muted ? colors.danger : colors.onAccent;
-  const label = locked ? 'Muted by host' : muted ? 'Unmute' : 'Mute';
+  const label = locked ? t('rooms.mic.lockedByHost') : muted ? t('rooms.mic.unmute') : t('rooms.mic.mute');
   return (
     <Pressable
       testID="mic-button"
@@ -63,10 +65,11 @@ export function RoomBar({ topic, faces, line, voice, muted, locked, onOpen, onMi
   onMic: () => void;
   onLeave: () => void;
 }) {
+  const t = useT();
   const { colors } = useTheme();
   return (
     <View testID="room-bar" style={[styles.bar, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Return to party ${topic}`} onPress={onOpen} style={styles.barMain}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.bar.return', { topic })} onPress={onOpen} style={styles.barMain}>
         <View style={{ flexDirection: 'row' }}>
           {faces.slice(0, 3).map((f, i) => (
             <View key={i} style={{ marginLeft: i ? -8 : 0 }}>
@@ -80,8 +83,8 @@ export function RoomBar({ topic, faces, line, voice, muted, locked, onOpen, onMi
         </View>
       </Pressable>
       {voice ? <MicButton muted={muted} locked={locked} onPress={onMic} size={34} /> : null}
-      <Pressable accessibilityRole="button" accessibilityLabel="Leave party" onPress={onLeave} style={[styles.leave, { backgroundColor: 'rgba(255,59,48,0.12)' }]}>
-        <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 12 }}>Leave</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.bar.leaveParty')} onPress={onLeave} style={[styles.leave, { backgroundColor: 'rgba(255,59,48,0.12)' }]}>
+        <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 12 }}>{t('rooms.bar.leave')}</Text>
       </Pressable>
     </View>
   );

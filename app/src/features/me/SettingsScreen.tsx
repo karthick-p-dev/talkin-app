@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { TokenStore } from '../../api/tokenStore';
 import { Appearance, useAppearance, useTheme } from '../../theme';
+import { useT } from '../../i18n';
 import { Avatar, Cell, Group, Icon } from '../../ui';
 import { AccountScreen } from './AccountScreen';
 import { BasicInfoScreen } from './BasicInfoScreen';
@@ -22,6 +23,7 @@ interface Props {
 
 export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const [blocked, setBlocked] = useState<BlockedUser[] | null>(null);
   const [blockedFailed, setBlockedFailed] = useState(false);
   const [showBlocked, setShowBlocked] = useState(false);
@@ -41,7 +43,7 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
     try {
       if (tokens) await api.post('/api/auth/logout', { refreshToken: tokens.refreshToken });
     } catch {
-      setError('Could not reach the server. You are logged out on this phone.');
+      setError(t('me.settings.logoutFailed'));
     }
     await store.clear();
     onLoggedOut();
@@ -49,7 +51,7 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
 
   const header = (title: string, back: () => void) => (
     <View style={styles.bar}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} style={styles.side}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('me.common.back')} onPress={back} style={styles.side}>
         <Icon name="chevron-back" size={20} />
       </Pressable>
       <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{title}</Text>
@@ -68,13 +70,13 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
 
   if (showAppearance) {
     const options: { key: Appearance; label: string }[] = [
-      { key: 'system', label: 'System' },
-      { key: 'light', label: 'Light' },
-      { key: 'dark', label: 'Dark' },
+      { key: 'system', label: t('me.settings.appearanceSystem') },
+      { key: 'light', label: t('me.settings.appearanceLight') },
+      { key: 'dark', label: t('me.settings.appearanceDark') },
     ];
     return (
       <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 100, gap: spacing.lg }}>
-        {header('Appearance', () => setShowAppearance(false))}
+        {header(t('me.settings.appearance'), () => setShowAppearance(false))}
         <Group>
           {options.map((o) => (
             <Pressable
@@ -97,9 +99,9 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
   if (showBlocked) {
     return (
       <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 100, gap: spacing.lg }}>
-        {header('Blocked', () => setShowBlocked(false))}
-        {blockedFailed ? <Text style={{ color: colors.danger }}>Could not load the block list.</Text> : null}
-        {blocked && blocked.length === 0 ? <Text style={{ color: colors.textMuted, textAlign: 'center' }}>No blocked people.</Text> : null}
+        {header(t('me.settings.blocked'), () => setShowBlocked(false))}
+        {blockedFailed ? <Text style={{ color: colors.danger }}>{t('me.settings.blockListFailed')}</Text> : null}
+        {blocked && blocked.length === 0 ? <Text style={{ color: colors.textMuted, textAlign: 'center' }}>{t('me.settings.noBlocked')}</Text> : null}
         {blocked && blocked.length > 0 ? (
           <Group>
             {blocked.map((b) => {
@@ -122,34 +124,34 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
 
   return (
     <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 100, gap: spacing.lg }}>
-      {header('Settings', onBack)}
+      {header(t('me.settings.title'), onBack)}
       <Group>
-        <Cell icon="person-outline" label="Basic information" chevron onPress={() => setShowBasic(true)} />
-        <Cell icon="key-outline" label="Account" chevron onPress={() => setPage('account')} />
-        <Cell icon="globe-outline" label="Languages" chevron onPress={() => setPage('languages')} />
-        <Cell icon="language-outline" label="Translation" chevron onPress={() => setPage('translation')} />
+        <Cell icon="person-outline" label={t('me.settings.basic')} chevron onPress={() => setShowBasic(true)} />
+        <Cell icon="key-outline" label={t('me.settings.account')} chevron onPress={() => setPage('account')} />
+        <Cell icon="globe-outline" label={t('me.settings.languages')} chevron onPress={() => setPage('languages')} />
+        <Cell icon="language-outline" label={t('me.settings.translation')} chevron onPress={() => setPage('translation')} />
       </Group>
       <Group>
         <Cell
           icon="contrast-outline"
-          label="Appearance"
-          value={mode === 'system' ? 'System' : mode === 'light' ? 'Light' : 'Dark'}
+          label={t('me.settings.appearance')}
+          value={mode === 'system' ? t('me.settings.appearanceSystem') : mode === 'light' ? t('me.settings.appearanceLight') : t('me.settings.appearanceDark')}
           chevron
           onPress={() => setShowAppearance(true)}
         />
-        <Cell icon="notifications-outline" label="Notifications" chevron onPress={() => setPage('notifications')} />
-        <Cell icon="lock-closed-outline" label="Privacy" chevron onPress={() => setPage('privacy')} />
+        <Cell icon="notifications-outline" label={t('me.settings.notifications')} chevron onPress={() => setPage('notifications')} />
+        <Cell icon="lock-closed-outline" label={t('me.settings.privacy')} chevron onPress={() => setPage('privacy')} />
         <Cell
           icon="ban-outline"
-          label="Blocked"
+          label={t('me.settings.blocked')}
           value={blocked ? String(blocked.length) : undefined}
           chevron
           onPress={() => setShowBlocked(true)}
         />
-        <Cell icon="mail-outline" label="Feedback" chevron onPress={() => setPage('feedback')} />
+        <Cell icon="mail-outline" label={t('me.settings.feedback')} chevron onPress={() => setPage('feedback')} />
       </Group>
       <Group>
-        <Cell label="Log Out" destructive onPress={logOut} />
+        <Cell label={t('me.settings.logOut')} destructive onPress={logOut} />
       </Group>
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
     </ScrollView>

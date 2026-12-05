@@ -7,7 +7,8 @@
     "start": "expo start",
     "test": "jest",
     "web:build": "expo export --platform web",
-    "web:serve": "node scripts/serve-web.js"
+    "web:serve": "node scripts/serve-web.js",
+    "i18n:check": "node scripts/i18n-check.js"
   },
   "jest": {
     "preset": "jest-expo"
@@ -28,9 +29,12 @@
     "expo-image-manipulator": "~13.1.7",
     "expo-image-picker": "~16.1.4",
     "expo-linear-gradient": "~14.1.5",
+    "expo-localization": "~16.1.6",
     "expo-secure-store": "~14.2.0",
+    "i18next": "^27.2.11",
     "react": "19.0.0",
     "react-dom": "19.0.0",
+    "react-i18next": "^18.0.3",
     "react-native": "^0.79.5",
     "react-native-incall-manager": "^4.3.0",
     "react-native-safe-area-context": "^5.4.0",

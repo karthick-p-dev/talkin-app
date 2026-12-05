@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { useT } from '../i18n';
 import { useTheme } from '../theme';
 import { Icon } from './Icon';
 
@@ -13,6 +14,7 @@ const BLUE = '#0A84FF';
 const RED = '#EF4444';
 
 export function GenderAgeBadge({ gender, age }: Props) {
+  const t = useT();
   const { colors } = useTheme();
   const g = gender?.toLowerCase();
   const icon = g === 'female' ? 'female' : g === 'male' ? 'male' : g === 'other' ? 'male-female' : null;
@@ -22,7 +24,7 @@ export function GenderAgeBadge({ gender, age }: Props) {
   return (
     <View
       testID="gender-age-badge"
-      accessibilityLabel={[g === 'female' ? 'Female' : g === 'male' ? 'Male' : g === 'other' ? 'Other' : '', age ? `${age}` : ''].filter(Boolean).join(', ')}
+      accessibilityLabel={[g === 'female' ? t('gender.female') : g === 'male' ? t('gender.male') : g === 'other' ? t('gender.other') : '', age ? `${age}` : ''].filter(Boolean).join(', ')}
       style={[styles.pill, { backgroundColor: bg }]}
     >
       {icon ? <Icon name={icon} size={11} color={fg} /> : null}

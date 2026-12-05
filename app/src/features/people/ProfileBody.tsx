@@ -5,6 +5,7 @@ import { Avatar, Chip, GenderAgeBadge, Icon } from '../../ui';
 import { flagLabel } from '../../ui/Flag';
 import { interestLabel } from '../profile/interestEmoji';
 import { LANGUAGES } from '../profile/languages';
+import { useT } from '../../i18n';
 
 // One layout for every profile (mine and other people's), matching design/apple.html screen 6.
 export interface ProfileFacts {
@@ -45,6 +46,7 @@ const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name 
 
 export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes, onVisitors, aboutText, emptyAbout, online }: Props) {
   const { colors, spacing, scheme } = useTheme();
+  const t = useT();
   const name = p.displayName || p.username;
   const place = flagLabel(p.country);
   const facts = [place].filter(Boolean);
@@ -76,31 +78,31 @@ export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes,
         </View>
 
         <View style={styles.counts}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Following list" onPress={onFollowing} style={styles.count}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('people.followingList')} onPress={onFollowing} style={styles.count}>
             <Text style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.followingCount ?? 0}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 11 }}>Following</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 11 }}>{t('people.following')}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Followers list" onPress={onFollowers} style={styles.count}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('people.followersList')} onPress={onFollowers} style={styles.count}>
             <Text testID="followers-count" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.followersCount ?? 0}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 11 }}>Followers</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 11 }}>{t('people.followers')}</Text>
           </Pressable>
           {p.likesCount != null ? (
-            <Pressable accessibilityRole={onLikes ? 'button' : 'text'} accessibilityLabel="Likes" disabled={!onLikes} onPress={onLikes} style={styles.count}>
+            <Pressable accessibilityRole={onLikes ? 'button' : 'text'} accessibilityLabel={t('people.likes')} disabled={!onLikes} onPress={onLikes} style={styles.count}>
               <Text testID="likes-count" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.likesCount}</Text>
-              <Text style={{ color: colors.textMuted, fontSize: 11 }}>Likes</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 11 }}>{t('people.likes')}</Text>
             </Pressable>
           ) : null}
           {onVisitors ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Visitors" onPress={onVisitors} style={styles.count}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('people.visitors')} onPress={onVisitors} style={styles.count}>
               <Text testID="visitors-count" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.visitorsCount ?? 0}</Text>
-              <Text style={{ color: colors.textMuted, fontSize: 11 }}>Visitors</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 11 }}>{t('people.visitors')}</Text>
             </Pressable>
           ) : null}
         </View>
 
         {p.intro || emptyAbout ? (
           <View testID="about-card" style={[styles.card, { backgroundColor: colors.fill }]}>
-            <Text style={{ color: colors.text, fontWeight: '700' }}>About</Text>
+            <Text style={{ color: colors.text, fontWeight: '700' }}>{t('people.about')}</Text>
             {p.intro && aboutText ? (
               aboutText(p.intro, { color: colors.text, fontSize: 14, lineHeight: 20 })
             ) : (
@@ -113,11 +115,11 @@ export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes,
           <View testID="languages-card" style={[styles.card, { backgroundColor: colors.fill }]}>
             <View style={styles.cardHead}>
               <Icon name="globe-outline" size={16} />
-              <Text style={{ color: colors.text, fontWeight: '700' }}>Languages</Text>
+              <Text style={{ color: colors.text, fontWeight: '700' }}>{t('people.languages')}</Text>
             </View>
             {p.nativeLang ? (
               <View style={styles.line}>
-                <Text style={[styles.label, { color: colors.textMuted }]}>Speaks</Text>
+                <Text style={[styles.label, { color: colors.textMuted }]}>{t('people.speaks')}</Text>
                 <View style={styles.chips}>
                   <Chip kind="speak" label={langName(p.nativeLang)} />
                 </View>
@@ -125,7 +127,7 @@ export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes,
             ) : null}
             {learning.length ? (
               <View style={styles.line}>
-                <Text style={[styles.label, { color: colors.textMuted }]}>Learning</Text>
+                <Text style={[styles.label, { color: colors.textMuted }]}>{t('people.learning')}</Text>
                 <View style={styles.chips}>
                   {learning.map((l) => (
                     <Chip key={l} kind="learning" label={langName(l)} />
@@ -140,7 +142,7 @@ export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes,
           <View testID="interests-card" style={[styles.card, { backgroundColor: colors.fill }]}>
             <View style={styles.cardHead}>
               <Icon name="heart-outline" size={16} />
-              <Text style={{ color: colors.text, fontWeight: '700' }}>Interests</Text>
+              <Text style={{ color: colors.text, fontWeight: '700' }}>{t('people.interests')}</Text>
             </View>
             <View style={styles.chips}>
               {interests.map((i) => (

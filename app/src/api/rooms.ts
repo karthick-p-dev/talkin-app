@@ -1,3 +1,4 @@
+import { hasKey, t } from '../i18n';
 import { ApiClient, ApiError } from './client';
 
 export type JoinPolicy = 'EVERYONE' | 'FOLLOWING' | 'INVITE';
@@ -114,7 +115,10 @@ export function errorCode(e: unknown): string | null {
   return null;
 }
 
+// A known server code shows its own translated text first; otherwise the server text; otherwise the fallback.
 export function errorText(e: unknown, fallback: string): string {
+  const code = errorCode(e);
+  if (code && hasKey(`errors.${code}`)) return t(`errors.${code}`);
   if (e instanceof ApiError && e.body && typeof e.body === 'object') {
     const m = (e.body as { error?: unknown }).error;
     if (typeof m === 'string' && m) return m;
@@ -122,7 +126,7 @@ export function errorText(e: unknown, fallback: string): string {
   return fallback;
 }
 
-export const nameOfFace = (f: Face | null | undefined) => f?.displayName || f?.username || 'Someone';
+export const nameOfFace = (f: Face | null | undefined) => f?.displayName || f?.username || t('common.someone');
 export const initialsOfFace = (f: Face) =>
   f.avatar?.initials || nameOfFace(f).trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
 
@@ -132,6 +136,6 @@ export async function tryJoin(api: ApiClient, id: number): Promise<JoinResult> {
   try {
     return { ok: true, room: await joinRoom(api, id) };
   } catch (e) {
-    return { ok: false, code: errorCode(e), text: errorText(e, 'Could not join this party. Try again.') };
+    return { ok: false, code: errorCode(e), text: errorText(e, t('rooms.errors.join')) };
   }
 }

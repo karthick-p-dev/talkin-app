@@ -5,6 +5,7 @@ import { listReviews, Review } from '../../api/people';
 import { usePresence } from '../../realtime/presence';
 import { useTheme } from '../../theme';
 import { Avatar, Button, Icon } from '../../ui';
+import { formatDate, useT } from '../../i18n';
 
 export interface ReviewSummary {
   count: number;
@@ -28,7 +29,7 @@ interface Props {
 
 export const shortDate = (iso: string) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? '' : formatDate(d, { month: 'short', day: 'numeric', year: 'numeric' });
 };
 
 interface RowProps {
@@ -40,23 +41,24 @@ interface RowProps {
 
 export function ReviewRow({ review, online, onOpenProfile, menu }: RowProps) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const hidden = !!review.hidden;
   return (
     <View testID="review-row" style={[styles.row, { paddingVertical: spacing.sm }]}>
       <View style={[styles.row, { flex: 1, opacity: hidden ? 0.5 : 1 }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Open ${review.reviewerName} profile`} onPress={() => onOpenProfile(review.reviewerId)}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('people.openProfile', { name: review.reviewerName })} onPress={() => onOpenProfile(review.reviewerId)}>
           <Avatar size={36} initials={review.reviewerAvatar?.initials ?? review.reviewerName.slice(0, 2).toUpperCase()} color={review.reviewerAvatar?.color} online={online} />
         </Pressable>
         <View style={{ flex: 1, marginLeft: spacing.md, gap: 2 }}>
           <View style={styles.between}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Open ${review.reviewerName} name`} onPress={() => onOpenProfile(review.reviewerId)}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('people.openName', { name: review.reviewerName })} onPress={() => onOpenProfile(review.reviewerId)}>
               <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>{review.reviewerName}</Text>
             </Pressable>
             <Text style={{ color: colors.textMuted, fontSize: 11 }}>{shortDate(review.createdAt)}</Text>
           </View>
-          {hidden ? <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '600' }}>Hidden</Text> : null}
+          {hidden ? <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '600' }}>{t('people.hidden')}</Text> : null}
           {review.text ? <Text style={{ color: colors.text, fontSize: 14 }}>{review.text}</Text> : null}
           {open ? (
             <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
@@ -79,10 +81,10 @@ export function ReviewRow({ review, online, onOpenProfile, menu }: RowProps) {
           ) : null}
           {confirming ? (
             <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
-              <Text style={{ color: colors.text, fontSize: 13 }}>Delete your review?</Text>
+              <Text style={{ color: colors.text, fontSize: 13 }}>{t('people.deleteConfirm')}</Text>
               <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                <Button size="sm" variant="danger" title="Confirm delete" onPress={() => (setConfirming(false), menu?.find((m) => m.danger)?.onPress())} />
-                <Button size="sm" variant="glass" title="Cancel" onPress={() => setConfirming(false)} />
+                <Button size="sm" variant="danger" title={t('people.confirmDelete')} onPress={() => (setConfirming(false), menu?.find((m) => m.danger)?.onPress())} />
+                <Button size="sm" variant="glass" title={t('common.cancel')} onPress={() => setConfirming(false)} />
               </View>
             </View>
           ) : null}
@@ -90,7 +92,7 @@ export function ReviewRow({ review, online, onOpenProfile, menu }: RowProps) {
       </View>
       {menu?.length ? (
         <View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Review menu" hitSlop={8} onPress={() => setOpen(!open)} style={{ paddingLeft: spacing.sm }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('people.reviewMenu')} hitSlop={8} onPress={() => setOpen(!open)} style={{ paddingLeft: spacing.sm }}>
             <Icon name="ellipsis-horizontal" size={18} />
           </Pressable>
         </View>
@@ -101,6 +103,7 @@ export function ReviewRow({ review, online, onOpenProfile, menu }: RowProps) {
 
 export function ReviewsSection({ api, userId, summary, version, onSeeAll, onWrite, onOpenProfile, onHide, onEdit, onDelete }: Props) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const [items, setItems] = useState<Review[]>([]);
   const [failed, setFailed] = useState(false);
   const isOnline = usePresence(api, items.map((r) => r.reviewerId));
@@ -119,21 +122,21 @@ export function ReviewsSection({ api, userId, summary, version, onSeeAll, onWrit
   return (
     <View testID="reviews-section" style={{ gap: spacing.sm }}>
       <View style={styles.between}>
-        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 17 }}>Reviews</Text>
+        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 17 }}>{t('people.reviews')}</Text>
         {summary.count > 0 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="See all reviews" onPress={onSeeAll}>
-            <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600' }}>See all</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('people.seeAllReviews')} onPress={onSeeAll}>
+            <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600' }}>{t('people.seeAll')}</Text>
           </Pressable>
         ) : null}
       </View>
       {summary.count > 0 ? (
         <Text testID="review-count" style={{ color: colors.textMuted, fontSize: 13 }}>
-          {summary.count} {summary.count === 1 ? 'review' : 'reviews'}
+          {t('people.reviewCount', { count: summary.count })}
         </Text>
       ) : (
-        <Text style={{ color: colors.textMuted, fontSize: 13 }}>No reviews yet.</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 13 }}>{t('people.reviewsNone')}</Text>
       )}
-      {failed ? <Text style={{ color: colors.danger }}>Could not load reviews.</Text> : null}
+      {failed ? <Text style={{ color: colors.danger }}>{t('people.reviewsFailed')}</Text> : null}
       {items.map((r) => (
         <ReviewRow
           key={`${r.id}-${r.hidden ? 'h' : 'v'}`}
@@ -142,17 +145,17 @@ export function ReviewsSection({ api, userId, summary, version, onSeeAll, onWrit
           onOpenProfile={onOpenProfile}
           menu={
             onHide
-              ? [{ label: r.hidden ? 'Unhide' : 'Hide', onPress: () => onHide(r, !r.hidden) }]
+              ? [{ label: r.hidden ? t('people.unhide') : t('people.hide'), onPress: () => onHide(r, !r.hidden) }]
               : onEdit && onDelete && summary.mine?.id === r.id
                 ? [
-                    { label: 'Edit', onPress: onEdit },
-                    { label: 'Delete', danger: true, onPress: onDelete },
+                    { label: t('people.edit'), onPress: onEdit },
+                    { label: t('people.delete'), danger: true, onPress: onDelete },
                   ]
                 : undefined
           }
         />
       ))}
-      {summary.canReview ? <Button variant="glass" title={summary.mine ? 'Edit your review' : 'Write a review'} onPress={onWrite} /> : null}
+      {summary.canReview ? <Button variant="glass" title={summary.mine ? t('people.editYourReview') : t('people.writeReview')} onPress={onWrite} /> : null}
     </View>
   );
 }

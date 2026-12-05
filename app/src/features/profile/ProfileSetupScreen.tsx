@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ApiClient } from '../../api/client';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Avatar, Button, Chip, Icon, TextField } from '../../ui';
-import { interestLabel } from './interestEmoji';
+import { interestEmoji } from './interestEmoji';
 import { INTERESTS, LANGUAGES } from './languages';
 import { Profile, saveMyProfile } from './profileApi';
 import { genderToSend, useBasicFields, yearToSend } from './basicFields';
@@ -20,6 +21,7 @@ function toggle(list: string[], item: string) {
 }
 
 export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Props) {
+  const t = useT();
   const { colors, spacing, typography } = useTheme();
   const [step, setStep] = useState<1 | 2>(initialStep);
   const [displayName, setDisplayName] = useState(initial?.displayName ?? '');
@@ -42,7 +44,7 @@ export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Pr
       await saveMyProfile(api, { displayName: displayName.trim(), country: basic.country, nativeLang, learningLangs, interests, intro: intro.trim(), gender: genderToSend(basic.gender), birthYear: yearToSend(basic.birthYear) });
       onDone();
     } catch {
-      setError('Could not save your profile. Please try again.');
+      setError(t('profile.saveFailed'));
     } finally {
       setBusy(false);
     }
@@ -66,7 +68,7 @@ export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Pr
   );
   const bar = (stepLabel: string, back?: () => void) => (
     <View style={styles.bar}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" disabled={!back || busy} onPress={back} style={styles.side}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} disabled={!back || busy} onPress={back} style={styles.side}>
         {back ? <Icon name="chevron-back" size={20} /> : null}
       </Pressable>
       <Text style={{ color: colors.textMuted, fontSize: 13 }}>{stepLabel}</Text>
@@ -83,7 +85,7 @@ export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Pr
           accessibilityState={{ selected: selected.includes(i.key) }}
           onPress={() => onPick(i.key)}
         >
-          <Chip label={emoji ? interestLabel(i.name) : i.name} kind={selected.includes(i.key) ? kind : 'plain'} />
+          <Chip label={emoji ? `${interestEmoji(i.key)} ${i.name}` : i.name} kind={selected.includes(i.key) ? kind : 'plain'} />
         </Pressable>
       ))}
     </View>
@@ -95,39 +97,39 @@ export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Pr
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ padding: spacing.xl, paddingTop: spacing.xl + spacing.lg, gap: spacing.lg }}>
       {step === 1 ? (
         <>
-          {bar('Step 1 of 2')}
-          {heading('Create profile')}
+          {bar(t('profile.step', { n: 1 }))}
+          {heading(t('profile.create'))}
           <View style={{ alignItems: 'center' }}>
             <Avatar size={84} initials={initials || '?'} />
-            <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: spacing.sm }}>Picture made from your initials</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: spacing.sm }}>{t('profile.pictureNote')}</Text>
           </View>
           <View style={{ gap: spacing.md }}>
-            <TextField label="Display name" value={displayName} onChangeText={setDisplayName} />
+            <TextField label={t('profile.displayName')} value={displayName} onChangeText={setDisplayName} />
           </View>
           {fields.group}
-          <Button title="Continue" disabled={!displayName.trim()} onPress={() => setStep(2)} />
+          <Button title={t('common.continue')} disabled={!displayName.trim()} onPress={() => setStep(2)} />
         </>
       ) : (
         <>
-          {bar('Step 2 of 2', () => setStep(1))}
-          {heading('Languages')}
+          {bar(t('profile.step', { n: 2 }), () => setStep(1))}
+          {heading(t('profile.languages'))}
           <View>
-            {label('I SPEAK')}
+            {label(t('profile.iSpeak'))}
             {picker(langItems, nativeLang ? [nativeLang] : [], setNativeLang, 'speak')}
           </View>
           <View>
-            {label('I WANT TO LEARN')}
+            {label(t('profile.iLearn'))}
             {picker(langItems.filter((l) => l.key !== nativeLang), learningLangs, (k) => setLearningLangs(toggle(learningLangs, k)), 'learning')}
           </View>
           <View>
-            {label('INTERESTS')}
-            {picker(INTERESTS.map((i) => ({ key: i, name: i })), interests, (k) => setInterests(toggle(interests, k)), 'on', true)}
+            {label(t('profile.interests'))}
+            {picker(INTERESTS.map((i) => ({ key: i, name: t(`interests.${i}`) })), interests, (k) => setInterests(toggle(interests, k)), 'on', true)}
           </View>
           <View>
-            {label('ABOUT ME')}
+            {label(t('profile.aboutMe'))}
             <TextInput
-              accessibilityLabel="Intro"
-              placeholder="Say something about you…"
+              accessibilityLabel={t('profile.intro')}
+              placeholder={t('profile.introPlaceholder')}
               placeholderTextColor={colors.textMuted}
               value={intro}
               onChangeText={setIntro}
@@ -141,7 +143,7 @@ export function ProfileSetupScreen({ api, onDone, initial, initialStep = 1 }: Pr
               {error}
             </Text>
           ) : null}
-          <Button title="Done" disabled={busy || !nativeLang} onPress={finish} />
+          <Button title={t('common.done')} disabled={busy || !nativeLang} onPress={finish} />
         </>
       )}
     </ScrollView>

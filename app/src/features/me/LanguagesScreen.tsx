@@ -4,22 +4,27 @@ import { ApiClient } from '../../api/client';
 import { getTranslationUsage, TranslationUsage } from '../../api/translate';
 import { useTheme } from '../../theme';
 import { Chip, Group, Icon } from '../../ui';
+import { APP_LANGUAGES, PSEUDO, setAppLanguage, useT } from '../../i18n';
+import { usePrefs } from '../../prefs';
+import { ChooseLanguageScreen } from './ChooseLanguageScreen';
 import { LANGUAGES } from '../profile/languages';
 import { getMe, MyProfile, updateMe } from './meApi';
 import { SwitchRow } from './NotificationsScreen';
 import { SettingsPage } from './SettingsPage';
 
-const APP_LANGUAGES = ['en', 'ta', 'hi', 'es'];
-const name = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
+const nativeName = (code: string) => code === PSEUDO ? code : APP_LANGUAGES.find((l) => l.code === code)?.native ?? code;
 
 export function LanguagesScreen({ api, onBack }: { api: ApiClient; onBack: () => void }) {
+  const t = useT();
+  const { update } = usePrefs();
+  const [choosing, setChoosing] = useState(false);
   const { colors, spacing } = useTheme();
   const [me, setMe] = useState<MyProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<TranslationUsage | null>(null);
 
   useEffect(() => {
-    getMe(api).then(setMe, () => setError('Could not load your languages.'));
+    getMe(api).then(setMe, () => setError(t('language.loadError')));
     getTranslationUsage(api).then(setUsage, () => {});
   }, [api]);
 
@@ -49,12 +54,12 @@ export function LanguagesScreen({ api, onBack }: { api: ApiClient; onBack: () =>
           setMe(saved);
         }
       } catch {
-        setError('Could not save. Please try again.');
+        setError(t('language.app.saveError'));
       }
     });
   }
 
-  const heading = (t: string) => <Text style={{ color: colors.textMuted, fontSize: 13, textTransform: 'uppercase', marginLeft: spacing.sm }}>{t}</Text>;
+  const heading = (text: string) => <Text style={{ color: colors.textMuted, fontSize: 13, textTransform: 'uppercase', marginLeft: spacing.sm }}>{text}</Text>;
   const chips = (label: string, selected: (c: string) => boolean, kind: 'speak' | 'learning', onPick: (c: string) => void, skip?: string) => (
     <View style={styles.chips}>
       {LANGUAGES.filter((l) => l.code !== skip).map((l) => (
@@ -69,31 +74,38 @@ export function LanguagesScreen({ api, onBack }: { api: ApiClient; onBack: () =>
   const translateTo = me?.translateTo || me?.nativeLang || 'en';
   const learning = me?.learningLangs ?? [];
 
+  async function confirmLanguage(code: string) {
+    update({ appLanguage: code });
+    await setAppLanguage(code);
+    if (code !== PSEUDO) save({ appLanguage: code });
+    setChoosing(false);
+  }
+
+  if (choosing) return <ChooseLanguageScreen current={appLang} onBack={() => setChoosing(false)} onConfirm={confirmLanguage} />;
+
   return (
-    <SettingsPage title="Languages" onBack={onBack}>
+    <SettingsPage title={t('language.title')} onBack={onBack}>
       {error ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text> : null}
       {me ? (
         <>
-          {heading('App language')}
+          {heading(t('language.appLanguage'))}
           <Group>
-            {APP_LANGUAGES.map((c) => (
-              <Pressable key={c} accessibilityRole="radio" accessibilityLabel={`App language ${name(c)}`} accessibilityState={{ checked: appLang === c }} onPress={() => save({ appLanguage: c })} style={[styles.row, { padding: spacing.lg }]}>
-                <Text style={{ color: colors.text, fontSize: 17, flex: 1 }}>{name(c)}</Text>
-                {appLang === c ? <Icon name="checkmark" size={18} color={colors.text} /> : null}
-              </Pressable>
-            ))}
+            <Pressable accessibilityRole="button" accessibilityLabel={t('language.appLanguage')} onPress={() => setChoosing(true)} style={[styles.row, { padding: spacing.lg }]}>
+              <Text style={{ color: colors.text, fontSize: 17, flex: 1 }}>{t('language.appLanguage')}</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 15, marginRight: spacing.sm }}>{nativeName(appLang)}</Text>
+              <Icon name="chevron-forward" size={16} color={colors.textMuted} />
+            </Pressable>
           </Group>
-          <Text style={{ color: colors.textMuted, fontSize: 13 }}>Only English is available for now. Your choice is saved.</Text>
-          {heading('I speak')}
-          {chips('Speak', (c) => me.nativeLang === c, 'speak', (c) => save({ nativeLang: c, learningLangs: learning.filter((l) => l !== c) }))}
-          {heading("I'm learning")}
-          {chips('Learn', (c) => learning.includes(c), 'learning', (c) => save({ learningLangs: learning.includes(c) ? learning.filter((l) => l !== c) : [...learning, c] }), me.nativeLang ?? undefined)}
-          {heading('Translate messages into')}
-          {chips('Translate into', (c) => translateTo === c, 'speak', (c) => save({ translateTo: c }))}
+          {heading(t('language.speak'))}
+          {chips(t('language.chip.speak'), (c) => me.nativeLang === c, 'speak', (c) => save({ nativeLang: c, learningLangs: learning.filter((l) => l !== c) }))}
+          {heading(t('language.learning'))}
+          {chips(t('language.chip.learn'), (c) => learning.includes(c), 'learning', (c) => save({ learningLangs: learning.includes(c) ? learning.filter((l) => l !== c) : [...learning, c] }), me.nativeLang ?? undefined)}
+          {heading(t('language.translateInto'))}
+          {chips(t('language.chip.translate'), (c) => translateTo === c, 'speak', (c) => save({ translateTo: c }))}
           <Group>
-            <SwitchRow label="Auto-translate" value={me.autoTranslate !== false} onChange={(v) => save({ autoTranslate: v })} />
+            <SwitchRow label={t('language.autoTranslate')} value={me.autoTranslate !== false} onChange={(v) => save({ autoTranslate: v })} />
           </Group>
-          {usage ? <Text style={{ color: colors.textMuted, fontSize: 13 }}>Translated today: {usage.usedToday} of {usage.limit}</Text> : null}
+          {usage ? <Text style={{ color: colors.textMuted, fontSize: 13 }}>{t('language.usedToday', { used: usage.usedToday, limit: usage.limit })}</Text> : null}
         </>
       ) : null}
     </SettingsPage>

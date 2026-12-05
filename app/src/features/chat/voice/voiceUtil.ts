@@ -6,8 +6,6 @@ export const CANCEL_PX = 80;
 export const LOCK_PX = 60;
 export const BAR_COUNT = 30;
 export const RATES = [1, 1.5, 2] as const;
-export const PERMISSION_REASON = 'So you can send voice notes and practise how words sound.';
-export const DENIED_TEXT = 'Turn on the microphone for Talkin in Settings';
 
 // AAC (.m4a) mono 44.1 kHz 64 kbps on phones; the web recorder writes WebM/Opus by itself.
 export const VOICE_OPTIONS: RecordingOptions = {

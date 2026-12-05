@@ -1,3 +1,5 @@
+import { t } from '../../i18n';
+
 export const clock = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
   const m = Math.floor(s / 60);
@@ -19,12 +21,12 @@ export interface CallLogInfo {
 
 export function callLog(call: { endReason: string; durationMs: number; outgoing: boolean }): CallLogInfo {
   const { endReason: r, outgoing } = call;
-  if (r === 'completed') return { label: 'Voice call', missed: false, outgoing, duration: shortClock(call.durationMs) };
+  if (r === 'completed') return { label: t('calls.voiceCall'), missed: false, outgoing, duration: shortClock(call.durationMs) };
   if (outgoing) {
-    const label = r === 'declined' ? 'Declined' : r === 'busy' ? 'Busy' : r === 'cancelled' ? 'Cancelled' : r === 'failed' ? "Couldn't connect" : 'No answer';
+    const label = r === 'declined' ? t('calls.declined') : r === 'busy' ? t('calls.busy') : r === 'cancelled' ? t('calls.cancelled') : r === 'failed' ? t('calls.couldntConnect') : t('calls.noAnswer');
     return { label, missed: false, outgoing };
   }
-  if (r === 'declined') return { label: 'Declined voice call', missed: false, outgoing };
-  if (r === 'failed') return { label: "Couldn't connect", missed: false, outgoing };
-  return { label: 'Missed voice call', missed: true, outgoing };
+  if (r === 'declined') return { label: t('calls.declinedVoiceCall'), missed: false, outgoing };
+  if (r === 'failed') return { label: t('calls.couldntConnect'), missed: false, outgoing };
+  return { label: t('calls.missedVoiceCall'), missed: true, outgoing };
 }

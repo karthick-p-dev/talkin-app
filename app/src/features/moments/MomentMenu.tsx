@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useT } from '../../i18n';
 import { Moment, REPORT_REASONS } from '../../api/moments';
 import { useTheme } from '../../theme';
 import { Icon, IconName } from '../../ui';
@@ -13,10 +14,10 @@ interface Props {
   onToggleComments: () => void;
 }
 
-const LABEL: Record<string, string> = { spam: 'Spam', rude: 'Rude or abusive', sexual: 'Sexual content', hate: 'Hate', other: 'Something else' };
 
 export function MomentMenu({ moment, onClose, onReport, onDelete, onToggleComments }: Props) {
   const { colors } = useTheme();
+  const t = useT();
   const [step, setStep] = useState<'menu' | 'reasons' | 'confirm'>('menu');
   const row = (icon: IconName, label: string, onPress: () => void, danger?: boolean) => (
     <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.row, { borderColor: colors.glassBorder }]}>
@@ -27,21 +28,21 @@ export function MomentMenu({ moment, onClose, onReport, onDelete, onToggleCommen
   if (step === 'confirm') return <ConfirmDelete what="moment" onConfirm={onDelete} onCancel={onClose} />;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable testID="moment-menu-dim" accessibilityLabel="Close menu" style={styles.dim} onPress={onClose}>
+      <Pressable testID="moment-menu-dim" accessibilityLabel={t('moments.menu.close')} style={styles.dim} onPress={onClose}>
         <Pressable accessible={false} style={[styles.sheet, { backgroundColor: colors.surface }]}>
           <View testID="moment-menu">
             {step === 'reasons' ? (
               <>
-                <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600', marginBottom: 6 }}>Why are you reporting this?</Text>
-                {REPORT_REASONS.map((r) => row('flag-outline', LABEL[r], () => onReport(r)))}
+                <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600', marginBottom: 6 }}>{t('moments.menu.why')}</Text>
+                {REPORT_REASONS.map((r) => row('flag-outline', t(`moments.menu.reason.${r}`), () => onReport(r)))}
               </>
             ) : moment.mine ? (
               <>
-                {row('chatbubble-outline', moment.commentsOff ? 'Turn on comments' : 'Turn off comments', onToggleComments)}
-                {row('trash-outline', 'Delete', () => setStep('confirm'), true)}
+                {row('chatbubble-outline', moment.commentsOff ? t('moments.menu.commentsOn') : t('moments.menu.commentsOff'), onToggleComments)}
+                {row('trash-outline', t('moments.menu.delete'), () => setStep('confirm'), true)}
               </>
             ) : (
-              row('flag-outline', 'Report', () => setStep('reasons'), true)
+              row('flag-outline', t('moments.menu.report'), () => setStep('reasons'), true)
             )}
           </View>
         </Pressable>

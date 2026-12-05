@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme';
+import { useT } from '../../i18n';
 
 export type ProfileTab = 'Moments' | 'Reviews';
 
@@ -13,6 +14,7 @@ interface Props {
 // Moments | Reviews, swapped in place like Followers | Following.
 export function ProfileTabs({ tab, onTab, moments, reviews }: Props) {
   const { colors } = useTheme();
+  const tr = useT();
   const count = { Moments: moments, Reviews: reviews };
   return (
     <View testID="profile-tabs" style={[styles.seg, { backgroundColor: colors.chipBg }]}>
@@ -20,13 +22,13 @@ export function ProfileTabs({ tab, onTab, moments, reviews }: Props) {
         <Pressable
           key={t}
           accessibilityRole="tab"
-          accessibilityLabel={`${t} tab`}
+          accessibilityLabel={tr('people.tab', { name: tr(`people.${t === 'Moments' ? 'moments' : 'reviews'}`) })}
           accessibilityState={{ selected: tab === t }}
           onPress={() => onTab(t)}
           style={[styles.item, tab === t && { backgroundColor: colors.surface }]}
         >
           <Text style={{ color: tab === t ? colors.text : colors.textMuted, fontSize: 14, fontWeight: '600' }}>
-            {t}
+            {tr(`people.${t === 'Moments' ? 'moments' : 'reviews'}`)}
             {count[t] != null ? ` ${count[t]}` : ''}
           </Text>
         </Pressable>

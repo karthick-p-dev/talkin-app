@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useT } from '../../../i18n';
 import { useTheme } from '../../../theme';
 import { Icon } from '../../../ui';
 import { cycleRate, seekTo, togglePlay, usePlayback } from './playback';
@@ -16,6 +17,7 @@ interface Props {
 
 // The inside of a voice bubble: play or pause, wave, countdown, speed chip.
 export function VoiceBubble({ id, uri, durationMs, bars, mine }: Props) {
+  const t = useT();
   const { colors } = useTheme();
   const pb = usePlayback(id);
   const fg = mine ? colors.onAccent : colors.text;
@@ -25,7 +27,7 @@ export function VoiceBubble({ id, uri, durationMs, bars, mine }: Props) {
     <View testID="voice-bubble" style={styles.row}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={pb.playing ? 'Pause voice message' : 'Play voice message'}
+        accessibilityLabel={pb.playing ? t('chat.pauseVoice') : t('chat.playVoice')}
         onPress={() => togglePlay(id, uri, durationMs)}
         style={[styles.play, { backgroundColor: mine ? colors.onAccent : colors.accent }]}
       >
@@ -34,7 +36,7 @@ export function VoiceBubble({ id, uri, durationMs, bars, mine }: Props) {
       <Wave bars={bars} progress={progress} color={fg} onSeek={(f) => seekTo(id, uri, durationMs, f)} />
       <Text testID="voice-duration" style={{ color: fg, opacity: 0.8, fontSize: 11, fontVariant: ['tabular-nums'] }}>{formatClock(shown)}</Text>
       {pb.active ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Playback speed ${pb.rate}x`} onPress={() => cycleRate(id)} hitSlop={6} style={styles.speed}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('chat.playbackSpeed', { rate: pb.rate })} onPress={() => cycleRate(id)} hitSlop={6} style={styles.speed}>
           <Text style={{ color: fg, fontSize: 10, fontWeight: '800' }}>{rateLabel(pb.rate)}</Text>
         </Pressable>
       ) : null}

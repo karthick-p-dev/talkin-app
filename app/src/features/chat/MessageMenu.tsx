@@ -1,14 +1,15 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ReactionKind } from '../../api/chats';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Icon, IconName } from '../../ui';
 
 export const REACTIONS: { kind: ReactionKind; glyph: string; label: string }[] = [
-  { kind: 'heart', glyph: '❤️', label: 'Heart' },
-  { kind: 'laugh', glyph: '😂', label: 'Laugh' },
-  { kind: 'wow', glyph: '😮', label: 'Wow' },
-  { kind: 'sad', glyph: '😢', label: 'Sad' },
-  { kind: 'thumbs_up', glyph: '👍', label: 'Thumbs up' },
+  { kind: 'heart', glyph: '❤️', label: 'chat.reaction.heart' },
+  { kind: 'laugh', glyph: '😂', label: 'chat.reaction.laugh' },
+  { kind: 'wow', glyph: '😮', label: 'chat.reaction.wow' },
+  { kind: 'sad', glyph: '😢', label: 'chat.reaction.sad' },
+  { kind: 'thumbs_up', glyph: '👍', label: 'chat.reaction.thumbs_up' },
 ];
 
 interface MenuProps {
@@ -25,6 +26,7 @@ interface MenuProps {
 }
 
 export function MessageMenu(p: MenuProps) {
+  const t = useT();
   const { colors } = useTheme();
   const item = (icon: IconName, label: string, on: () => void, danger = false) => (
     <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={on} style={styles.item}>
@@ -33,22 +35,22 @@ export function MessageMenu(p: MenuProps) {
     </Pressable>
   );
   return (
-    <Pressable accessibilityLabel="Close menu" onPress={p.onClose} style={styles.backdrop}>
+    <Pressable accessibilityLabel={t('chat.closeMenu')} onPress={p.onClose} style={styles.backdrop}>
       <View testID="message-menu" style={styles.col}>
         {p.canReact ? (
           <View testID="reaction-bar" style={[styles.bar, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
             {REACTIONS.map((r) => (
-              <Pressable key={r.kind} accessibilityRole="button" accessibilityLabel={r.label} onPress={() => p.onReact(r.kind)} style={styles.react}>
+              <Pressable key={r.kind} accessibilityRole="button" accessibilityLabel={t(r.label)} onPress={() => p.onReact(r.kind)} style={styles.react}>
                 <Text style={{ fontSize: 26, color: colors.text }}>{r.glyph}</Text>
               </Pressable>
             ))}
           </View>
         ) : null}
         <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
-          {p.canReply ? item('arrow-undo-outline', 'Reply', p.onReply) : null}
-          {p.canCopy ? item('copy-outline', 'Copy', p.onCopy) : null}
-          {p.canEdit ? item('create-outline', 'Edit', p.onEdit) : null}
-          {item('trash-outline', 'Delete', p.onDelete, true)}
+          {p.canReply ? item('arrow-undo-outline', t('chat.reply'), p.onReply) : null}
+          {p.canCopy ? item('copy-outline', t('chat.copy'), p.onCopy) : null}
+          {p.canEdit ? item('create-outline', t('chat.edit'), p.onEdit) : null}
+          {item('trash-outline', t('chat.delete'), p.onDelete, true)}
         </View>
       </View>
     </Pressable>
@@ -56,23 +58,24 @@ export function MessageMenu(p: MenuProps) {
 }
 
 export function DeleteSheet({ canDeleteForEveryone, onEveryone, onMe, onClose }: { canDeleteForEveryone: boolean; onEveryone: () => void; onMe: () => void; onClose: () => void }) {
+  const t = useT();
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityLabel="Close delete sheet" onPress={onClose} style={[styles.backdrop, { justifyContent: 'flex-end' }]}>
+    <Pressable accessibilityLabel={t('chat.closeDelete')} onPress={onClose} style={[styles.backdrop, { justifyContent: 'flex-end' }]}>
       <View testID="delete-sheet" style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
-        <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center', paddingVertical: 8 }}>Delete message?</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center', paddingVertical: 8 }}>{t('chat.deleteQuestion')}</Text>
         {canDeleteForEveryone ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Delete for everyone" onPress={onEveryone} style={styles.item}>
-            <Text style={{ color: colors.danger, fontSize: 17, flex: 1 }}>Delete for everyone</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('chat.deleteEveryone')} onPress={onEveryone} style={styles.item}>
+            <Text style={{ color: colors.danger, fontSize: 17, flex: 1 }}>{t('chat.deleteEveryone')}</Text>
             <Icon name="trash-outline" size={20} color={colors.danger} />
           </Pressable>
         ) : null}
-        <Pressable accessibilityRole="button" accessibilityLabel="Delete for me" onPress={onMe} style={styles.item}>
-          <Text style={{ color: colors.danger, fontSize: 17, flex: 1 }}>Delete for me</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('chat.deleteMe')} onPress={onMe} style={styles.item}>
+          <Text style={{ color: colors.danger, fontSize: 17, flex: 1 }}>{t('chat.deleteMe')}</Text>
           <Icon name="eye-off-outline" size={20} color={colors.danger} />
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={onClose} style={styles.item}>
-          <Text style={{ color: colors.text, fontSize: 17, flex: 1 }}>Cancel</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('chat.cancel')} onPress={onClose} style={styles.item}>
+          <Text style={{ color: colors.text, fontSize: 17, flex: 1 }}>{t('chat.cancel')}</Text>
           <Icon name="close" size={20} />
         </Pressable>
       </View>

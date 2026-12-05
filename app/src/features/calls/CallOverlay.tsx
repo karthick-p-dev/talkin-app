@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Avatar, Icon, IconName } from '../../ui';
 import { CallController, CallState } from './callController';
@@ -49,10 +50,11 @@ function Ctrl({ icon, label, on, tone, onPress, rotate, testID }: { icon: IconNa
 }
 
 function Sheet({ title, text, button, onPress, onClose, testID }: { title: string; text: string; button: string; onPress: () => void; onClose: () => void; testID: string }) {
+  const t = useT();
   const { colors } = useTheme();
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Pressable accessibilityLabel="Close" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.35)' }]} />
+      <Pressable accessibilityLabel={t('common.close')} onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.35)' }]} />
       <View testID={testID} style={[styles.sheet, { backgroundColor: colors.surface }]}>
         <View style={[styles.grab, { backgroundColor: colors.textMuted }]} />
         <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700', marginBottom: 4 }}>{title}</Text>
@@ -68,21 +70,22 @@ function Sheet({ title, text, button, onPress, onClose, testID }: { title: strin
 const openSettings = () => Linking.openSettings().catch(() => {});
 
 function CallScreen({ s, c, speakerOk }: { s: CallState; c: CallController; speakerOk: boolean }) {
+  const t = useT();
   const now = useTick(s.phase === 'active');
   const base = s.avatar?.color ?? '#7986cb';
   const ringing = s.phase === 'calling' || s.phase === 'incoming';
   const status =
-    s.phase === 'ended' ? s.endText ?? 'Call ended'
-    : s.phase === 'failed' || s.phase === 'nomic' ? s.phase === 'failed' ? 'Call ended' : ''
-    : s.phase === 'calling' ? 'Calling…'
-    : s.phase === 'incoming' ? 'Talkin voice call'
-    : s.phase === 'connecting' ? 'Connecting…'
+    s.phase === 'ended' ? s.endText ?? t('calls.ended')
+    : s.phase === 'failed' || s.phase === 'nomic' ? s.phase === 'failed' ? t('calls.ended') : ''
+    : s.phase === 'calling' ? t('calls.calling')
+    : s.phase === 'incoming' ? t('calls.incomingTitle')
+    : s.phase === 'connecting' ? t('calls.connecting')
     : clock(elapsed(s, now));
   const live = s.phase === 'calling' || s.phase === 'connecting' || s.phase === 'active';
   return (
     <LinearGradient colors={[shade(base, 1), shade(base, 0.32)]} style={styles.call} testID="call-screen">
       {live ? (
-        <Pressable testID="call-minimise" accessibilityRole="button" accessibilityLabel="Minimise call" onPress={() => c.minimize(true)} hitSlop={10} style={styles.min}>
+        <Pressable testID="call-minimise" accessibilityRole="button" accessibilityLabel={t('calls.minimise')} onPress={() => c.minimize(true)} hitSlop={10} style={styles.min}>
           <Icon name="chevron-down" size={26} color="#fff" />
         </Pressable>
       ) : null}
@@ -98,27 +101,27 @@ function CallScreen({ s, c, speakerOk }: { s: CallState; c: CallController; spea
       {s.phase === 'active' ? (
         <View style={styles.net}>
           <Icon name="cellular-outline" size={14} color="#fff" />
-          <Text testID="call-net" style={styles.netText}>{s.weak ? 'Weak connection' : 'Good connection'}</Text>
+          <Text testID="call-net" style={styles.netText}>{s.weak ? t('calls.weak') : t('calls.good')}</Text>
         </View>
       ) : null}
       <View style={{ flex: 1 }} />
       {s.phase === 'incoming' ? (
         <View style={[styles.ctrls, { gap: 70 }]}>
-          <Ctrl testID="call-decline" icon="call" label="Decline" tone="end" rotate onPress={() => c.hangup()} />
-          <Ctrl testID="call-accept" icon="call" label="Accept" tone="ok" onPress={() => void c.accept()} />
+          <Ctrl testID="call-decline" icon="call" label={t('calls.decline')} tone="end" rotate onPress={() => c.hangup()} />
+          <Ctrl testID="call-accept" icon="call" label={t('calls.accept')} tone="ok" onPress={() => void c.accept()} />
         </View>
       ) : live ? (
         <View style={styles.ctrls}>
-          <Ctrl testID="call-mute" icon={s.muted ? 'mic-off' : 'mic'} label={s.muted ? 'Muted' : 'Mute'} on={s.muted} onPress={() => c.mute()} />
-          <Ctrl testID="call-end" icon="call" label="End" tone="end" rotate onPress={() => c.hangup()} />
-          {speakerOk ? <Ctrl testID="call-speaker" icon="volume-high" label="Speaker" on={s.speaker} onPress={() => c.speaker()} /> : null}
+          <Ctrl testID="call-mute" icon={s.muted ? 'mic-off' : 'mic'} label={s.muted ? t('calls.muted') : t('calls.mute')} on={s.muted} onPress={() => c.mute()} />
+          <Ctrl testID="call-end" icon="call" label={t('calls.end')} tone="end" rotate onPress={() => c.hangup()} />
+          {speakerOk ? <Ctrl testID="call-speaker" icon="volume-high" label={t('calls.speaker')} on={s.speaker} onPress={() => c.speaker()} /> : null}
         </View>
       ) : null}
       {s.phase === 'failed' ? (
-        <Sheet testID="call-failed" title="Couldn't connect" text="Your network may be blocking calls. Try another Wi-Fi, or mobile data." button="Try again" onPress={() => c.retry()} onClose={() => c.dismiss()} />
+        <Sheet testID="call-failed" title={t('calls.failedTitle')} text={t('calls.failedText')} button={t('calls.tryAgain')} onPress={() => c.retry()} onClose={() => c.dismiss()} />
       ) : null}
       {s.phase === 'nomic' ? (
-        <Sheet testID="call-nomic" title="Turn on the microphone" text="Talkin needs the microphone for calls. You can turn it on in Settings." button="Open Settings" onPress={() => { openSettings(); c.dismiss(); }} onClose={() => c.dismiss()} />
+        <Sheet testID="call-nomic" title={t('calls.nomicTitle')} text={t('calls.nomicText')} button={t('calls.openSettings')} onPress={() => { openSettings(); c.dismiss(); }} onClose={() => c.dismiss()} />
       ) : null}
     </LinearGradient>
   );
@@ -126,12 +129,13 @@ function CallScreen({ s, c, speakerOk }: { s: CallState; c: CallController; spea
 
 // Screen 5: the green bar. The rest of the app stays usable under it.
 export function CallBar({ s, c }: { s: CallState; c: CallController }) {
+  const t = useT();
   const now = useTick(s.phase === 'active');
   return (
-    <Pressable testID="call-bar" accessibilityRole="button" accessibilityLabel="Return to call" onPress={() => c.minimize(false)} style={styles.bar}>
+    <Pressable testID="call-bar" accessibilityRole="button" accessibilityLabel={t('calls.returnToCall')} onPress={() => c.minimize(false)} style={styles.bar}>
       <Icon name="call" size={15} color="#fff" />
-      <Text numberOfLines={1} style={styles.barText}>{s.name} · tap to return</Text>
-      <Text style={styles.barTime}>{s.phase === 'active' ? clock(elapsed(s, now)) : 'Calling…'}</Text>
+      <Text numberOfLines={1} style={styles.barText}>{t('calls.tapToReturn', { name: s.name })}</Text>
+      <Text style={styles.barTime}>{s.phase === 'active' ? clock(elapsed(s, now)) : t('calls.calling')}</Text>
     </Pressable>
   );
 }

@@ -7,6 +7,7 @@ import {
   muteMember, raiseHand, reportRoom, RoomDetail, RoomMember, RoomMessage, roomMessages, SEATS, sendRoomMessage, setAutoAccept, WATCHERS,
 } from '../../api/rooms';
 import { onRoomEvent, ROOM_RESYNC } from '../../realtime/roomEvents';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Avatar, Icon } from '../../ui';
 import { defaultRtc } from '../calls/rtc';
@@ -43,6 +44,7 @@ interface Props {
 let sendCounter = 0;
 
 export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize, onGone }: Props) {
+  const t = useT();
   const { colors, spacing } = useTheme();
   const [roomData, setRoom] = useState<RoomDetail | null>(null);
   const rv = useMemo(() => voice ?? new RoomVoice({ api, rtc: defaultRtc(), send: () => false }), [voice, api]);
@@ -151,24 +153,24 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
       if (e.type === 'room.member_joined') {
         const who = (e.data?.member as RoomMember | undefined)?.user;
         const joined = e.data?.member as RoomMember | undefined;
-        if (who) addLine({ key: `j${who.userId}-${Date.now()}`, sys: `${nameOfFace(who)} joined${roomRef.current?.voice && joined?.role === 'WATCHER' ? ' · waiting' : ''}` });
+        if (who) addLine({ key: `j${who.userId}-${Date.now()}`, sys: t(roomRef.current?.voice && joined?.role === 'WATCHER' ? 'rooms.sys.joinedWaiting' : 'rooms.sys.joined', { name: nameOfFace(who) }) });
       }
       if (e.type === 'room.member_left') {
         const id = Number(e.data?.userId);
         const who = roomRef.current?.members.find((m) => m.user.userId === id)?.user;
-        if (who) addLine({ key: `l${id}-${Date.now()}`, sys: `${nameOfFace(who)} left` });
+        if (who) addLine({ key: `l${id}-${Date.now()}`, sys: t('rooms.sys.left', { name: nameOfFace(who) }) });
       }
       void refresh();
     });
-  }, [roomId, refresh, loadMessages]);
+  }, [roomId, refresh, loadMessages, t]);
 
   useEffect(() => {
     list.current?.scrollToEnd({ animated: false });
   }, [lines.length]);
 
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 10000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 10000);
+    return () => clearInterval(timer);
   }, []);
 
   const mine = room?.myRole ?? null;
@@ -225,7 +227,7 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
       setLines((cur) => (cur.some((x) => x.key === `m${m.id}`) ? cur : [...cur, { key: `m${m.id}`, msg: m }]));
     } catch (e) {
       setDraft(body);
-      setNote(errorText(e, 'Could not send. Try again.'));
+      setNote(errorText(e, t('rooms.errors.send')));
     }
   }
 
@@ -240,7 +242,7 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
       setLines((cur) => (cur.some((x) => x.key === `m${m.id}`) ? cur : [...cur, { key: `m${m.id}`, msg: m }]));
     } catch (e) {
       setDraft(typed);
-      setNote(errorText(e, 'Could not send. Try again.'));
+      setNote(errorText(e, t('rooms.errors.send')));
     }
   }
 
@@ -251,7 +253,7 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
       setOlder(p.nextBefore);
       setLines((cur) => [...p.items.map((m) => ({ key: `m${m.id}`, msg: m })), ...cur.filter((l) => !('msg' in l) || !p.items.some((m) => m.id === l.msg.id))]);
     } catch {
-      setNote('Could not load earlier messages.');
+      setNote(t('rooms.errors.older'));
     }
   }
 
@@ -260,19 +262,19 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
     setSheet(null);
     if (a === 'report') setSheet({ kind: 'report', member });
     else if (a === 'block') setSheet({ kind: 'block', member });
-    else if (a === 'mute' || a === 'mute_lock') await act(() => muteMember(api, roomId, id, a === 'mute_lock'), 'Could not mute.');
-    else if (a === 'accept' || a === 'decline') await act(() => memberAction(api, roomId, id, a), a === 'accept' ? 'Could not accept.' : 'Could not decline.');
-    else if (a === 'unmute') await act(() => memberAction(api, roomId, id, 'unmute'), 'Could not unmute.');
-    else await act(() => memberAction(api, roomId, id, a as MemberAction), 'That did not work. Try again.');
+    else if (a === 'mute' || a === 'mute_lock') await act(() => muteMember(api, roomId, id, a === 'mute_lock'), t('rooms.errors.mute'));
+    else if (a === 'accept' || a === 'decline') await act(() => memberAction(api, roomId, id, a), a === 'accept' ? t('rooms.errors.accept') : t('rooms.errors.decline'));
+    else if (a === 'unmute') await act(() => memberAction(api, roomId, id, 'unmute'), t('rooms.errors.unmute'));
+    else await act(() => memberAction(api, roomId, id, a as MemberAction), t('rooms.errors.generic'));
   }
 
   async function report(member: RoomMember, reason: string) {
     setSheet(null);
     try {
       await reportRoom(api, roomId, reason, member.user.userId);
-      setNote('Thanks, we got your report.');
+      setNote(t('rooms.report.thanks'));
     } catch (e) {
-      setNote(errorText(e, 'Could not send the report. Try again.'));
+      setNote(errorText(e, t('rooms.errors.report')));
     }
   }
 
@@ -280,10 +282,10 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
     setSheet(null);
     try {
       await blockUser(api, member.user.userId);
-      setNote(`Blocked ${nameOfFace(member.user)}`);
+      setNote(t('rooms.blocked', { name: nameOfFace(member.user) }));
       void refresh();
     } catch {
-      setNote('Could not block. Try again.');
+      setNote(t('rooms.errors.block'));
     }
   }
 
@@ -291,10 +293,10 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
   if (!room) {
     return (
       <View style={[styles.fill, { backgroundColor: colors.surface, padding: spacing.xl, paddingTop: 60 }]}>
-        <Text style={{ color: failed ? colors.danger : colors.textMuted }}>{failed ? 'Could not load the party.' : 'Loading party'}</Text>
+        <Text style={{ color: failed ? colors.danger : colors.textMuted }}>{failed ? t('rooms.errors.load') : t('rooms.loading')}</Text>
         {failed ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Back to Party" onPress={onBack} style={{ marginTop: spacing.md }}>
-            <Text style={{ color: colors.text, fontWeight: '600' }}>Back to Party</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.backToParty')} onPress={onBack} style={{ marginTop: spacing.md }}>
+            <Text style={{ color: colors.text, fontWeight: '600' }}>{t('rooms.backToParty')}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -306,7 +308,7 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.fill, { backgroundColor: colors.surface }]} testID="room-screen">
       <View style={[styles.head, { paddingHorizontal: spacing.md }]}>
         {onMinimize ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Minimise party" onPress={onMinimize} hitSlop={8}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.minimise')} onPress={onMinimize} hitSlop={8}>
             <Icon name="chevron-down" size={22} />
           </Pressable>
         ) : null}
@@ -318,12 +320,12 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
           <Text testID="room-subtitle" style={{ color: colors.textMuted, fontSize: 11 }}>{roomSubtitle(room, watching)}</Text>
         </View>
         {mine === 'HOST' ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="End party" onPress={() => setSheet({ kind: 'end' })} style={[styles.pill, { backgroundColor: colors.fill }]}>
-            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 12 }}>End party</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.endParty')} onPress={() => setSheet({ kind: 'end' })} style={[styles.pill, { backgroundColor: colors.fill }]}>
+            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 12 }}>{t('rooms.endParty')}</Text>
           </Pressable>
         ) : null}
-        <Pressable accessibilityRole="button" accessibilityLabel="Leave" onPress={leave} style={[styles.pill, { backgroundColor: 'rgba(255,59,48,0.12)' }]}>
-          <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 12 }}>Leave</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.leave')} onPress={leave} style={[styles.pill, { backgroundColor: 'rgba(255,59,48,0.12)' }]}>
+          <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 12 }}>{t('rooms.leave')}</Text>
         </Pressable>
       </View>
 
@@ -334,7 +336,7 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
               key={m.user.userId}
               testID="seat"
               accessibilityRole="button"
-              accessibilityLabel={`Seat ${nameOfFace(m.user)}`}
+              accessibilityLabel={t('rooms.seat', { name: nameOfFace(m.user) })}
               onPress={() => setSheet({ kind: 'person', member: m })}
               style={styles.seat}
             >
@@ -352,14 +354,14 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
                   </View>
                 ) : null}
               </View>
-              <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 10 }}>{m.user.userId === myId ? 'You' : nameOfFace(m.user)}</Text>
+              <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 10 }}>{m.user.userId === myId ? t('rooms.you') : nameOfFace(m.user)}</Text>
             </Pressable>
           ) : (
             <View key={`free${i}`} testID="seat-free" style={styles.seat}>
               <View style={[styles.empty, { borderColor: colors.textMuted, backgroundColor: colors.fill }]}>
                 <Text style={{ color: colors.textMuted, fontSize: 16 }}>+</Text>
               </View>
-              <Text style={{ color: colors.textMuted, fontSize: 10 }}>Free</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 10 }}>{t('rooms.free')}</Text>
             </View>
           ),
         )}
@@ -370,19 +372,19 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
           key={`fail${m.user.userId}`}
           testID="link-failed-card"
           icon="warning-outline"
-          title={`Can't hear ${nameOfFace(m.user)}`}
-          text="Their network blocks a direct link."
-          action="Try again"
+          title={t('rooms.link.title', { name: nameOfFace(m.user) })}
+          text={t('rooms.link.text')}
+          action={t('rooms.link.retry')}
           onAction={() => rv.retry(m.user.userId)}
         />
       ))}
 
       {isVoice && vs.mutedBy && !vs.locked && !watching ? (
-        <StatusCard testID="muted-card" icon="mic-off-outline" tone="danger" title={`${vs.mutedBy.name} muted you`} text="You can unmute yourself." action="Unmute" onAction={() => void rv.toggleMute()} />
+        <StatusCard testID="muted-card" icon="mic-off-outline" tone="danger" title={t('rooms.mutedCard.title', { name: vs.mutedBy.name })} text={t('rooms.mutedCard.text')} action={t('rooms.mic.unmute')} onAction={() => void rv.toggleMute()} />
       ) : null}
 
       {isVoice && vs.askingMic && !watching ? (
-        <StatusCard testID="mic-ask-card" icon="mic-outline" title="Allow the microphone" text="So you can talk in the party" />
+        <StatusCard testID="mic-ask-card" icon="mic-outline" title={t('rooms.micAsk.title')} text={t('rooms.micAsk.text')} />
       ) : null}
 
       {isVoice && vs.micDenied && !vs.askingMic && !watching ? (
@@ -390,14 +392,14 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
           testID="mic-denied-card"
           icon="mic-off-outline"
           tone="danger"
-          title="Microphone is off"
-          text="So you can talk in the party, allow the microphone. You stay muted for now."
-          action="Open Settings"
+          title={t('rooms.micDenied.title')}
+          text={t('rooms.micDenied.text')}
+          action={t('rooms.micDenied.action')}
           onAction={openSettings}
         />
       ) : null}
 
-      {warn ? <StatusCard testID="expiring-card" icon="time-outline" tone="danger" title="This party ends in 5 minutes" /> : null}
+      {warn ? <StatusCard testID="expiring-card" icon="time-outline" tone="danger" title={t('rooms.expiring')} /> : null}
 
       <WaitingRow
         watchers={watchers}
@@ -406,27 +408,27 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
         voice={isVoice}
         autoAccept={room.autoAccept}
         onOpen={(m) => setSheet({ kind: 'person', member: m })}
-        onAccept={(m) => act(() => memberAction(api, roomId, m.user.userId, 'accept'), 'Could not accept.')}
-        onAuto={(on) => act(() => setAutoAccept(api, roomId, on), 'Could not change auto-accept.')}
+        onAccept={(m) => act(() => memberAction(api, roomId, m.user.userId, 'accept'), t('rooms.errors.accept'))}
+        onAuto={(on) => act(() => setAutoAccept(api, roomId, on), t('rooms.errors.auto'))}
       />
 
       {watching && isVoice ? (
-        <StatusCard testID="waiting-card" icon="time-outline" title="Waiting for the host" text={`${nameOfFace(room.host)} will let you in. You can read the chat.`} />
+        <StatusCard testID="waiting-card" icon="time-outline" title={t('rooms.waitingHost.title')} text={t('rooms.waitingHost.text', { name: nameOfFace(room.host) })} />
       ) : null}
 
       {watching && !isVoice ? (
         <View testID="watch-strip" style={[styles.banner, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
           <Text style={{ color: colors.text, fontSize: 12.5, flex: 1 }}>
-            {`Waiting list ${watchers.length}/${WATCHERS} · you are #${myWatchIndex + 1}`}
+            {t('rooms.watchStrip', { fill: `${watchers.length}/${WATCHERS}`, place: myWatchIndex + 1 })}
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={iRaised ? 'Lower hand' : 'Raise hand'}
-            onPress={() => act(() => (iRaised ? lowerHand(api, roomId) : raiseHand(api, roomId)), 'Could not change your hand.')}
+            accessibilityLabel={iRaised ? t('rooms.hand.lower') : t('rooms.hand.raise')}
+            onPress={() => act(() => (iRaised ? lowerHand(api, roomId) : raiseHand(api, roomId)), t('rooms.errors.hand'))}
             style={[styles.ok, { backgroundColor: colors.accent, flexDirection: 'row', gap: 4 }]}
           >
             <Text style={{ fontSize: 12 }}>✋</Text>
-            <Text style={{ color: colors.onAccent, fontWeight: '700', fontSize: 12 }}>{iRaised ? 'Lower hand' : 'Raise hand'}</Text>
+            <Text style={{ color: colors.onAccent, fontWeight: '700', fontSize: 12 }}>{iRaised ? t('rooms.hand.lower') : t('rooms.hand.raise')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -444,12 +446,12 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
         ListHeaderComponent={
           <>
             {older != null ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Earlier messages" onPress={showOlder} style={{ alignSelf: 'center', padding: 6 }}>
-                <Text style={{ color: colors.textMuted, fontSize: 12 }}>Earlier messages</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.earlier')} onPress={showOlder} style={{ alignSelf: 'center', padding: 6 }}>
+                <Text style={{ color: colors.textMuted, fontSize: 12 }}>{t('rooms.earlier')}</Text>
               </Pressable>
             ) : null}
             {watching && !isVoice ? (
-              <Text style={[styles.sys, { color: colors.textMuted }]}>You can read the chat and see who is in the party. You can type after you get a seat.</Text>
+              <Text style={[styles.sys, { color: colors.textMuted }]}>{t('rooms.watchNote')}</Text>
             ) : null}
           </>
         }
@@ -469,10 +471,10 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
                   theirLang={room.language}
                   auto={meP != null && meP.autoTranslate !== false}
                   style={{ color: colors.text, fontSize: 12.5 }}
-                  prefix={<Text style={{ fontWeight: '700', fontSize: 11.5 }}>{`${item.msg.senderId === myId ? 'You' : nameOfFace(item.msg.sender)}  `}</Text>}
+                  prefix={<Text style={{ fontWeight: '700', fontSize: 11.5 }}>{`${item.msg.senderId === myId ? t('rooms.you') : nameOfFace(item.msg.sender)}  `}</Text>}
                 />
                 {prefs.showYouWrote && wrote[item.msg.id] ? (
-                  <Text testID="you-wrote" style={{ color: colors.textMuted, opacity: 0.8, fontSize: 11, marginTop: 3 }}>You wrote: {wrote[item.msg.id]}</Text>
+                  <Text testID="you-wrote" style={{ color: colors.textMuted, opacity: 0.8, fontSize: 11, marginTop: 3 }}>{t('rooms.youWrote', { text: wrote[item.msg.id] })}</Text>
                 ) : null}
               </View>
             </View>
@@ -483,7 +485,7 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
       {note ? <Text accessibilityRole="alert" style={{ color: colors.textMuted, fontSize: 12, paddingHorizontal: spacing.lg, paddingBottom: 4 }}>{note}</Text> : null}
 
       {isVoice && vs.locked && !watching ? (
-        <Text testID="muted-by-host" style={{ color: colors.textMuted, fontSize: 11, textAlign: 'right', paddingHorizontal: spacing.lg }}>Muted by host</Text>
+        <Text testID="muted-by-host" style={{ color: colors.textMuted, fontSize: 11, textAlign: 'right', paddingHorizontal: spacing.lg }}>{t('rooms.mic.lockedByHost')}</Text>
       ) : null}
 
       {writeOn && canType ? (
@@ -503,7 +505,7 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
         {canType ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Translate what I write"
+            accessibilityLabel={t('rooms.translateWrite')}
             accessibilityState={{ selected: writeOn }}
             onPress={() => setWriteOn((on) => !on)}
             style={[styles.send, { backgroundColor: writeOn ? colors.translateBg : colors.fill }]}
@@ -512,8 +514,8 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
           </Pressable>
         ) : null}
         <TextInput
-          accessibilityLabel="Party message"
-          placeholder={canType ? 'Say something…' : silenced ? 'You are muted' : isVoice && watching ? 'Waiting to be let in…' : "Watchers can't type yet"}
+          accessibilityLabel={t('rooms.message')}
+          placeholder={canType ? t('rooms.ph.say') : silenced ? t('rooms.ph.muted') : isVoice && watching ? t('rooms.ph.waiting') : t('rooms.ph.watchers')}
           placeholderTextColor={colors.textMuted}
           editable={!!canType}
           maxLength={MESSAGE_MAX}
@@ -525,7 +527,7 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
         {canType ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Send"
+            accessibilityLabel={t('rooms.send')}
             accessibilityState={{ disabled: !draft.trim() }}
             disabled={!draft.trim()}
             onPress={send}
@@ -568,8 +570,8 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
       {sheet?.kind === 'report' ? (
         <ReportSheet
           name={nameOfFace(sheet.member.user)}
-          title={`Report ${nameOfFace(sheet.member.user)}`}
-          note="They won't know you reported. We look at the last messages in the party."
+          title={t('rooms.report.title', { name: nameOfFace(sheet.member.user) })}
+          note={t('rooms.report.note')}
           onReport={(r) => report(sheet.member, r)}
           onCancel={() => setSheet(null)}
         />
@@ -579,7 +581,7 @@ export function RoomScreen({ api, roomId, myId, topic, onBack, voice, onMinimize
         <EndRoomSheet
           onEnd={async () => {
             setSheet(null);
-            await act(() => endRoom(api, roomId), 'Could not end the party.');
+            await act(() => endRoom(api, roomId), t('rooms.errors.end'));
           }}
           onCancel={() => setSheet(null)}
         />

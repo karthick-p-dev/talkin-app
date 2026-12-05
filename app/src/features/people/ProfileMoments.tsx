@@ -8,6 +8,7 @@ import { MomentMenu } from '../moments/MomentMenu';
 import { MomentScreen } from '../moments/MomentScreen';
 import { PhotoViewer } from '../moments/PhotoViewer';
 import { getMyProfile } from '../profile/profileApi';
+import { useT } from '../../i18n';
 
 export const MOMENTS_STEP = 12;
 
@@ -21,6 +22,7 @@ interface Props {
 // Moments list for a profile: the same cards as the Moments tab, 12 shown at a time. Tapping a card opens the moment with its comments.
 export function ProfileMoments({ api, userId, onOpenProfile, onRemoved }: Props) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const [items, setItems] = useState<Moment[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [shown, setShown] = useState(MOMENTS_STEP);
@@ -134,9 +136,9 @@ export function ProfileMoments({ api, userId, onOpenProfile, onRemoved }: Props)
 
   return (
     <View testID="profile-moments" style={{ gap: spacing.sm }}>
-      {failed ? <Text style={{ color: colors.danger }}>Could not load moments.</Text> : null}
+      {failed ? <Text style={{ color: colors.danger }}>{t('people.momentsFailed')}</Text> : null}
       {items && items.length === 0 && !failed ? (
-        <Text testID="profile-moments-empty" style={{ color: colors.textMuted, textAlign: 'center', paddingVertical: 20 }}>No moments yet</Text>
+        <Text testID="profile-moments-empty" style={{ color: colors.textMuted, textAlign: 'center', paddingVertical: 20 }}>{t('people.momentsEmpty')}</Text>
       ) : null}
       <View>
         {visible.map((m) => (
@@ -156,8 +158,8 @@ export function ProfileMoments({ api, userId, onOpenProfile, onRemoved }: Props)
         ))}
       </View>
       {more ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Show more moments" onPress={showMore} style={{ alignItems: 'center', padding: 10 }}>
-          <Text style={{ color: colors.accent, fontWeight: '600' }}>Show more</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('people.showMoreMoments')} onPress={showMore} style={{ alignItems: 'center', padding: 10 }}>
+          <Text style={{ color: colors.accent, fontWeight: '600' }}>{t('people.showMore')}</Text>
         </Pressable>
       ) : null}
       {detailView}
