@@ -166,17 +166,30 @@ class RoomVoiceIntegrationTest {
     }
 
     @Test
-    void voiceRoomNeedsPrivateJoinPolicy() throws Exception {
-        long host = user();
+    void voiceRoomForEveryoneWaitsForTheHostAndNeverAutoAccepts() throws Exception {
+        long host = user(), stranger = user();
         Res r = post("/api/rooms", host, "{\"topic\":\"Speak\",\"language\":\"en\",\"joinPolicy\":\"EVERYONE\",\"voice\":true}");
-        assertEquals(400, r.status());
-        assertEquals("VOICE_NEEDS_PRIVATE_ROOM", r.body().get("code").asText());
-        assertEquals(400, post("/api/rooms", host, "{\"topic\":\"Speak\",\"language\":\"en\",\"voice\":true}").status());
-        long id = voiceRoom(host, "FOLLOWING");
+        assertEquals(201, r.status());
+        long id = r.body().get("id").asLong();
         assertTrue(get("/api/rooms/" + id, host).body().get("voice").asBoolean());
-        Res up = call(HttpMethod.PUT, "/api/rooms/" + id, host, "{\"joinPolicy\":\"EVERYONE\"}");
-        assertEquals(400, up.status());
-        assertEquals("VOICE_NEEDS_PRIVATE_ROOM", up.body().get("code").asText());
+        // a stranger may join, but only waits: no seat, so no voice link to anyone
+        assertEquals("WATCHER", join(id, stranger).body().get("myRole").asText());
+        // auto-accept cannot be switched on for a voice room open to everyone
+        Res auto = post("/api/rooms/" + id + "/auto-accept", host, "{\"enabled\":true}");
+        assertEquals(400, auto.status());
+        assertEquals("AUTO_ACCEPT_NEEDS_PRIVATE_ROOM", auto.body().get("code").asText());
+        assertEquals("WATCHER", roleOf(id, stranger));
+        seat(id, host, stranger);
+        assertEquals("MEMBER", roleOf(id, stranger));
+        // a voice room with no policy also defaults to everyone
+        assertEquals(201, post("/api/rooms", user(), "{\"topic\":\"Speak\",\"language\":\"en\",\"voice\":true}").status());
+        // switching a private voice room with auto-accept on to everyone turns auto-accept off
+        long host2 = user();
+        long priv = voiceRoom(host2, "FOLLOWING");
+        assertEquals(204, post("/api/rooms/" + priv + "/auto-accept", host2, "{\"enabled\":true}").status());
+        assertTrue(get("/api/rooms/" + priv, host2).body().get("autoAccept").asBoolean());
+        assertEquals(200, call(HttpMethod.PUT, "/api/rooms/" + priv, host2, "{\"joinPolicy\":\"EVERYONE\"}").status());
+        assertFalse(get("/api/rooms/" + priv, host2).body().get("autoAccept").asBoolean());
         assertFalse(get("/api/rooms/" + chatRoom(user()), host).body().get("voice").asBoolean());
     }
 
