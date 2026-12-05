@@ -57,6 +57,7 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
   const [myId, setMyId] = useState<number | null>(null);
   const [anyUnread, setAnyUnread] = useState(false);
   const [homeFull, setHomeFull] = useState(false);
+  const [settingsFull, setSettingsFull] = useState(false);
   const [roomsKey, setRoomsKey] = useState(0);
   const [session, setSession] = useState<{ id: number; topic?: string } | null>(null);
   const [roomShown, setRoomShown] = useState(false);
@@ -168,7 +169,7 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
         ) : null}
         {active === 'me' && !settings ? <MeScreen api={api} onOpenSettings={() => setSettings(true)} onOpenProfile={openProfile} onFinishProfile={setFinishing} /> : null}
         {active === 'me' && settings ? (
-          <SettingsScreen api={api} store={store} onBack={() => setSettings(false)} onLoggedOut={onLoggedOut} />
+          <SettingsScreen api={api} store={store} onBack={() => setSettings(false)} onLoggedOut={onLoggedOut} onFullScreen={setSettingsFull} />
         ) : null}
       </View>
       {session ? (
@@ -208,11 +209,11 @@ export function MainTabs({ api, store, onLoggedOut }: { api: ApiClient; store: T
         </View>
       ) : null}
       {session && !roomShown && !top ? (
-        <View style={[styles.roomBar, { bottom: open || ((active === 'home' || active === 'moments') && homeFull) ? 14 : 92 }]}>
+        <View style={[styles.roomBar, { bottom: open || settingsFull || ((active === 'home' || active === 'moments') && homeFull) ? 14 : 92 }]}>
           <RoomBarHost voice={roomVoice} topic={session.topic} onOpen={() => setRoomShown(true)} onLeave={async () => { await leaveRoom(api, session.id).catch(() => {}); closeRoom(); }} />
         </View>
       ) : null}
-      {open || top || roomShown || ((active === 'home' || active === 'moments') && homeFull) ? null : (
+      {open || top || roomShown || settingsFull || ((active === 'home' || active === 'moments') && homeFull) ? null : (
         <View style={styles.bar}>
           <TabBar tabs={TABS.map((tab) => ({ ...tab, label: t(tab.label), ...(tab.key === 'chats' ? { dot: anyUnread } : {}) }))} activeKey={active} onChange={(k) => { setLayers([]); setActive(k); }} />
         </View>

@@ -4,6 +4,7 @@ import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Group, Icon } from '../../ui';
 import { COUNTRIES, countryName } from './countries';
+import { regionName } from '../../i18n/region';
 import { flagOf } from './flag';
 import { PickerSheet, PickItem } from './PickerSheet';
 
@@ -46,7 +47,7 @@ export function birthYears(now = new Date().getFullYear()): PickItem[] {
   return out;
 }
 
-const COUNTRY_ITEMS: PickItem[] = COUNTRIES.map((c) => ({ key: c.code, label: c.name, prefix: flagOf(c.code) }));
+const countryItems = (): PickItem[] => COUNTRIES.map((c) => ({ key: c.code, label: regionName(c.code, c.name), prefix: flagOf(c.code) }));
 
 type Which = 'gender' | 'birthYear' | 'country';
 
@@ -109,7 +110,7 @@ export function useBasicFields({ username, values, onChange, locks = {}, hints, 
     ) : open === 'birthYear' ? (
       <PickerSheet title={t('profile.birthYear')} items={birthYears()} selected={values.birthYear} onPick={pick('birthYear')} onClose={close} />
     ) : open === 'country' ? (
-      <PickerSheet title={t('profile.country')} items={COUNTRY_ITEMS} selected={values.country} searchable onPick={pick('country')} onClose={close} />
+      <PickerSheet title={t('profile.country')} items={countryItems()} selected={values.country} searchable onPick={pick('country')} onClose={close} />
     ) : null;
 
   return { group, sheet };

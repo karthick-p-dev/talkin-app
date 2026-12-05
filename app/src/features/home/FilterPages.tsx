@@ -1,6 +1,7 @@
 import { ReactNode, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { COUNTRIES } from '../../data/countries';
+import { regionName } from '../../i18n/region';
 import { LANGUAGES } from '../../data/languages';
 import { useTheme } from '../../theme';
 import { Cell, Group, Icon, SearchField } from '../../ui';
@@ -73,7 +74,7 @@ export function FilterPage({ value, onChange, onBack, onApply, onReset, onPickGe
         <Group>
           <Cell label={t('home.gender.title')} value={genderText(value.gender)} chevron onPress={onPickGender} />
           <Cell label={t('home.language')} value={lang ? lang.english : t('home.any')} chevron onPress={onPickLanguage} />
-          <Cell label={t('home.country')} value={country ? country.english : t('home.any')} chevron onPress={onPickCountry} />
+          <Cell label={t('home.country')} value={country ? regionName(country.code, country.english) : t('home.any')} chevron onPress={onPickCountry} />
           <View style={[styles.toggle, { padding: spacing.lg }]}>
             <Text style={{ color: colors.text, fontSize: 17 }}>{t('home.recentOnly')}</Text>
             <Switch accessibilityLabel={t('home.recentOnly')} value={value.recent} onValueChange={(v) => onChange({ ...value, recent: v })} trackColor={{ false: colors.fill, true: colors.onlineDot }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} />
@@ -150,13 +151,17 @@ const LANG_ROWS = LANGUAGES.map((l) => ({
   search: `${l.native} ${l.english} ${l.code}`.toLowerCase(),
 }));
 
-const COUNTRY_ROWS = COUNTRIES.map((c) => ({
-  key: c.code,
-  primary: c.english,
-  secondary: c.native === c.english ? undefined : c.native,
-  leading: flagOf(c.code),
-  search: `${c.native} ${c.english} ${c.code}`.toLowerCase(),
-}));
+const countryRows = () =>
+  COUNTRIES.map((c) => {
+    const shown = regionName(c.code, c.english);
+    return {
+      key: c.code,
+      primary: shown,
+      secondary: c.native === shown ? undefined : c.native,
+      leading: flagOf(c.code),
+      search: `${c.native} ${c.english} ${shown} ${c.code}`.toLowerCase(),
+    };
+  });
 
 export function LanguagePage({ selected, onPick, onBack }: { selected: string; onPick: (code: string) => void; onBack: () => void }) {
   const t = useT();
@@ -165,7 +170,7 @@ export function LanguagePage({ selected, onPick, onBack }: { selected: string; o
 
 export function CountryPage({ selected, onPick, onBack }: { selected: string; onPick: (code: string) => void; onBack: () => void }) {
   const t = useT();
-  return <PickerPage title={t('home.country')} searchLabel={t('home.searchCountries')} anyLabel={t('home.anyCountry')} rows={COUNTRY_ROWS} selected={selected} onPick={onPick} onBack={onBack} />;
+  return <PickerPage title={t('home.country')} searchLabel={t('home.searchCountries')} anyLabel={t('home.anyCountry')} rows={countryRows()} selected={selected} onPick={onPick} onBack={onBack} />;
 }
 
 const styles = StyleSheet.create({
