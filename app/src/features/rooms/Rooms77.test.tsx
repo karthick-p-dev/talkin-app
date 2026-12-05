@@ -84,12 +84,12 @@ beforeEach(() => {
   mockMic.setMuted.mockClear();
 });
 
-test('New room: Voice + chat is the default, Everyone is chat only, the switch and the network note show', async () => {
+test('New room: Voice + chat is the default, the switch and the network note show', async () => {
   const w = world([member(ME, 'HOST')], { myRole: 'HOST', host: ME });
   await openRooms(w);
   await fireEvent.press(await screen.findByLabelText('Start a party'));
   expect(screen.getByLabelText('Voice + chat').props.accessibilityState.selected).toBe(true);
-  expect(screen.getByLabelText('Everyone · chat only').props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByLabelText('Everyone').props.accessibilityState.disabled).toBe(false);
   expect(screen.getByTestId('network-note')).toBeTruthy();
   expect(screen.getByText('People who can talk')).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Topic'), 'Coffee');
@@ -99,15 +99,30 @@ test('New room: Voice + chat is the default, Everyone is chat only, the switch a
   await waitFor(() => expect(w.bodies['POST /api/rooms/7/auto-accept']).toEqual({ enabled: true }));
 });
 
+test('New room: a voice party can be open to Everyone, the host accepts each person and auto-accept is off', async () => {
+  const w = world([member(ME, 'HOST')], { myRole: 'HOST', host: ME });
+  await openRooms(w);
+  await fireEvent.press(await screen.findByLabelText('Start a party'));
+  await fireEvent(screen.getByLabelText('Let people in without asking'), 'valueChange', true);
+  await fireEvent.press(screen.getByLabelText('Everyone'));
+  expect(screen.getByLabelText('Everyone').props.accessibilityState.selected).toBe(true);
+  expect(screen.getByLabelText('Let people in without asking').props.disabled).toBe(true);
+  expect(screen.getByText(/You accept each person/)).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Topic'), 'Coffee');
+  await fireEvent.press(screen.getByLabelText('Start party'));
+  await waitFor(() => expect(w.bodies['POST /api/rooms']).toEqual({ topic: 'Coffee', language: 'es', joinPolicy: 'EVERYONE', voice: true }));
+  expect(w.bodies['POST /api/rooms/7/auto-accept']).toBeUndefined();
+});
+
 test('New room: Chat only allows Everyone and hides the voice parts', async () => {
   const w = world([member(ME, 'HOST')], { myRole: 'HOST', host: ME, voice: false });
   await openRooms(w);
   await fireEvent.press(await screen.findByLabelText('Start a party'));
   await fireEvent.press(screen.getByLabelText('Chat only'));
-  expect(screen.getByLabelText('Everyone · chat only').props.accessibilityState.disabled).toBe(false);
+  expect(screen.getByLabelText('Everyone').props.accessibilityState.disabled).toBe(false);
   expect(screen.queryByTestId('network-note')).toBeNull();
   expect(screen.queryByLabelText('Let people in without asking')).toBeNull();
-  await fireEvent.press(screen.getByLabelText('Everyone · chat only'));
+  await fireEvent.press(screen.getByLabelText('Everyone'));
   await fireEvent.changeText(screen.getByLabelText('Topic'), 'Coffee');
   await fireEvent.press(screen.getByLabelText('Start party'));
   await waitFor(() => expect(w.bodies['POST /api/rooms']).toEqual({ topic: 'Coffee', language: 'es', joinPolicy: 'EVERYONE', voice: false }));

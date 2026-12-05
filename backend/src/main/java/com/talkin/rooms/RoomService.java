@@ -97,7 +97,6 @@ public class RoomService {
         String topic = cleanTopic(rawTopic);
         String language = rawLanguage == null ? "" : rawLanguage.trim().toLowerCase(Locale.ROOT);
         if (language.isEmpty() || language.length() > 10) throw bad("INVALID_LANGUAGE", "language is required");
-        if (voice) requirePrivate(policy);
         Instant now = Instant.now(clock);
         if (rooms.existsByHostIdAndState(me, Room.State.LIVE)) {
             throw new RoomException(HttpStatus.CONFLICT, "ALREADY_HOSTING", "You already host a live room");
@@ -293,8 +292,9 @@ public class RoomService {
         if (rawTopic == null && policy == null) throw bad("INVALID_REQUEST", "Nothing to change");
         if (rawTopic != null) room.setTopic(cleanTopic(rawTopic));
         if (policy != null) {
-            if (room.isVoice()) requirePrivate(policy);
             room.setJoinPolicy(policy);
+            // Strangers in a voice room only get a seat (and see each other's network address) when the host accepts them.
+            if (room.isVoice() && policy == JoinPolicy.EVERYONE) room.setAutoAccept(false);
         }
         emit(room, RoomEvents.UPDATED, null, Map.of("topic", room.getTopic(), "joinPolicy", room.getJoinPolicy(),
                 "autoAccept", room.isAutoAccept()));
@@ -306,6 +306,9 @@ public class RoomService {
         if (enabled == null) throw bad("INVALID_REQUEST", "enabled is required");
         Room room = liveLocked(id);
         if (!me.equals(room.getHostId())) throw notAllowed();
+        if (enabled && room.isVoice() && room.getJoinPolicy() == JoinPolicy.EVERYONE) {
+            throw bad("AUTO_ACCEPT_NEEDS_PRIVATE_ROOM", "In a voice party for everyone, the host accepts each person");
+        }
         room.setAutoAccept(enabled);
         emit(room, RoomEvents.UPDATED, null, Map.of("topic", room.getTopic(), "joinPolicy", room.getJoinPolicy(),
                 "autoAccept", enabled));
@@ -580,12 +583,6 @@ public class RoomService {
                 .orElseThrow(() -> new RoomException(HttpStatus.NOT_FOUND, "NOT_IN_ROOM", "That person is not in this room"));
         if (!m.isSeated()) throw new RoomException(HttpStatus.CONFLICT, "NOT_SEATED", "Only seated people can do this");
         return m;
-    }
-
-    private static void requirePrivate(JoinPolicy policy) {
-        if (policy == null || policy == JoinPolicy.EVERYONE) {
-            throw bad("VOICE_NEEDS_PRIVATE_ROOM", "A voice room must be for people the host follows or by invite");
-        }
     }
 
     private Room lock(Long id) {

@@ -9,7 +9,7 @@ import { getMyProfile } from '../profile/profileApi';
 import { PickerSheet } from '../profile/PickerSheet';
 
 const WHO: [JoinPolicy, string][] = [
-  ['EVERYONE', 'Everyone · chat only'],
+  ['EVERYONE', 'Everyone'],
   ['FOLLOWING', 'People I follow'],
   ['INVITE', 'Invite only'],
 ];
@@ -50,6 +50,7 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
 
   const chips = mine.includes(lang) ? mine : [...mine, lang];
   const ready = topic.trim().length > 0 && !busy;
+  const openToAll = voice && policy === 'EVERYONE';
 
   async function start() {
     if (!ready) return;
@@ -57,7 +58,7 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
     setError(null);
     try {
       const room = await createRoom(api, topic.trim(), lang, policy, voice);
-      if (voice && auto) await setAutoAccept(api, room.id, true).catch(() => {});
+      if (voice && auto && policy !== 'EVERYONE') await setAutoAccept(api, room.id, true).catch(() => {});
       onCreated(room.id, room.topic);
     } catch (e) {
       setError(errorText(e, 'Could not start the party. Try again.'));
@@ -110,21 +111,21 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
         </View>
         <Label text="PARTY TYPE" />
         <View style={styles.chips}>
-          <Choice label="Voice + chat" on={voice} onPress={() => { setVoice(true); if (policy === 'EVERYONE') setPolicy('FOLLOWING'); }} />
+          <Choice label="Voice + chat" on={voice} onPress={() => setVoice(true)} />
           <Choice label="Chat only" on={!voice} onPress={() => setVoice(false)} />
         </View>
         <Label text="WHO CAN JOIN" />
         <View style={styles.chips}>
           {WHO.map(([k, label]) => (
-            <Choice key={k} label={label} on={policy === k} disabled={voice && k === 'EVERYONE'} onPress={() => setPolicy(k)} />
+            <Choice key={k} label={label} on={policy === k} onPress={() => { setPolicy(k); if (k === 'EVERYONE') setAuto(false); }} />
           ))}
         </View>
         <Line left="Max people" right={String(SEATS)} />
         {voice ? <Line left="People who can talk" right={`up to ${SEATS}`} /> : null}
         {voice ? (
           <View style={[styles.line, { borderBottomColor: colors.glassBorder, alignItems: 'center' }]}>
-            <Text style={{ color: colors.text, fontSize: 14 }}>Let people in without asking</Text>
-            <Switch accessibilityLabel="Let people in without asking" value={auto} onValueChange={setAuto} trackColor={{ true: colors.onlineDot }} />
+            <Text style={{ color: openToAll ? colors.textMuted : colors.text, fontSize: 14 }}>Let people in without asking</Text>
+            <Switch accessibilityLabel="Let people in without asking" value={auto && !openToAll} disabled={openToAll} onValueChange={setAuto} trackColor={{ true: colors.onlineDot }} />
           </View>
         ) : null}
         <Line left="Waiting list" right={String(WATCHERS)} />
@@ -133,7 +134,9 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
           <View testID="network-note" style={[styles.note, { backgroundColor: colors.fill }]}>
             <Icon name="lock-closed-outline" size={14} color={colors.textMuted} />
             <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17, flex: 1 }}>
-              Voice parties show your network address to the others in the party. Use "People I follow" or "Invite only" for voice.
+              {openToAll
+                ? 'Anyone can ask to join. You accept each person, and only people you accept hear you and see your network address.'
+                : 'Voice parties show your network address to the others in the party.'}
             </Text>
           </View>
         ) : null}
