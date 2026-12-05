@@ -32,8 +32,6 @@ interface Props {
   right?: ReactNode;
   onFollowing: () => void;
   onFollowers: () => void;
-  onMoments?: () => void;
-  onReviews?: () => void;
   onLikes?: () => void;
   onVisitors?: () => void;
   aboutFooter?: ReactNode;
@@ -44,7 +42,7 @@ interface Props {
 
 const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
 
-export function ProfileBody({ p, left, right, onFollowing, onFollowers, onMoments, onReviews, onLikes, onVisitors, aboutFooter, emptyAbout, online }: Props) {
+export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes, onVisitors, aboutFooter, emptyAbout, online }: Props) {
   const { colors, spacing, scheme } = useTheme();
   const name = p.displayName || p.username;
   const place = flagLabel(p.country);
@@ -84,14 +82,6 @@ export function ProfileBody({ p, left, right, onFollowing, onFollowers, onMoment
           <Pressable accessibilityRole="button" accessibilityLabel="Followers list" onPress={onFollowers} style={styles.count}>
             <Text testID="followers-count" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.followersCount ?? 0}</Text>
             <Text style={{ color: colors.textMuted, fontSize: 11 }}>Followers</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Moments" onPress={onMoments} style={styles.count}>
-            <Text testID="moments-count" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.momentCount ?? 0}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 11 }}>Moments</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Reviews" onPress={onReviews} style={styles.count}>
-            <Text testID="reviews-count" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p.reviewCount ?? 0}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 11 }}>Reviews</Text>
           </Pressable>
           {p.likesCount != null ? (
             <Pressable accessibilityRole={onLikes ? 'button' : 'text'} accessibilityLabel="Likes" disabled={!onLikes} onPress={onLikes} style={styles.count}>

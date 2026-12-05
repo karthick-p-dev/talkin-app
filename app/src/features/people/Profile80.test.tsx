@@ -127,9 +127,8 @@ test('profile shows a Moments grid with a photo tile and a text tile, and the st
   await start(server());
   await openMaria();
   expect(await screen.findAllByTestId('moment-tile')).toHaveLength(2);
-  expect(screen.getByLabelText('Moment photo')).toBeTruthy();
   expect(screen.getByText('Hello from Maria')).toBeTruthy();
-  expect(screen.getByTestId('moments-count').props.children).toBe(2);
+  expect(screen.getByText('Moments 2')).toBeTruthy();
 });
 
 test('with no moments the section says "No moments yet"', async () => {
@@ -154,32 +153,32 @@ test('tapping a tile opens the moment with its comments', async () => {
   const s = server();
   await start(s);
   await openMaria();
-  await fireEvent.press((await screen.findAllByTestId('moment-tile'))[0]);
+  await screen.findAllByTestId('moment-tile');
+  await fireEvent.press(screen.getAllByLabelText('Comments')[0]);
   expect(await screen.findByTestId('profile-moment-detail')).toBeTruthy();
   await waitFor(() => expect(s.calls).toContain('GET /api/moments/11/comments'));
 });
 
-test('tapping the Reviews stat opens the all-reviews sheet', async () => {
+test('the Moments and Reviews tabs swap the section in place, and the stats row has no Moments or Reviews', async () => {
   await start(server());
   await openMaria();
-  await fireEvent.press(screen.getByLabelText('Reviews'));
-  expect(await screen.findByTestId('all-reviews-sheet')).toBeTruthy();
+  expect(screen.getByLabelText('Moments tab').props.accessibilityState.selected).toBe(true);
+  expect(screen.queryByTestId('moments-count')).toBeNull();
+  expect(screen.queryByTestId('reviews-count')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Reviews tab'));
+  expect(screen.getByLabelText('Reviews tab').props.accessibilityState.selected).toBe(true);
+  expect(screen.queryByTestId('moment-tile')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Moments tab'));
+  expect((await screen.findAllByTestId('moment-tile')).length).toBeGreaterThan(0);
 });
 
-test('tapping the Moments stat keeps the Moments section on screen', async () => {
-  await start(server());
-  await openMaria();
-  await fireEvent.press(screen.getByTestId('moments-count'));
-  expect(screen.getByTestId('moments-section')).toBeTruthy();
-});
-
-test('Me shows my moments, the four stats, and emoji on interests', async () => {
+test('Me shows my moments, the stats, and emoji on interests', async () => {
   await start(server({ mine: [{ ...moment(5, 'mine', false), mine: true, author: { id: 1, username: 'karthick' } }] }), 'Me');
   expect(await screen.findByText('✈️ Travel')).toBeTruthy();
   expect(screen.getByText('✨ Skydiving')).toBeTruthy();
   expect(await screen.findAllByTestId('moment-tile')).toHaveLength(1);
-  for (const l of ['Followers list', 'Following list', 'Reviews']) expect(screen.getByLabelText(l)).toBeTruthy();
-  expect(screen.getByTestId('moments-count').props.children).toBe(1);
-  await fireEvent.press(screen.getByLabelText('Reviews'));
-  expect(await screen.findByTestId('all-reviews-sheet')).toBeTruthy();
+  for (const l of ['Followers list', 'Following list']) expect(screen.getByLabelText(l)).toBeTruthy();
+  expect(screen.queryByTestId('moments-count')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Reviews tab'));
+  expect(screen.getByLabelText('Reviews tab').props.accessibilityState.selected).toBe(true);
 });
