@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-05 02:33 UTC
+Last updated: 2026-12-05 02:37 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -94,24 +94,24 @@ Health: ✅
 | 89 | ✅ done | App: translate button and language options on every text (party chat, moments, comments, profile About, party topic) |  |
 | 90 | 🔴 hold | Backend: relay credentials for voice (ON HOLD by Karthick 2026-12-05: no budget for a relay server; needs agents/relay-plan.md) |  |
 | 91 | 🔴 hold | App: calls and parties use the relay only, and the warning changes (ON HOLD by Karthick 2026-12-05; needs 90 and the relay server) |  |
-| 92 | 🔍 review | App: interface language machinery, every word moved out of the code, language page (English only for now) | task-92-app-interface-language-machinery |
-| 93 | ⏳ todo | App: Spanish, Hindi and Tamil interface languages (first draft, needs a native check) |  |
+| 92 | ✅ done | App: interface language machinery, every word moved out of the code, language page (English only for now) |  |
+| 93 | 🔄 running | App: Spanish, Hindi and Tamil interface languages (first draft, needs a native check) | task-93-app-spanish-hindi-and |
 | 94 | 🔴 hold | App: the other interface languages (after 93 is checked) |  |
 | 95 | 🔴 hold | App: right-to-left layout for Arabic |  |
 
 ## Last run
 
-Nothing to start: task 93 waits for 92 to be merged.
+Started task 93 (App: Spanish, Hindi and Tamil interface languages (first draft, needs a native check)) on `task-93-app-spanish-hindi-and` in /home/bkarpand/talkin-worktrees/task-93.
 
 ## Last 7 runs
 
+  2026-12-05  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-05  ✅ success     task-92  tests: 0✅ 0❌
   2026-12-05  ❌ health      —  tests: 0✅ 0❌
   2026-12-05  ❌ health      —  tests: 0✅ 0❌
   2026-12-05  ✅ success     task-89  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-86  tests: 0✅ 0❌
-  2026-12-04  ⛔ blocked     —  tests: 0✅ 0❌
 
 ## Health check
 
