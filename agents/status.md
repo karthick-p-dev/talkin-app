@@ -2,8 +2,8 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-05 00:50 UTC
-Health: ✅
+Last updated: 2026-12-05 01:27 UTC
+Health: ❌
 
 | # | Status | Task | Branch |
 |---|---|---|---|
@@ -89,25 +89,29 @@ Health: ✅
 | 84 | ✅ done | Backend: photos in chat messages |  |
 | 85 | ✅ done | App: translate in chat |  |
 | 86 | ✅ done | App: the + menu with Camera and Photo library, photos in chat |  |
-| 87 | 🔍 review | Language pages keep right-to-left names left aligned; the stand-in translator adds no language tag (branch task-87-translate-polish, pushed) |  |
-| 88 | 🔍 review | Voice parties can be open to Everyone; the host accepts each person; auto-accept off for them (branch task-88-voice-for-everyone, pushed) |  |
-| 89 | 🔄 running | App: translate button and language options on every text (party chat, moments, comments, profile About, party topic) | task-89-app-translate-button-and |
-| 90 | 🔴 hold | Backend: relay credentials for voice (needs the relay server from agents/relay-plan.md) |  |
-| 91 | 🔴 hold | App: calls and parties use the relay only, and the warning changes (needs 90 and the relay server) |  |
+| 87 | ✅ done | Language pages keep right-to-left names left aligned; the stand-in translator adds no language tag (branch task-87-translate-polish, pushed) |  |
+| 88 | ✅ done | Voice parties can be open to Everyone; the host accepts each person; auto-accept off for them (branch task-88-voice-for-everyone, pushed) |  |
+| 89 | ✅ done | App: translate button and language options on every text (party chat, moments, comments, profile About, party topic) |  |
+| 90 | 🔴 hold | Backend: relay credentials for voice (ON HOLD by Karthick 2026-12-05: no budget for a relay server; needs agents/relay-plan.md) |  |
+| 91 | 🔴 hold | App: calls and parties use the relay only, and the warning changes (ON HOLD by Karthick 2026-12-05; needs 90 and the relay server) |  |
+| 92 | ⏳ todo | App: interface language machinery, every word moved out of the code, language page (English only for now) |  |
+| 93 | 🔴 hold | App: Spanish, Hindi and Tamil interface languages (first draft, needs a native check) |  |
+| 94 | 🔴 hold | App: the other interface languages (after 93 is checked) |  |
+| 95 | 🔴 hold | App: right-to-left layout for Arabic |  |
 
 ## Last run
 
-Started task 89 (App: translate button and language options on every text (party chat, moments, comments, profile About, party topic)) on `task-89-app-translate-button-and` in /home/bkarpand/talkin-worktrees/task-89.
+Health check failed, no task started.
 
 ## Last 7 runs
 
+  2026-12-05  ✅ success     task-89  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-86  tests: 0✅ 0❌
   2026-12-04  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-85  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-84  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-83  tests: 0✅ 0❌
-  2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
 
 ## Health check
 
@@ -116,7 +120,12 @@ Started task 89 (App: translate button and language options on every text (party
 ✅ Postgres: container talkin-pg running
 ✅ Redis: container talkin-redis running
 ✅ TALKIN_JWT_SECRET: set, 32+ bytes
-✅ mvn -B verify: passes on main (baseline clean)
+❌ mvn -B verify: FAILED on main — fix main before starting task
+   n Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
 
 ## Question for Karthick
 
