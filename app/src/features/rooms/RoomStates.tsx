@@ -2,45 +2,47 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { initialsOfFace, nameOfFace, RoomItem, SEATS, tryJoin } from '../../api/rooms';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Avatar, Icon, IconName } from '../../ui';
 import { joinKind, policyText } from './roomText';
 
 // Screens 11 (removed) and the ended state: a centred message and one button.
 export function RoomEndState({ kind, topic, onBack }: { kind: 'removed' | 'ended' | 'time_up'; topic?: string; onBack: () => void }) {
+  const t = useT();
   const { colors, spacing } = useTheme();
   const removed = kind === 'removed';
   const icon: IconName = removed ? 'ban-outline' : 'checkmark-circle-outline';
   return (
     <View testID={removed ? 'room-removed' : 'room-ended'} style={[styles.screen, { backgroundColor: colors.surface }]}>
       <View style={[styles.top, { padding: spacing.lg }]}>
-        <Text style={{ color: colors.text, fontSize: 14 }}>Party</Text>
+        <Text style={{ color: colors.text, fontSize: 14 }}>{t('rooms.party')}</Text>
       </View>
       <View style={styles.mid}>
         <View style={[styles.circle, { backgroundColor: removed ? 'rgba(255,59,48,0.12)' : colors.fill }]}>
           <Icon name={icon} size={30} color={removed ? colors.danger : colors.text} />
         </View>
-        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{removed ? 'You were removed from the party' : kind === 'time_up' ? 'This party ended: the 1-hour limit was reached' : 'This party ended'}</Text>
+        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{removed ? t('rooms.end.removedTitle') : kind === 'time_up' ? t('rooms.end.timeUpTitle') : t('rooms.end.endedTitle')}</Text>
         <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 19 }}>
           {removed
-            ? `The host removed you from ${topic ? `"${topic}"` : 'this party'}. You can't join this party again.`
+            ? t(topic ? 'rooms.end.removedBodyNamed' : 'rooms.end.removedBody', { topic })
             : kind === 'time_up'
-              ? `${topic ? `"${topic}"` : 'The party'} ran for its full hour. Start a new party any time.`
-              : `${topic ? `"${topic}" is` : 'The party is'} over. Everyone has left or the host ended it.`}
+              ? t(topic ? 'rooms.end.timeUpBodyNamed' : 'rooms.end.timeUpBody', { topic })
+              : t(topic ? 'rooms.end.endedBodyNamed' : 'rooms.end.endedBody', { topic })}
         </Text>
         {removed ? (
           <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center', marginTop: 10 }}>
-            Can't join other parties where someone you blocked is in the party.
+            {t('rooms.end.blockedNote')}
           </Text>
         ) : null}
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Back to Party"
+        accessibilityLabel={t('rooms.backToParty')}
         onPress={onBack}
         style={[styles.cta, { backgroundColor: colors.fill, marginHorizontal: spacing.lg, marginBottom: spacing.xl + 8 }]}
       >
-        <Text style={{ color: colors.text, fontWeight: '700' }}>Back to Party</Text>
+        <Text style={{ color: colors.text, fontWeight: '700' }}>{t('rooms.backToParty')}</Text>
       </Pressable>
     </View>
   );
@@ -48,6 +50,7 @@ export function RoomEndState({ kind, topic, onBack }: { kind: 'removed' | 'ended
 
 // Screen 15: before you join. Voice parties add the network address note and say you join as a listener.
 export function RoomPreview({ api, room, onBack, onJoined }: { api: ApiClient; room: RoomItem; onBack: () => void; onJoined: (id: number) => void }) {
+  const t = useT();
   const { colors, spacing } = useTheme();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,30 +68,30 @@ export function RoomPreview({ api, room, onBack, onJoined }: { api: ApiClient; r
 
   return (
     <View testID="room-preview" style={[styles.screen, { backgroundColor: colors.surface }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back to Party" onPress={onBack} style={[styles.top, { padding: spacing.lg, gap: 4 }]} hitSlop={8}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.backToParty')} onPress={onBack} style={[styles.top, { padding: spacing.lg, gap: 4 }]} hitSlop={8}>
         <Icon name="chevron-back" size={18} />
-        <Text style={{ color: colors.text, fontSize: 14 }}>Party</Text>
+        <Text style={{ color: colors.text, fontSize: 14 }}>{t('rooms.party')}</Text>
       </Pressable>
       <View style={styles.mid}>
         <Avatar size={64} initials={initialsOfFace(room.host)} color={room.host.avatar?.color} />
         <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700', textAlign: 'center' }}>{room.topic}</Text>
         <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 19 }}>
           {room.voice
-            ? `Voice party · ${policyText(room.joinPolicy, room.host)}\nhosted by ${nameOfFace(room.host)} · ${room.seatCount}/${SEATS} · ${room.seatCount} can talk`
-            : `Chat party · hosted by ${nameOfFace(room.host)}\n${policyText(room.joinPolicy, room.host)} · ${room.seatCount}/${SEATS}`}
+            ? t('rooms.preview.voiceLine', { policy: policyText(room.joinPolicy, room.host), host: nameOfFace(room.host), seats: `${room.seatCount}/${SEATS}`, talk: room.seatCount })
+            : t('rooms.preview.chatLine', { policy: policyText(room.joinPolicy, room.host), host: nameOfFace(room.host), seats: `${room.seatCount}/${SEATS}` })}
         </Text>
         {room.voice ? (
           <>
             <View testID="network-note" style={[styles.note, { backgroundColor: colors.fill, flexDirection: 'row', gap: 8 }]}>
               <Icon name="lock-closed-outline" size={14} color={colors.textMuted} />
-              <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17, flex: 1 }}>Others in the party can see your network address in a voice party.</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17, flex: 1 }}>{t('rooms.preview.networkNote')}</Text>
             </View>
-            <Text testID="listener-note" style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center' }}>You join as a listener. Raise a hand to talk.</Text>
+            <Text testID="listener-note" style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center' }}>{t('rooms.preview.listenerNote')}</Text>
           </>
         ) : (
           <View style={[styles.note, { backgroundColor: colors.fill }]}>
             <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17 }}>
-              {kind === 'join' ? 'Everyone in the party can type. You can leave any time.' : 'The party is full. You can watch the chat and raise a hand to get a seat.'}
+              {kind === 'join' ? t('rooms.preview.chatOpenNote') : t('rooms.preview.fullNote')}
             </Text>
           </View>
         )}
@@ -96,13 +99,13 @@ export function RoomPreview({ api, room, onBack, onJoined }: { api: ApiClient; r
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={kind === 'watch' ? 'Watch party' : 'Join party'}
+        accessibilityLabel={kind === 'watch' ? t('rooms.preview.watch') : t('rooms.preview.join')}
         accessibilityState={{ disabled: kind === 'full' || busy }}
         disabled={kind === 'full' || busy}
         onPress={join}
         style={[styles.cta, { backgroundColor: colors.accent, marginHorizontal: spacing.lg, marginBottom: spacing.xl + 8, opacity: kind === 'full' || busy ? 0.5 : 1 }]}
       >
-        <Text style={{ color: colors.onAccent, fontWeight: '700' }}>{kind === 'watch' ? 'Watch party' : kind === 'full' ? 'Party full' : 'Join party'}</Text>
+        <Text style={{ color: colors.onAccent, fontWeight: '700' }}>{kind === 'watch' ? t('rooms.preview.watch') : kind === 'full' ? t('rooms.preview.full') : t('rooms.preview.join')}</Text>
       </Pressable>
     </View>
   );

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { getUser, hideReview, OtherProfile, unhideReview } from '../../api/people';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Button, Group, Icon } from '../../ui';
 import { ProfileMoments } from '../people/ProfileMoments';
@@ -20,6 +21,7 @@ interface Props {
 
 export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }: Props) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const [me, setMe] = useState<MyProfile | null>(null);
   const [failed, setFailed] = useState(false);
   const [stats, setStats] = useState<OtherProfile | null>(null);
@@ -43,16 +45,16 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
     <ScrollView style={sheet ? { display: 'none' } : { backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: 100 }}>
-      {failed ? <Text style={{ color: colors.danger, margin: spacing.lg, marginTop: 60 }}>Could not load your profile.</Text> : null}
+      {failed ? <Text style={{ color: colors.danger, margin: spacing.lg, marginTop: 60 }}>{t('me.loadFailed')}</Text> : null}
       {me ? (
         <>
           <ProfileBody
             p={{ ...me, username: me.username ?? "", followersCount: stats?.followersCount ?? me.followersCount, followingCount: stats?.followingCount ?? me.followingCount, age: me.age ?? stats?.age ?? null, gender: me.gender ?? stats?.gender ?? null, momentCount: stats?.momentCount ?? 0, reviewCount: stats?.reviewCount ?? 0, likesCount: stats?.likesCount ?? me.likesCount ?? 0, visitorsCount: me.visitorsCount ?? 0 }}
-            left={<Text style={[styles.title, { color: colors.text }]}>Me</Text>}
+            left={<Text style={[styles.title, { color: colors.text }]}>{t('me.title')}</Text>}
             right={
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Settings"
+                accessibilityLabel={t('me.settingsButton')}
                 onPress={onOpenSettings}
                 style={[styles.gear, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}
               >
@@ -63,14 +65,14 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
             onFollowers={() => setSheet({ kind: 'list', tab: 'Followers' })}
             onLikes={() => setSheet({ kind: 'likes' })}
             onVisitors={() => setSheet({ kind: 'visits' })}
-            emptyAbout="Tell people about yourself."
+            emptyAbout={t('me.aboutEmpty')}
           />
           <View style={{ paddingHorizontal: spacing.lg, gap: spacing.lg, marginTop: spacing.lg }}>
           {progress < 100 ? (
           <Group>
             <View style={{ padding: spacing.lg }}>
               <View style={[styles.row, { marginBottom: spacing.sm }]}>
-                <Text style={{ color: colors.text, fontSize: 13 }}>Profile {progress}% complete</Text>
+                <Text style={{ color: colors.text, fontSize: 13 }}>{t('me.progress', { percent: progress })}</Text>
               </View>
               <View style={[styles.track, { backgroundColor: colors.glassBorder }]}>
                 <View
@@ -83,7 +85,7 @@ export function MeScreen({ api, onOpenSettings, onOpenProfile, onFinishProfile }
                 {missingProfileItems(me).join(' · ')}
               </Text>
               <View style={{ marginTop: spacing.md }}>
-                <Button title="Finish" onPress={() => onFinishProfile(me)} />
+                <Button title={t('me.finish')} onPress={() => onFinishProfile(me)} />
               </View>
             </View>
           </Group>

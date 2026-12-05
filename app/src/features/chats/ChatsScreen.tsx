@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { ConversationItem, ConversationPage, hideConversation, listConversationPage, listHiddenConversations, unhideConversation } from '../../api/chats';
-import { listPins, onPinsChanged, PIN_LIMIT_NOTE, PinnedPerson, pinUser, publishPinsChanged, unpinUser } from '../../api/pins';
+import { listPins, onPinsChanged, pinLimitNote, PinnedPerson, pinUser, publishPinsChanged, unpinUser } from '../../api/pins';
 import { openChatWith } from '../../api/people';
 import { PinnedRow } from './PinnedRow';
 import { NewChatSheet } from './NewChatSheet';
@@ -10,6 +10,7 @@ import { onNewMessage, usePresence } from '../../realtime/presence';
 import { useTheme } from '../../theme';
 import { Avatar, Icon, SearchField } from '../../ui';
 import { flagOf } from '../profile/flag';
+import { formatDate, t, useT } from '../../i18n';
 
 export function initialsOf(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
@@ -20,11 +21,11 @@ export function formatTime(iso: string, now = new Date()) {
   if (d.toDateString() === now.toDateString()) {
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return formatDate(d, { month: 'short', day: 'numeric' });
 }
 
 function nameOf(c: ConversationItem) {
-  return c.otherUser?.displayName || c.otherUser?.username || 'Unknown';
+  return c.otherUser?.displayName || c.otherUser?.username || t('common.unknown');
 }
 
 export const unreadLabel = (n: number) => (n > 99 ? '99+' : String(n));
@@ -39,6 +40,7 @@ interface Props {
 
 export function ChatsScreen({ api, onOpen, onOpenProfile }: Props) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const [items, setItems] = useState<ConversationItem[] | null>(null);
   const [cursor, setCursor] = useState<ConversationPage['nextCursor']>(null);
   const [hidden, setHidden] = useState<ConversationItem[]>([]);
@@ -108,7 +110,7 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: Props) {
     setNote(null);
     try {
       if (pinnedIds.has(userId)) await unpinUser(api, userId);
-      else if ((await pinUser(api, userId)) === 'limit') setNote(PIN_LIMIT_NOTE);
+      else if ((await pinUser(api, userId)) === 'limit') setNote(pinLimitNote());
       setPins(await listPins(api));
       publishPinsChanged();
     } catch {
@@ -117,7 +119,7 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: Props) {
   }
 
   async function openPinned(p: PinnedPerson) {
-    const name = p.displayName || 'Unknown';
+    const name = p.displayName || t('common.unknown');
     try {
       const id = p.conversationId ?? (await openChatWith(api, p.id)).id;
       onOpen?.({ id, otherUser: { id: p.id, username: '', displayName: p.displayName, country: p.country, avatar: p.avatar }, lastMessage: null, updatedAt: '' }, name);
@@ -179,17 +181,17 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: Props) {
     <View style={[styles.screen, { backgroundColor: colors.surface }]}>
       <View style={[styles.titleRow, { marginHorizontal: spacing.lg, marginTop: spacing.xl }]}>
         {showHidden ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Back to chats" onPress={() => setShowHidden(false)} hitSlop={8}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('chats.backToChats')} onPress={() => setShowHidden(false)} hitSlop={8}>
             <Icon name="chevron-back" size={24} />
           </Pressable>
         ) : null}
-        <Text style={[styles.title, { color: colors.text, flex: 1 }]}>{showHidden ? 'Hidden chats' : 'Chats'}</Text>
+        <Text style={[styles.title, { color: colors.text, flex: 1 }]}>{showHidden ? t('chats.hiddenTitle') : t('chats.title')}</Text>
         {!showHidden ? (
           <>
-            <Pressable accessibilityRole="button" accessibilityLabel="Search chats" onPress={() => setSearching(true)} style={[styles.round, { backgroundColor: colors.chipBg }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('chats.searchChats')} onPress={() => setSearching(true)} style={[styles.round, { backgroundColor: colors.chipBg }]}>
               <Icon name="search-outline" size={18} />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="New chat" onPress={() => setNewChat(true)} style={[styles.round, { backgroundColor: colors.chipBg }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('chats.newChat')} onPress={() => setNewChat(true)} style={[styles.round, { backgroundColor: colors.chipBg }]}>
               <Icon name="person-add-outline" size={18} />
             </Pressable>
           </>
@@ -198,10 +200,10 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: Props) {
       {searching && !showHidden ? (
         <View style={[styles.searchBar, { marginHorizontal: spacing.lg, marginBottom: spacing.sm }]}>
           <View style={{ flex: 1 }}>
-            <SearchField label="Chat search field" placeholder="Search" value={filter} onChangeText={setFilter} autoCapitalize="none" autoFocus />
+            <SearchField label={t('chats.searchField')} placeholder={t('common.search')} value={filter} onChangeText={setFilter} autoCapitalize="none" autoFocus />
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={stopSearch}>
-            <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>Cancel</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={stopSearch}>
+            <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{t('common.cancel')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -209,18 +211,18 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: Props) {
         <PinnedRow pins={pins} isOnline={isOnline} onOpen={openPinned} onLongPress={(p) => setPinMenu(pinMenu === p.id ? null : p.id)} />
       ) : null}
       {pinMenu != null ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Unpin" onPress={() => togglePin(pinMenu)} style={[styles.hideBtn, { backgroundColor: colors.fill, marginHorizontal: spacing.lg }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('chats.unpin')} onPress={() => togglePin(pinMenu)} style={[styles.hideBtn, { backgroundColor: colors.fill, marginHorizontal: spacing.lg }]}>
           <Icon name="pin-outline" size={16} />
-          <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>Unpin</Text>
+          <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>{t('chats.unpin')}</Text>
         </Pressable>
       ) : null}
       {note ? <Text accessibilityRole="alert" style={{ color: colors.textMuted, marginHorizontal: spacing.lg, marginBottom: spacing.sm, fontSize: 13 }}>{note}</Text> : null}
-      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load chats.</Text> : null}
+      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>{t('chats.loadFailed')}</Text> : null}
       {!showHidden && !searching && items && items.length === 0 && hidden.length === 0 ? (
-        <Text style={{ color: colors.textMuted, margin: spacing.md }}>No chats yet. Tap the new chat icon to find someone.</Text>
+        <Text style={{ color: colors.textMuted, margin: spacing.md }}>{t('chats.empty')}</Text>
       ) : null}
-      {searching && term && items && visible.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.md }}>No chats found</Text> : null}
-      {showHidden && hidden.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.md }}>No hidden chats.</Text> : null}
+      {searching && term && items && visible.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.md }}>{t('chats.noneFound')}</Text> : null}
+      {showHidden && hidden.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.md }}>{t('chats.noHidden')}</Text> : null}
       <FlatList
         contentContainerStyle={{ paddingBottom: 100 }}
         testID="chats-list"
@@ -233,12 +235,12 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: Props) {
           !showHidden && !searching && hidden.length > 0 ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Hidden chats (${hidden.length})`}
+              accessibilityLabel={t('chats.hiddenCount', { n: hidden.length })}
               onPress={() => setShowHidden(true)}
               style={[styles.row, { paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.lg }]}
             >
               <Icon name="eye-off-outline" size={20} color={colors.textMuted} />
-              <Text style={{ color: colors.text, fontSize: 15, flex: 1, marginLeft: 12 }}>{`Hidden chats (${hidden.length})`}</Text>
+              <Text style={{ color: colors.text, fontSize: 15, flex: 1, marginLeft: 12 }}>{t('chats.hiddenCount', { n: hidden.length })}</Text>
               <Icon name="chevron-forward" size={18} color={colors.textMuted} />
             </Pressable>
           ) : null
@@ -258,7 +260,7 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: Props) {
               >
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Open ${name} profile`}
+                  accessibilityLabel={t('chats.openProfile', { name })}
                   disabled={!item.otherUser}
                   onPress={() => item.otherUser && onOpenProfile?.(item.otherUser.id)}
                 >
@@ -267,12 +269,12 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: Props) {
                 <View style={styles.mid}>
                   <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{name}</Text>
                   <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 14 }}>
-                    {item.lastMessage?.body ?? 'No messages yet'}
+                    {item.lastMessage?.body ?? t('chats.noMessages')}
                   </Text>
                 </View>
                 {showHidden ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Unhide ${name}`} onPress={() => unhide(item)} hitSlop={8}>
-                    <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 15 }}>Unhide</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('chats.unhideName', { name })} onPress={() => unhide(item)} hitSlop={8}>
+                    <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 15 }}>{t('chats.unhide')}</Text>
                   </Pressable>
                 ) : (
                   <View style={styles.end}>
@@ -288,23 +290,23 @@ export function ChatsScreen({ api, onOpen, onOpenProfile }: Props) {
               {menuFor === item.id && item.otherUser ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={pinnedIds.has(item.otherUser.id) ? 'Unpin' : 'Pin'}
+                  accessibilityLabel={pinnedIds.has(item.otherUser.id) ? t('chats.unpin') : t('chats.pin')}
                   onPress={() => togglePin(item.otherUser?.id)}
                   style={[styles.hideBtn, { backgroundColor: colors.fill, marginHorizontal: spacing.lg }]}
                 >
                   <Icon name={pinnedIds.has(item.otherUser.id) ? 'pin' : 'pin-outline'} size={16} />
-                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>{pinnedIds.has(item.otherUser.id) ? 'Unpin' : 'Pin'}</Text>
+                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>{pinnedIds.has(item.otherUser.id) ? t('chats.unpin') : t('chats.pin')}</Text>
                 </Pressable>
               ) : null}
               {menuFor === item.id ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Hide chat"
+                  accessibilityLabel={t('chats.hideChat')}
                   onPress={() => hide(item)}
                   style={[styles.hideBtn, { backgroundColor: colors.fill, marginHorizontal: spacing.lg }]}
                 >
                   <Icon name="eye-off-outline" size={16} />
-                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>Hide chat</Text>
+                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>{t('chats.hideChat')}</Text>
                 </Pressable>
               ) : null}
             </View>

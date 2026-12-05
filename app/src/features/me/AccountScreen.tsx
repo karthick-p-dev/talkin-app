@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { TokenStore } from '../../api/tokenStore';
 import { usePrefs } from '../../prefs';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Button, Group, TextField } from '../../ui';
 import { deleteAccount, getMe, hibernateAccount, MyProfile } from './meApi';
@@ -15,10 +16,11 @@ interface Props {
   onLoggedOut: () => void;
 }
 
-const METHODS: Record<string, string> = { email: 'Email', google: 'Google', meta: 'Meta' };
+const METHODS: Record<string, string> = { email: 'me.account.methodEmail', google: 'me.account.methodGoogle', meta: 'me.account.methodMeta' };
 
 export function AccountScreen({ api, store, onBack, onLoggedOut }: Props) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const { prefs } = usePrefs();
   const [step, setStep] = useState<'hibernate' | 'delete' | null>(null);
   const [typed, setTyped] = useState('');
@@ -40,7 +42,7 @@ export function AccountScreen({ api, store, onBack, onLoggedOut }: Props) {
     try {
       await (kind === 'hibernate' ? hibernateAccount(api) : deleteAccount(api));
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('me.account.failed'));
       setBusy(false);
       return;
     }
@@ -58,34 +60,34 @@ export function AccountScreen({ api, store, onBack, onLoggedOut }: Props) {
   if (step) {
     const isDelete = step === 'delete';
     return (
-      <SettingsPage title={isDelete ? 'Delete account' : 'Hibernate account'} onBack={() => { setStep(null); setTyped(''); setError(null); }}>
+      <SettingsPage title={isDelete ? t('me.account.delete') : t('me.account.hibernate')} onBack={() => { setStep(null); setTyped(''); setError(null); }}>
         <Text style={muted}>
           {isDelete
-            ? 'Your profile is hidden now and gone for good after 30 days. Sign in within 30 days to cancel the deletion.'
-            : 'Your profile is hidden. Nobody can find or message you. Sign in again to wake it.'}
+            ? t('me.account.deleteInfoStep')
+            : t('me.account.hibernateInfoStep')}
         </Text>
-        {isDelete ? <TextField label="Type DELETE to confirm" value={typed} onChangeText={setTyped} autoCapitalize="characters" /> : null}
+        {isDelete ? <TextField label={t('me.account.typeDelete')} value={typed} onChangeText={setTyped} autoCapitalize="characters" /> : null}
         {error ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text> : null}
         <Button
           variant="danger"
-          title={isDelete ? 'Delete my account' : 'Hibernate my account'}
+          title={isDelete ? t('me.account.deleteConfirm') : t('me.account.hibernateConfirm')}
           disabled={busy || (isDelete && typed !== 'DELETE')}
           onPress={() => confirm(step)}
         />
-        <Button variant="glass" title="Cancel" disabled={busy} onPress={() => { setStep(null); setTyped(''); setError(null); }} />
+        <Button variant="glass" title={t('me.account.cancel')} disabled={busy} onPress={() => { setStep(null); setTyped(''); setError(null); }} />
       </SettingsPage>
     );
   }
 
   return (
-    <SettingsPage title="Account" onBack={onBack}>
+    <SettingsPage title={t('me.account.title')} onBack={onBack}>
       <Group>
-        {row('Email', email ?? 'Not shown')}
-        {row('Sign-in method', method ? (METHODS[method] ?? method) : 'Not shown')}
+        {row(t('me.account.email'), email ?? t('me.account.notShown'))}
+        {row(t('me.account.method'), method ? (METHODS[method] ? t(METHODS[method]) : method) : t('me.account.notShown'))}
       </Group>
-      <Text style={muted}>Hibernate hides your profile until you sign in again. Delete removes it for good after 30 days.</Text>
-      <Button variant="glass" title="Hibernate account" onPress={() => setStep('hibernate')} />
-      <Button variant="dangerText" title="Delete account" onPress={() => setStep('delete')} />
+      <Text style={muted}>{t('me.account.hibernateInfo')}</Text>
+      <Button variant="glass" title={t('me.account.hibernate')} onPress={() => setStep('hibernate')} />
+      <Button variant="dangerText" title={t('me.account.delete')} onPress={() => setStep('delete')} />
     </SettingsPage>
   );
 }

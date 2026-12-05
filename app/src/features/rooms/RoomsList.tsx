@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { getRoom, listRooms, nameOfFace, initialsOfFace, RoomItem, SEATS, tryJoin } from '../../api/rooms';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { getMe, MyProfile } from '../me/meApi';
 import { TranslatableText } from '../chat/translate/TranslatableText';
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export function RoomsList({ api, reloadKey = 0, onNewRoom, onPreview, onOpenRoom }: Props) {
+  const t = useT();
   const { colors, spacing } = useTheme();
   const [items, setItems] = useState<RoomItem[] | null>(null);
   const [page, setPage] = useState(0);
@@ -83,8 +85,8 @@ export function RoomsList({ api, reloadKey = 0, onNewRoom, onPreview, onOpenRoom
 
   return (
     <View style={styles.fill} testID="rooms-list">
-      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load parties.</Text> : null}
-      {items && items.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.lg }}>No live parties right now. Start one.</Text> : null}
+      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>{t('rooms.list.loadFailed')}</Text> : null}
+      {items && items.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.lg }}>{t('rooms.list.empty')}</Text> : null}
       <FlatList
         testID="rooms-flat"
         contentContainerStyle={{ paddingHorizontal: spacing.md, paddingBottom: 170 }}
@@ -97,33 +99,34 @@ export function RoomsList({ api, reloadKey = 0, onNewRoom, onPreview, onOpenRoom
       />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Start a party"
+        accessibilityLabel={t('rooms.list.start')}
         onPress={onNewRoom}
         style={[styles.fab, { backgroundColor: colors.accent }]}
       >
         <Icon name="add" size={20} color={colors.onAccent} />
-        <Text style={{ color: colors.onAccent, fontWeight: '700', fontSize: 14 }}>Start a party</Text>
+        <Text style={{ color: colors.onAccent, fontWeight: '700', fontSize: 14 }}>{t('rooms.list.start')}</Text>
       </Pressable>
     </View>
   );
 }
 
 function RoomCard({ api, me, room, note, onPress, onJoin }: { api: ApiClient; me: MyProfile | null; room: RoomItem; note?: string; onPress: () => void; onJoin: () => void }) {
+  const t = useT();
   const { colors } = useTheme();
   const kind = joinKind(room);
   return (
     <View testID="room-card" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Open party ${room.topic}`} onPress={onPress}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.list.open', { topic: room.topic })} onPress={onPress}>
         <TranslatableText api={api} text={room.topic} kind="topic" small mine={me?.id === room.host.userId} myLang={me?.translateTo || me?.nativeLang} style={{ color: colors.text, fontWeight: '700', fontSize: 15 }} />
         <View style={styles.meta}>
           <View style={[styles.live, { backgroundColor: colors.danger }]}>
             <View style={styles.liveDot} />
-            <Text style={styles.liveText}>LIVE</Text>
+            <Text style={styles.liveText}>{t('rooms.list.live')}</Text>
           </View>
           <View style={[styles.pill, { backgroundColor: colors.fill }]}>
             <Text style={{ color: colors.text, fontSize: 10, fontWeight: '800' }}>{langLabel(room.language)}</Text>
           </View>
-          <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12, flexShrink: 1 }}>{`· host ${nameOfFace(room.host)}`}</Text>
+          <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12, flexShrink: 1 }}>{t('rooms.list.host', { name: nameOfFace(room.host) })}</Text>
           {room.joinPolicy !== 'EVERYONE' ? <Icon name="lock-closed-outline" size={12} color={colors.textMuted} /> : null}
         </View>
       </Pressable>
@@ -139,7 +142,7 @@ function RoomCard({ api, me, room, note, onPress, onJoin }: { api: ApiClient; me
         <View style={{ flex: 1 }} />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${joinLabel(kind)} ${room.topic}`}
+          accessibilityLabel={t('rooms.list.joinTopic', { action: joinLabel(kind), topic: room.topic })}
           accessibilityState={{ disabled: kind === 'full' }}
           disabled={kind === 'full'}
           onPress={onJoin}

@@ -6,6 +6,7 @@ import { useTheme } from '../../theme';
 import { Cell, Group, Icon, SearchField } from '../../ui';
 import { PickerSheet } from '../profile/PickerSheet';
 import { flagOf } from '../profile/flag';
+import { t, useT } from '../../i18n';
 
 export interface HomeFilters {
   gender: 'all' | 'female' | 'male' | 'other';
@@ -18,10 +19,11 @@ export const NO_FILTERS: HomeFilters = { gender: 'all', lang: '', country: '', r
 
 function Page({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   return (
     <View testID="filter-page" style={{ flex: 1, backgroundColor: colors.surface }}>
       <View style={[styles.header, { padding: spacing.md }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.round, { backgroundColor: colors.chipBg }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={onBack} style={[styles.round, { backgroundColor: colors.chipBg }]}>
           <Icon name="chevron-back" size={18} />
         </Pressable>
         <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{title}</Text>
@@ -32,20 +34,21 @@ function Page({ title, onBack, children }: { title: string; onBack: () => void; 
   );
 }
 
-export const GENDER_OPTIONS: { key: HomeFilters['gender']; label: string; symbol: string }[] = [
-  { key: 'all', label: 'Any', symbol: '⚥' },
-  { key: 'female', label: 'Female', symbol: '♀' },
-  { key: 'male', label: 'Male', symbol: '♂' },
-  { key: 'other', label: 'Non-binary', symbol: '⚧' },
+export const GENDER_OPTIONS: { key: HomeFilters['gender']; labelKey: string; symbol: string }[] = [
+  { key: 'all', labelKey: 'home.gender.any', symbol: '⚥' },
+  { key: 'female', labelKey: 'home.gender.female', symbol: '♀' },
+  { key: 'male', labelKey: 'home.gender.male', symbol: '♂' },
+  { key: 'other', labelKey: 'home.gender.other', symbol: '⚧' },
 ];
 
 export const genderText = (g: HomeFilters['gender']) => {
   const o = GENDER_OPTIONS.find((x) => x.key === g) ?? GENDER_OPTIONS[0];
-  return `${o.symbol} ${o.label}`;
+  return `${o.symbol} ${t(o.labelKey)}`;
 };
 
 export function GenderSheet({ selected, onPick, onBack }: { selected: HomeFilters['gender']; onPick: (g: HomeFilters['gender']) => void; onBack: () => void }) {
-  return <PickerSheet title="Gender" items={GENDER_OPTIONS.map((o) => ({ key: o.key, label: o.label, prefix: o.symbol }))} selected={selected} onPick={(k) => onPick(k as HomeFilters['gender'])} onClose={onBack} />;
+  const t = useT();
+  return <PickerSheet title={t('home.gender.title')} items={GENDER_OPTIONS.map((o) => ({ key: o.key, label: t(o.labelKey), prefix: o.symbol }))} selected={selected} onPick={(k) => onPick(k as HomeFilters['gender'])} onClose={onBack} />;
 }
 
 interface FilterProps {
@@ -61,25 +64,26 @@ interface FilterProps {
 
 export function FilterPage({ value, onChange, onBack, onApply, onReset, onPickGender, onPickLanguage, onPickCountry }: FilterProps) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const lang = LANGUAGES.find((l) => l.code === value.lang);
   const country = COUNTRIES.find((c) => c.code === value.country);
   return (
-    <Page title="Filters" onBack={onBack}>
+    <Page title={t('home.filters')} onBack={onBack}>
       <View style={{ padding: spacing.md, gap: spacing.md }}>
         <Group>
-          <Cell label="Gender" value={genderText(value.gender)} chevron onPress={onPickGender} />
-          <Cell label="Language" value={lang ? lang.english : 'Any'} chevron onPress={onPickLanguage} />
-          <Cell label="Country" value={country ? country.english : 'Any'} chevron onPress={onPickCountry} />
+          <Cell label={t('home.gender.title')} value={genderText(value.gender)} chevron onPress={onPickGender} />
+          <Cell label={t('home.language')} value={lang ? lang.english : t('home.any')} chevron onPress={onPickLanguage} />
+          <Cell label={t('home.country')} value={country ? country.english : t('home.any')} chevron onPress={onPickCountry} />
           <View style={[styles.toggle, { padding: spacing.lg }]}>
-            <Text style={{ color: colors.text, fontSize: 17 }}>Recent active only</Text>
-            <Switch accessibilityLabel="Recent active only" value={value.recent} onValueChange={(v) => onChange({ ...value, recent: v })} trackColor={{ false: colors.fill, true: colors.onlineDot }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} />
+            <Text style={{ color: colors.text, fontSize: 17 }}>{t('home.recentOnly')}</Text>
+            <Switch accessibilityLabel={t('home.recentOnly')} value={value.recent} onValueChange={(v) => onChange({ ...value, recent: v })} trackColor={{ false: colors.fill, true: colors.onlineDot }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} />
           </View>
         </Group>
-        <Pressable accessibilityRole="button" accessibilityLabel="Show people" onPress={onApply} style={[styles.show, { backgroundColor: colors.accent }]}>
-          <Text style={{ color: colors.onAccent, fontWeight: '700', fontSize: 15 }}>Show people</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('home.showPeople')} onPress={onApply} style={[styles.show, { backgroundColor: colors.accent }]}>
+          <Text style={{ color: colors.onAccent, fontWeight: '700', fontSize: 15 }}>{t('home.showPeople')}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Reset" onPress={onReset} style={styles.reset}>
-          <Text style={{ color: colors.textMuted, fontWeight: '600', fontSize: 15 }}>Reset</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('home.reset')} onPress={onReset} style={styles.reset}>
+          <Text style={{ color: colors.textMuted, fontWeight: '600', fontSize: 15 }}>{t('home.reset')}</Text>
         </Pressable>
       </View>
     </Page>
@@ -104,10 +108,11 @@ function PickerPage({ title, searchLabel, anyLabel, rows, selected, onPick, onBa
   onBack: () => void;
 }) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const [q, setQ] = useState('');
   const shown = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    return t ? rows.filter((r) => r.search.includes(t)) : rows;
+    const term = q.trim().toLowerCase();
+    return term ? rows.filter((r) => r.search.includes(term)) : rows;
   }, [q, rows]);
   const renderRow = (r: Row) => (
     <Pressable key={r.key} accessibilityRole="button" accessibilityLabel={r.primary} accessibilityState={{ selected: selected === r.key }} onPress={() => onPick(r.key)} style={[styles.row, { paddingHorizontal: spacing.md, borderBottomColor: colors.glassBorder }]}>
@@ -123,7 +128,7 @@ function PickerPage({ title, searchLabel, anyLabel, rows, selected, onPick, onBa
   return (
     <Page title={title} onBack={onBack}>
       <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.sm }}>
-        <SearchField label={searchLabel} placeholder="Search" value={q} onChangeText={setQ} autoCapitalize="none" autoCorrect={false} />
+        <SearchField label={searchLabel} placeholder={t('common.search')} value={q} onChangeText={setQ} autoCapitalize="none" autoCorrect={false} />
       </View>
       <FlatList
         data={shown}
@@ -131,7 +136,7 @@ function PickerPage({ title, searchLabel, anyLabel, rows, selected, onPick, onBa
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={q.trim() ? null : renderRow({ key: '', primary: anyLabel })}
         renderItem={({ item }) => renderRow(item)}
-        ListEmptyComponent={<Text style={{ color: colors.textMuted, margin: spacing.md }}>No match.</Text>}
+        ListEmptyComponent={<Text style={{ color: colors.textMuted, margin: spacing.md }}>{t('home.noMatch')}</Text>}
       />
     </Page>
   );
@@ -154,11 +159,13 @@ const COUNTRY_ROWS = COUNTRIES.map((c) => ({
 }));
 
 export function LanguagePage({ selected, onPick, onBack }: { selected: string; onPick: (code: string) => void; onBack: () => void }) {
-  return <PickerPage title="Language" searchLabel="Search languages" anyLabel="Any language" rows={LANG_ROWS} selected={selected} onPick={onPick} onBack={onBack} />;
+  const t = useT();
+  return <PickerPage title={t('home.language')} searchLabel={t('home.searchLanguages')} anyLabel={t('home.anyLanguage')} rows={LANG_ROWS} selected={selected} onPick={onPick} onBack={onBack} />;
 }
 
 export function CountryPage({ selected, onPick, onBack }: { selected: string; onPick: (code: string) => void; onBack: () => void }) {
-  return <PickerPage title="Country" searchLabel="Search countries" anyLabel="Any country" rows={COUNTRY_ROWS} selected={selected} onPick={onPick} onBack={onBack} />;
+  const t = useT();
+  return <PickerPage title={t('home.country')} searchLabel={t('home.searchCountries')} anyLabel={t('home.anyCountry')} rows={COUNTRY_ROWS} selected={selected} onPick={onPick} onBack={onBack} />;
 }
 
 const styles = StyleSheet.create({

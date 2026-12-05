@@ -1,14 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Linking, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useT } from '../../../i18n';
 import { useTheme } from '../../../theme';
 import { Icon } from '../../../ui';
 import { togglePlay, usePlayback } from './playback';
 import { VoiceRecorder } from './useVoiceRecorder';
-import { BAR_COUNT, DENIED_TEXT, formatClock, hashBars, levelsToBars } from './voiceUtil';
+import { BAR_COUNT, formatClock, hashBars, levelsToBars } from './voiceUtil';
 import { Wave } from './Wave';
 
 // Right-hand slot of the composer. One view stays mounted from press to release so the drag is not lost.
 export function MicSlot({ rec }: { rec: VoiceRecorder }) {
+  const t = useT();
   const { colors } = useTheme();
   const r = useRef(rec);
   r.current = rec;
@@ -33,13 +35,13 @@ export function MicSlot({ rec }: { rec: VoiceRecorder }) {
 
   if (rec.phase === 'locked' || rec.phase === 'ready') {
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel="Send voice message" onPress={() => void rec.sendLocked()} style={[styles.mic, { backgroundColor: colors.accent }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('chat.sendVoice')} onPress={() => void rec.sendLocked()} style={[styles.mic, { backgroundColor: colors.accent }]}>
         <Icon name="arrow-up" size={20} color={colors.onAccent} />
       </Pressable>
     );
   }
   return (
-    <View {...pan.panHandlers} accessibilityRole="button" accessibilityLabel="Record voice message" accessible style={holding ? styles.bigWrap : undefined}>
+    <View {...pan.panHandlers} accessibilityRole="button" accessibilityLabel={t('chat.recordVoice')} accessible style={holding ? styles.bigWrap : undefined}>
       {holding ? (
         <Animated.View style={[styles.big, { backgroundColor: colors.danger, shadowColor: colors.danger, shadowOpacity: 0.4, shadowRadius: pulse.interpolate({ inputRange: [0, 1], outputRange: [6, 12] }) }]}>
           <Icon name="mic" size={26} color="#fff" />
@@ -55,6 +57,7 @@ export function MicSlot({ rec }: { rec: VoiceRecorder }) {
 
 // Screen 2: red dot, timer and the "slide to cancel" line.
 export function RecordingBar({ rec }: { rec: VoiceRecorder }) {
+  const t = useT();
   const { colors } = useTheme();
   return (
     <View testID="recording-bar" style={[styles.bar, { backgroundColor: colors.fill }]}>
@@ -62,7 +65,7 @@ export function RecordingBar({ rec }: { rec: VoiceRecorder }) {
       <Text testID="record-timer" style={{ color: colors.text, fontWeight: '700', fontSize: 14, fontVariant: ['tabular-nums'] }}>{formatClock(rec.elapsedMs)}</Text>
       <View style={styles.slide}>
         <Icon name="chevron-back" size={14} color={rec.willCancel ? colors.danger : colors.textMuted} />
-        <Text style={{ color: rec.willCancel ? colors.danger : colors.textMuted, fontSize: 12 }}>{rec.willCancel ? 'release to cancel' : 'slide to cancel'}</Text>
+        <Text style={{ color: rec.willCancel ? colors.danger : colors.textMuted, fontSize: 12 }}>{rec.willCancel ? t('chat.releaseCancel') : t('chat.slideCancel')}</Text>
       </View>
     </View>
   );
@@ -92,6 +95,7 @@ export function LockHandle() {
 
 // Screen 3: trash, a preview player and the send arrow (in MicSlot).
 export function LockedBar({ rec }: { rec: VoiceRecorder }) {
+  const t = useT();
   const { colors } = useTheme();
   const ready = rec.phase === 'ready' && rec.result;
   const pb = usePlayback('preview');
@@ -106,21 +110,21 @@ export function LockedBar({ rec }: { rec: VoiceRecorder }) {
   const shown = ready && pb.active ? Math.max(0, total - pb.positionMs) : total;
   return (
     <View style={styles.lockedRow}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Delete recording" onPress={() => void rec.discard()} style={[styles.round, { backgroundColor: colors.fill }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('chat.deleteRecording')} onPress={() => void rec.discard()} style={[styles.round, { backgroundColor: colors.fill }]}>
         <Icon name="trash-outline" size={18} color={colors.danger} />
       </Pressable>
       <View testID="voice-preview" style={[styles.prev, { backgroundColor: colors.fill }]}>
         {ready ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={pb.playing ? 'Pause preview' : 'Play preview'}
+            accessibilityLabel={pb.playing ? t('chat.pausePreview') : t('chat.playPreview')}
             onPress={() => rec.result && togglePlay('preview', rec.result.uri, rec.result.durationMs)}
             style={[styles.play, { backgroundColor: colors.accent }]}
           >
             <Icon name={pb.playing ? 'pause' : 'play'} size={12} color={colors.onAccent} />
           </Pressable>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel="Stop recording" onPress={() => void rec.stopLocked()} style={[styles.play, { backgroundColor: colors.danger }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('chat.stopRecording')} onPress={() => void rec.stopLocked()} style={[styles.play, { backgroundColor: colors.danger }]}>
             <Icon name="stop" size={12} color="#fff" />
           </Pressable>
         )}
@@ -133,25 +137,27 @@ export function LockedBar({ rec }: { rec: VoiceRecorder }) {
 
 // Tiny tip above the mic after a tap that was too short (under 1 second).
 export function HoldHint() {
+  const t = useT();
   const { colors } = useTheme();
   return (
     <View testID="hold-hint" pointerEvents="none" style={[styles.hint, { backgroundColor: colors.fill }]}>
-      <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>Hold to record</Text>
+      <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>{t('chat.holdToRecord')}</Text>
     </View>
   );
 }
 
 // Shown when the microphone is refused.
 export function DeniedCard({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const { colors } = useTheme();
   return (
     <View testID="mic-denied" style={[styles.denied, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
       <Icon name="mic-off-outline" size={20} color={colors.textMuted} />
-      <Text style={{ color: colors.text, fontSize: 13, flex: 1 }}>{DENIED_TEXT}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Open Settings" onPress={() => Linking.openSettings().catch(() => {})} style={[styles.open, { backgroundColor: colors.accent }]}>
-        <Text style={{ color: colors.onAccent, fontSize: 13, fontWeight: '600' }}>Open Settings</Text>
+      <Text style={{ color: colors.text, fontSize: 13, flex: 1 }}>{t('chat.micDenied')}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('chat.openSettings')} onPress={() => Linking.openSettings().catch(() => {})} style={[styles.open, { backgroundColor: colors.accent }]}>
+        <Text style={{ color: colors.onAccent, fontSize: 13, fontWeight: '600' }}>{t('chat.openSettings')}</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={8}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('chat.close')} onPress={onClose} hitSlop={8}>
         <Icon name="close" size={18} />
       </Pressable>
     </View>

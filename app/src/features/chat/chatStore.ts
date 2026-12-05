@@ -1,4 +1,6 @@
 import { ApiClient, ApiError } from '../../api/client';
+import { errorText } from '../../api/rooms';
+import { t } from '../../i18n';
 import {
   ChatMessage,
   deleteMessage,
@@ -323,9 +325,9 @@ export class ChatStore {
     } catch (e) {
       if (e instanceof ApiError && e.status === 403) {
         this.merge([{ ...m, canEdit: false, canDelete: false }]);
-        this.set({ error: 'The 3 minutes to edit are over.' });
+        this.set({ error: t('chat.error.editWindow') });
       } else {
-        this.set({ error: 'Could not save the edit. Try again.' });
+        this.set({ error: errorText(e, t('chat.error.editFailed')) });
       }
       return false;
     }
@@ -343,9 +345,9 @@ export class ChatStore {
     } catch (e) {
       if (e instanceof ApiError && e.status === 403) {
         this.merge([{ ...m, canEdit: false, canDelete: false }]);
-        this.set({ error: 'The 3 minutes to delete for everyone are over.' });
+        this.set({ error: t('chat.error.deleteWindow') });
       } else {
-        this.set({ error: 'Could not delete. Try again.' });
+        this.set({ error: errorText(e, t('chat.error.deleteFailed')) });
       }
       return false;
     }

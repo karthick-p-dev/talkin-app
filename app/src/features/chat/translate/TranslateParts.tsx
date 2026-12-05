@@ -1,25 +1,28 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { formatNumber, useT } from '../../../i18n';
 import { useTheme } from '../../../theme';
 import { Icon } from '../../../ui';
 import { Entry } from './useIncomingTranslate';
 import { WriteState } from './useWriteTranslate';
 import { chipCode, langOf } from './TranslateLanguagePage';
 
-export function LangChip({ code, onPress, label = 'Change language' }: { code: string | null; onPress: () => void; label?: string }) {
+export function LangChip({ code, onPress, label }: { code: string | null; onPress: () => void; label?: string }) {
+  const t = useT();
   const { colors } = useTheme();
   return (
-    <Pressable testID="lang-chip" accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={[styles.chip, { backgroundColor: colors.fill }]}>
+    <Pressable testID="lang-chip" accessibilityRole="button" accessibilityLabel={label ?? t('chat.changeLanguage')} onPress={onPress} hitSlop={6} style={[styles.chip, { backgroundColor: colors.fill }]}>
       <Text style={{ color: colors.text, fontSize: 11, fontWeight: '700' }}>{chipCode(code) || '--'}</Text>
       <Icon name="swap-horizontal" size={12} color={colors.text} />
     </Pressable>
   );
 }
 
-export function TranslateButton({ onPress, label = 'Translate message', small }: { onPress: () => void; label?: string; small?: boolean }) {
+export function TranslateButton({ onPress, label, small }: { onPress: () => void; label?: string; small?: boolean }) {
+  const t = useT();
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={[styles.tbtn, small ? styles.tsmall : null, { backgroundColor: colors.fill }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label ?? t('chat.translateKind.message')} onPress={onPress} hitSlop={6} style={[styles.tbtn, small ? styles.tsmall : null, { backgroundColor: colors.fill }]}>
       <Icon name="language-outline" size={small ? 12 : 14} color={colors.textMuted} />
     </Pressable>
   );
@@ -48,25 +51,27 @@ function Shimmer({ widths }: { widths: number[] }) {
 }
 
 export function LimitCard({ limit }: { limit?: number }) {
+  const t = useT();
   const { colors } = useTheme();
   return (
     <View testID="limit-card" style={[styles.card, { backgroundColor: colors.fill }]}>
-      <Text style={{ color: colors.text, fontSize: 12.5, fontWeight: '700' }}>Daily limit reached</Text>
+      <Text style={{ color: colors.text, fontSize: 12.5, fontWeight: '700' }}>{t('chat.limitCard.title')}</Text>
       <Text style={{ color: colors.textMuted, fontSize: 12.5 }}>
-        {limit ? `You used ${limit.toLocaleString('en-US')} translated characters today.` : 'You used all your translated characters today.'} It resets tomorrow. You can still send your own words.
+        {limit ? t('chat.limitCard.used', { amount: formatNumber(limit) }) : t('chat.limitCard.usedAll')} {t('chat.limitCard.reset')}
       </Text>
     </View>
   );
 }
 
 export function ErrorCard({ onRetry }: { onRetry: () => void }) {
+  const t = useT();
   const { colors } = useTheme();
   return (
     <View testID="error-card" style={[styles.card, { backgroundColor: 'rgba(255,59,48,0.10)' }]}>
-      <Text style={{ color: colors.text, fontSize: 12.5, fontWeight: '700' }}>Couldn't translate</Text>
+      <Text style={{ color: colors.text, fontSize: 12.5, fontWeight: '700' }}>{t('chat.errorCard.title')}</Text>
       <Text style={{ color: colors.textMuted, fontSize: 12.5 }}>
-        The translator did not answer.{' '}
-        <Text accessibilityRole="button" accessibilityLabel="Try again" onPress={onRetry} style={{ color: colors.text, textDecorationLine: 'underline' }}>Try again</Text>
+        {t('chat.errorCard.body')}{' '}
+        <Text accessibilityRole="button" accessibilityLabel={t('chat.tryAgain')} onPress={onRetry} style={{ color: colors.text, textDecorationLine: 'underline' }}>{t('chat.tryAgain')}</Text>
       </Text>
     </View>
   );
@@ -74,6 +79,7 @@ export function ErrorCard({ onRetry }: { onRetry: () => void }) {
 
 // Inside an incoming bubble: a line, the translation, then who did it and the language chip.
 export function TranslationBlock({ entry, code, onChip, onFold, onRetry }: { entry: Entry; code: string | null; onChip: () => void; onFold: () => void; onRetry: () => void }) {
+  const t = useT();
   const { colors, spacing } = useTheme();
   return (
     <View testID="translation-block" style={{ marginTop: spacing.xs + 2 }}>
@@ -83,10 +89,10 @@ export function TranslationBlock({ entry, code, onChip, onFold, onRetry }: { ent
       {entry.status === 'unavailable' ? <ErrorCard onRetry={onRetry} /> : null}
       {entry.status === 'limit' ? <LimitCard limit={entry.limit} /> : null}
       <View style={styles.meta}>
-        <Text style={{ color: colors.textMuted, fontSize: 10 }}>{entry.status === 'loading' ? 'Translating…' : 'Translated by AI'}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 10 }}>{entry.status === 'loading' ? t('chat.translating') : t('chat.translatedByAi')}</Text>
         <LangChip code={code} onPress={onChip} />
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Hide translation" onPress={onFold} hitSlop={8} style={[styles.fold, { backgroundColor: colors.fill }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('chat.hideTranslation')} onPress={onFold} hitSlop={8} style={[styles.fold, { backgroundColor: colors.fill }]}>
           <Icon name="chevron-up" size={13} color={colors.textMuted} />
         </Pressable>
       </View>
@@ -96,24 +102,25 @@ export function TranslationBlock({ entry, code, onChip, onFold, onRetry }: { ent
 
 // The line above the input while write mode is on.
 export function WriteLine({ code, state, canSend, onChip, onSend, onRetry }: { code: string | null; state: WriteState; canSend: boolean; onChip: () => void; onSend: () => void; onRetry: () => void }) {
+  const t = useT();
   const { colors, spacing } = useTheme();
-  const hint = !code ? 'Pick a language to write in' : state.status === 'idle' ? `Type below, we translate to ${langOf(code)?.english ?? chipCode(code)}` : null;
+  const hint = !code ? t('chat.write.pick') : state.status === 'idle' ? t('chat.write.typeBelow', { language: langOf(code)?.english ?? chipCode(code) }) : null;
   return (
     <View testID="write-line" style={{ gap: 6 }}>
       {state.status === 'limit' ? <LimitCard limit={state.limit} /> : null}
       {state.status === 'unavailable' ? <ErrorCard onRetry={onRetry} /> : null}
       <View style={[styles.prev, { paddingHorizontal: spacing.xs }]}>
-        <LangChip code={code} onPress={onChip} label="Change writing language" />
+        <LangChip code={code} onPress={onChip} label={t('chat.write.changeLanguage')} />
         <View style={{ flex: 1 }}>
           {state.status === 'loading' ? <Shimmer widths={[70]} /> : null}
           {state.status === 'ok' ? <Text testID="write-preview" numberOfLines={3} style={{ color: colors.text, fontSize: 13, fontWeight: '600' }}>{state.text}</Text> : null}
-          {state.status === 'unavailable' || state.status === 'limit' ? <Text style={{ color: colors.textMuted, fontSize: 13 }}>Translation not available</Text> : null}
+          {state.status === 'unavailable' || state.status === 'limit' ? <Text style={{ color: colors.textMuted, fontSize: 13 }}>{t('chat.write.unavailable')}</Text> : null}
           {hint ? <Text style={{ color: colors.textMuted, fontSize: 13 }}>{hint}</Text> : null}
         </View>
         {state.status === 'ok' ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Send translation"
+            accessibilityLabel={t('chat.write.sendTranslation')}
             accessibilityState={{ disabled: !canSend }}
             disabled={!canSend}
             onPress={onSend}
@@ -123,7 +130,7 @@ export function WriteLine({ code, state, canSend, onChip, onSend, onRetry }: { c
           </Pressable>
         ) : null}
       </View>
-      {state.status === 'ok' ? <Text style={{ color: colors.textMuted, fontSize: 9.5, textAlign: 'right', marginRight: 4 }}>Send this translation</Text> : null}
+      {state.status === 'ok' ? <Text style={{ color: colors.textMuted, fontSize: 9.5, textAlign: 'right', marginRight: 4 }}>{t('chat.write.sendThis')}</Text> : null}
     </View>
   );
 }

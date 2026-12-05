@@ -5,6 +5,7 @@ import { countryName } from '../../data/countries';
 import { useTheme } from '../../theme';
 import { Avatar, GenderAgeBadge } from '../../ui';
 import { codeOf, flagOf } from '../profile/flag';
+import { useT } from '../../i18n';
 
 export const nameOf = (p: Person) => p.displayName || p.username;
 const initialsOf = (p: Person) => p.avatar?.initials ?? nameOf(p).slice(0, 2).toUpperCase();
@@ -19,6 +20,7 @@ interface Props {
 
 export function PersonCard({ api, person: p, online, onOpenProfile, onHi }: Props) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const cover = p.avatar?.color ?? colors.avatarFrom;
   const country = p.country ? countryName(codeOf(p.country)) || p.country : '';
   const langs = [p.nativeLang, ...(p.learningLangs ?? [])].filter(Boolean) as string[];
@@ -44,7 +46,7 @@ export function PersonCard({ api, person: p, online, onOpenProfile, onHi }: Prop
         )}
       </Pressable>
       <View style={styles.info}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Open ${nameOf(p)} profile`} onPress={onOpenProfile} style={styles.left}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('home.openProfile', { name: nameOf(p) })} onPress={onOpenProfile} style={styles.left}>
           <View style={[styles.avatar, { borderColor: colors.surface }]}>
             <Avatar initials={initialsOf(p)} color={p.avatar?.color} size={46} online={online} flag={flagOf(p.country)} />
           </View>
@@ -67,7 +69,7 @@ export function PersonCard({ api, person: p, online, onOpenProfile, onHi }: Prop
               {online || p.recentActive ? (
                 <View testID={online ? 'online-tag' : 'recent-tag'} style={[styles.recent, { backgroundColor: colors.speakBg }]}>
                   {online ? <View style={[styles.liveDot, { backgroundColor: colors.onlineDot }]} /> : null}
-                  <Text style={{ color: colors.speakText, fontSize: 11, fontWeight: '700' }}>{online ? 'Online' : 'Recent active'}</Text>
+                  <Text style={{ color: colors.speakText, fontSize: 11, fontWeight: '700' }}>{online ? t('home.online') : t('home.recentActive')}</Text>
                 </View>
               ) : null}
             </View>
@@ -78,8 +80,8 @@ export function PersonCard({ api, person: p, online, onOpenProfile, onHi }: Prop
             ) : null}
           </View>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Say Hi to ${nameOf(p)}`} onPress={onHi} style={[styles.hi, { backgroundColor: colors.accent }]}>
-          <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 14 }}>Say hi</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('home.sayHiTo', { name: nameOf(p) })} onPress={onHi} style={[styles.hi, { backgroundColor: colors.accent }]}>
+          <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 14 }}>{t('home.sayHi')}</Text>
         </Pressable>
       </View>
     </View>

@@ -8,6 +8,7 @@ import { useTheme } from '../../theme';
 import { Icon } from '../../ui';
 import { CountryPage, FilterPage, GenderSheet, genderText, HomeFilters, LanguagePage, NO_FILTERS } from './FilterPages';
 import { nameOf, PersonCard } from './PersonCard';
+import { useT } from '../../i18n';
 
 interface Props {
   api: ApiClient;
@@ -20,6 +21,7 @@ type Page = 'home' | 'filter' | 'gender' | 'language' | 'country';
 
 export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Props) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const [page, setPage] = useState<Page>('home');
   const [applied, setApplied] = useState<HomeFilters>(NO_FILTERS);
   const [draft, setDraft] = useState<HomeFilters>(NO_FILTERS);
@@ -91,7 +93,7 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Pro
       const chat = await openChatWith(api, p.id);
       onOpenChat?.(chat.id, nameOf(p), p.id);
     } catch {
-      setActionError('Could not open the chat. Try again.');
+      setActionError(t('home.openChatFailed'));
     }
   }
 
@@ -99,7 +101,7 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Pro
   if (applied.gender !== 'all') chips.push({ key: 'gender', label: genderText(applied.gender), clear: { gender: 'all' } });
   if (applied.lang) chips.push({ key: 'lang', label: applied.lang.toUpperCase(), clear: { lang: '' } });
   if (applied.country) chips.push({ key: 'country', label: countryName(applied.country) || applied.country, clear: { country: '' } });
-  if (applied.recent) chips.push({ key: 'recent', label: 'Recent active', clear: { recent: false } });
+  if (applied.recent) chips.push({ key: 'recent', label: t('home.recentActive'), clear: { recent: false } });
 
   const openFilter = () => {
     setDraft(applied);
@@ -163,12 +165,12 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Pro
   const header = (
     <View>
       <View style={[styles.bar, { margin: spacing.md }]}>
-        <Text style={[styles.title, { color: colors.text }]}>Home</Text>
+        <Text style={[styles.title, { color: colors.text }]}>{t('home.title')}</Text>
         <View style={styles.icons}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Filters" onPress={openFilter} style={[styles.round, { backgroundColor: colors.chipBg }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('home.filters')} onPress={openFilter} style={[styles.round, { backgroundColor: colors.chipBg }]}>
             <Icon name="filter-outline" size={18} />
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Notifications" style={[styles.round, { backgroundColor: colors.chipBg }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('home.notifications')} style={[styles.round, { backgroundColor: colors.chipBg }]}>
             <Icon name="notifications-outline" size={18} />
           </Pressable>
         </View>
@@ -176,18 +178,18 @@ export function HomeScreen({ api, onOpenChat, onOpenProfile, onFullScreen }: Pro
       {chips.length > 0 ? (
         <View testID="filter-chips" style={[styles.chips, { paddingHorizontal: spacing.md, paddingBottom: spacing.sm }]}>
           {chips.map((c) => (
-            <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={`Remove ${c.label}`} onPress={() => setApplied((a) => ({ ...a, ...c.clear }))} style={[styles.chip, { backgroundColor: colors.chipBg }]}>
+            <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={t('home.remove', { label: c.label })} onPress={() => setApplied((a) => ({ ...a, ...c.clear }))} style={[styles.chip, { backgroundColor: colors.chipBg }]}>
               <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>{c.label}</Text>
               <Icon name="close" size={12} color={colors.textMuted} />
             </Pressable>
           ))}
         </View>
       ) : null}
-      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load people.</Text> : null}
+      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>{t('home.loadFailed')}</Text> : null}
       {actionError ? <Text style={{ color: colors.danger, margin: spacing.md }}>{actionError}</Text> : null}
       {people && people.length === 0 ? (
         <Text style={{ color: colors.textMuted, margin: spacing.md }}>
-          {chips.length > 0 ? 'No people match these filters.' : 'No people to show yet. Add a language you are learning.'}
+          {chips.length > 0 ? t('home.noMatchFilters') : t('home.noPeople')}
         </Text>
       ) : null}
     </View>

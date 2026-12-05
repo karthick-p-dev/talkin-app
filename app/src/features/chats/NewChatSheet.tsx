@@ -6,6 +6,7 @@ import { usePresence } from '../../realtime/presence';
 import { useTheme } from '../../theme';
 import { Avatar, Icon, SearchField } from '../../ui';
 import { flagOf } from '../profile/flag';
+import { useT } from '../../i18n';
 
 const DEBOUNCE_MS = 250;
 const MAX_ROWS = 10;
@@ -14,6 +15,7 @@ const nameOf = (u: OtherProfile) => u.displayName || u.username;
 
 export function NewChatSheet({ api, onClose, onOpenChat }: { api: ApiClient; onClose: () => void; onOpenChat: (conversationId: number, user: OtherProfile) => void }) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const [q, setQ] = useState('');
   const [results, setResults] = useState<OtherProfile[]>([]);
   const [failed, setFailed] = useState(false);
@@ -27,7 +29,7 @@ export function NewChatSheet({ api, onClose, onOpenChat }: { api: ApiClient; onC
       return;
     }
     let live = true;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         const found = (await searchUsers(api, term)) ?? [];
         const full = await Promise.all(
@@ -42,7 +44,7 @@ export function NewChatSheet({ api, onClose, onOpenChat }: { api: ApiClient; onC
     }, DEBOUNCE_MS);
     return () => {
       live = false;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [q, api]);
 
@@ -58,19 +60,19 @@ export function NewChatSheet({ api, onClose, onOpenChat }: { api: ApiClient; onC
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.surface }]} testID="new-chat-sheet">
       <View style={[styles.head, { margin: spacing.lg, marginTop: spacing.xl }]}>
-        <Text style={[styles.title, { color: colors.text }]}>New chat</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={[styles.round, { backgroundColor: colors.chipBg }]}>
+        <Text style={[styles.title, { color: colors.text }]}>{t('chats.newChat')}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} style={[styles.round, { backgroundColor: colors.chipBg }]}>
           <Icon name="close" size={18} />
         </Pressable>
       </View>
       <View style={{ marginHorizontal: spacing.lg, marginBottom: spacing.sm }}>
-        <SearchField label="Username" placeholder="Username" value={q} onChangeText={setQ} autoCapitalize="none" autoFocus />
+        <SearchField label={t('chats.username')} placeholder={t('chats.username')} value={q} onChangeText={setQ} autoCapitalize="none" autoFocus />
       </View>
-      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not search. Try again.</Text> : null}
-      {!failed && q.trim() && results.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.md }}>No one found</Text> : null}
+      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>{t('chats.searchFailed')}</Text> : null}
+      {!failed && q.trim() && results.length === 0 ? <Text style={{ color: colors.textMuted, margin: spacing.md }}>{t('chats.noOneFound')}</Text> : null}
       <ScrollView>
         {results.map((u) => (
-          <Pressable key={u.id} accessibilityRole="button" accessibilityLabel={`Chat with ${nameOf(u)}`} onPress={() => pick(u)} style={[styles.row, { paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.lg }]}>
+          <Pressable key={u.id} accessibilityRole="button" accessibilityLabel={t('chats.chatWith', { name: nameOf(u) })} onPress={() => pick(u)} style={[styles.row, { paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.lg }]}>
             <Avatar initials={u.avatar?.initials ?? nameOf(u).slice(0, 2).toUpperCase()} color={u.avatar?.color} online={isOnline(u.id)} flag={flagOf(u.country)} />
             <View style={{ marginLeft: 12 }}>
               <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>{nameOf(u)}</Text>

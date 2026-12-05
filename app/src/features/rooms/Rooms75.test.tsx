@@ -259,7 +259,7 @@ test('joining a room where I was removed opens the removed screen', async () => 
 });
 
 test('a join the server refuses shows its text on the card', async () => {
-  const w = world({ rooms: [item(7, { joinPolicy: 'FOLLOWING' })], joinError: { status: 403, code: 'NOT_ALLOWED', error: 'The host only lets in people they follow' } });
+  const w = world({ rooms: [item(7, { joinPolicy: 'FOLLOWING' })], joinError: { status: 403, code: 'JOIN_POLICY', error: 'The host only lets in people they follow' } });
   await openRooms(w);
   await fireEvent.press(await screen.findByLabelText('Join Room 7'));
   expect(await screen.findByText('The host only lets in people they follow')).toBeTruthy();

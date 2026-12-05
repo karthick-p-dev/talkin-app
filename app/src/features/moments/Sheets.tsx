@@ -1,13 +1,15 @@
 import { ReactNode, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Icon, IconName } from '../../ui';
 
 export function Sheet({ testID, onClose, children }: { testID: string; onClose: () => void; children: ReactNode }) {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable testID={`${testID}-dim`} accessibilityLabel="Close" style={styles.dim} onPress={onClose}>
+      <Pressable testID={`${testID}-dim`} accessibilityLabel={t('common.close')} style={styles.dim} onPress={onClose}>
         <Pressable accessible={false} style={[styles.sheet, { backgroundColor: colors.surface }]}>
           <View testID={testID}>
             <View style={[styles.grab, { backgroundColor: colors.glassBorder }]} />
@@ -35,32 +37,30 @@ function Wide({ label, onPress, danger, quiet }: { label: string; onPress: () =>
 
 export function ConfirmDelete({ what, onConfirm, onCancel }: { what: 'moment' | 'comment'; onConfirm: () => void; onCancel: () => void }) {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <Sheet testID="confirm-delete" onClose={onCancel}>
-      <Text style={[styles.h, { color: colors.text }]}>{`Delete this ${what}?`}</Text>
-      <Text style={[styles.p, { color: colors.textMuted }]}>You can't undo this.</Text>
-      <Wide label="Delete" danger onPress={onConfirm} />
-      <Wide label="Cancel" quiet onPress={onCancel} />
+      <Text style={[styles.h, { color: colors.text }]}>{t(`moments.sheets.delete.${what}`)}</Text>
+      <Text style={[styles.p, { color: colors.textMuted }]}>{t('moments.sheets.undo')}</Text>
+      <Wide label={t('common.delete')} danger onPress={onConfirm} />
+      <Wide label={t('common.cancel')} quiet onPress={onCancel} />
     </Sheet>
   );
 }
 
-const REASONS: [string, string][] = [
-  ['spam', 'Spam or scam'],
-  ['rude', 'Rude or bullying'],
-  ['sexual', 'Sexual content'],
-  ['hate', 'Hate speech'],
-  ['other', 'Something else'],
-];
+const REASONS = ['spam', 'rude', 'sexual', 'hate', 'other'];
 
-export function ReportSheet({ name, onReport, onCancel, title = 'Report comment', note }: { name: string; onReport: (reason: string) => void; onCancel: () => void; title?: string; note?: string }) {
+export function ReportSheet({ name, onReport, onCancel, title, note }: { name: string; onReport: (reason: string) => void; onCancel: () => void; title?: string; note?: string }) {
   const { colors } = useTheme();
+  const t = useT();
   const [pick, setPick] = useState<string | null>(null);
   return (
     <Sheet testID="report-sheet" onClose={onCancel}>
-      <Text style={[styles.h, { color: colors.text }]}>{title}</Text>
-      <Text style={[styles.p, { color: colors.textMuted }]}>{note ?? `${name} won't know you reported. We hide it for you right away.`}</Text>
-      {REASONS.map(([k, label]) => (
+      <Text style={[styles.h, { color: colors.text }]}>{title ?? t('moments.sheets.reportComment')}</Text>
+      <Text style={[styles.p, { color: colors.textMuted }]}>{note ?? t('moments.sheets.reportNote', { name })}</Text>
+      {REASONS.map((k) => {
+        const label = t(`moments.sheets.reason.${k}`);
+        return (
         <Pressable
           key={k}
           accessibilityRole="radio"
@@ -72,9 +72,10 @@ export function ReportSheet({ name, onReport, onCancel, title = 'Report comment'
           <Text style={{ color: colors.text, fontSize: 15 }}>{label}</Text>
           {pick === k ? <Icon name="checkmark" size={18} /> : null}
         </Pressable>
-      ))}
+        );
+      })}
       <View style={{ opacity: pick ? 1 : 0.4 }}>
-        <Wide label="Report" onPress={() => pick && onReport(pick)} />
+        <Wide label={t('moments.sheets.report')} onPress={() => pick && onReport(pick)} />
       </View>
     </Sheet>
   );
@@ -82,14 +83,15 @@ export function ReportSheet({ name, onReport, onCancel, title = 'Report comment'
 
 export function BlockSheet({ name, onBlock, onCancel }: { name: string; onBlock: () => void; onCancel: () => void }) {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <Sheet testID="block-sheet" onClose={onCancel}>
-      <Text style={[styles.h, { color: colors.text }]}>{`Block ${name}?`}</Text>
+      <Text style={[styles.h, { color: colors.text }]}>{t('moments.sheets.blockTitle', { name })}</Text>
       <Text style={[styles.p, { color: colors.textMuted }]}>
-        {`You won't see ${name}'s moments or comments, and ${name} can't message you, comment on your moments or see your profile. You can unblock in Settings.`}
+        {t('moments.sheets.blockBody', { name })}
       </Text>
-      <Wide label="Block" danger onPress={onBlock} />
-      <Wide label="Cancel" quiet onPress={onCancel} />
+      <Wide label={t('moments.sheets.block')} danger onPress={onBlock} />
+      <Wide label={t('common.cancel')} quiet onPress={onCancel} />
     </Sheet>
   );
 }
@@ -102,6 +104,7 @@ export function CommentMenu({
   onReport: () => void; onBlock: () => void; onDelete: () => void;
 }) {
   const { colors } = useTheme();
+  const t = useT();
   const row = (icon: IconName, label: string, on: () => void, danger?: boolean) => (
     <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={on} style={[styles.row, { borderColor: colors.glassBorder }]}>
       <Text style={{ color: danger ? colors.danger : colors.text, fontSize: 16 }}>{label}</Text>
@@ -110,13 +113,13 @@ export function CommentMenu({
   );
   return (
     <Sheet testID="comment-menu" onClose={onClose}>
-      {row(liked ? 'heart' : 'heart-outline', liked ? 'Unlike' : 'Like', onLike)}
-      {row('arrow-undo-outline', 'Reply', onReply)}
-      {row('copy-outline', 'Copy', onCopy)}
-      {row('language-outline', 'Translate', onTranslate)}
-      {!mine ? row('flag-outline', 'Report comment', onReport, true) : null}
-      {!mine ? row('ban-outline', `Block ${name}`, onBlock, true) : null}
-      {canDelete ? row('trash-outline', 'Delete', onDelete, true) : null}
+      {row(liked ? 'heart' : 'heart-outline', liked ? t('moments.card.unlike') : t('moments.card.like'), onLike)}
+      {row('arrow-undo-outline', t('moments.sheets.reply'), onReply)}
+      {row('copy-outline', t('moments.sheets.copy'), onCopy)}
+      {row('language-outline', t('moments.sheets.translate'), onTranslate)}
+      {!mine ? row('flag-outline', t('moments.sheets.reportComment'), onReport, true) : null}
+      {!mine ? row('ban-outline', t('moments.sheets.blockName', { name }), onBlock, true) : null}
+      {canDelete ? row('trash-outline', t('common.delete'), onDelete, true) : null}
     </Sheet>
   );
 }

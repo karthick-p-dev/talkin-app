@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Modal, StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native';
 import { ApiClient } from '../../../api/client';
 import { MIN_CHARS } from '../../../api/translate';
+import { useT } from '../../../i18n';
 import { useTheme } from '../../../theme';
 import { getMe, updateMe } from '../../me/meApi';
 import { TranslateLanguagePage } from './TranslateLanguagePage';
@@ -30,6 +31,7 @@ interface Props {
 }
 
 export function TranslatableText({ api, text, kind, mine, myLang, theirLang, auto, openSignal, style, numberOfLines, textTestID, prefix, small }: Props) {
+  const tr = useT();
   const { spacing } = useTheme();
   const t = useTextTranslate(api, text, myLang, !!auto && !mine);
   const [page, setPage] = useState(false);
@@ -62,13 +64,13 @@ export function TranslatableText({ api, text, kind, mine, myLang, theirLang, aut
           {prefix}
           {text}
         </Text>
-        {can && !entry?.open ? <TranslateButton small={small} label={`Translate ${kind}`} onPress={t.toggle} /> : null}
+        {can && !entry?.open ? <TranslateButton small={small} label={tr(`chat.translateKind.${kind}`)} onPress={t.toggle} /> : null}
       </View>
       {entry?.open ? <TranslationBlock entry={entry} code={current} onChip={() => setPage(true)} onFold={t.toggle} onRetry={t.retry} /> : null}
       {page ? (
         <Modal visible animationType="slide" onRequestClose={() => setPage(false)}>
           <View style={{ flex: 1, paddingTop: spacing.lg }}>
-            <TranslateLanguagePage selected={current} mine={myLang ?? null} theirs={theirLang ?? null} allLabel="Use for everything" onPick={onPick} onBack={() => setPage(false)} />
+            <TranslateLanguagePage selected={current} mine={myLang ?? null} theirs={theirLang ?? null} allLabel={tr('chat.langPage.useForEverything')} onPick={onPick} onBack={() => setPage(false)} />
           </View>
         </Modal>
       ) : null}
