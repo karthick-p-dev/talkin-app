@@ -2,7 +2,7 @@
 
 > Overwritten every cron run.
 
-Last updated: 2026-12-04 15:14 UTC
+Last updated: 2026-12-05 00:50 UTC
 Health: ✅
 
 | # | Status | Task | Branch |
@@ -82,27 +82,32 @@ Health: ✅
 | 76 | ✅ done | Backend: voice rooms, wait-first joining, mute, room voice signalling |  |
 | 77 | ✅ done | App: voice in rooms, wait-first joining, mic, host mute |  |
 | 79 | ✅ done | Backend: rooms live 1 hour, profile counts and mutual flag |  |
-| 80 | 🔍 review | App: profile moments and reviews, mutual button, interest emoji, voice note end fix | task-80-app-profile-moments-and |
+| 80 | ✅ done | App: profile moments and reviews, mutual button, interest emoji, voice note end fix |  |
 | 81 | ✅ done | App: Home filter gender dropdown with symbols |  |
 | 82 | ✅ done | App: Party (was Rooms): 1-hour timer, waiting faces row, profile drawer, house rules |  |
 | 83 | ✅ done | Backend: translation through our own AI, keep what I wrote |  |
 | 84 | ✅ done | Backend: photos in chat messages |  |
 | 85 | ✅ done | App: translate in chat |  |
-| 86 | 🔄 running | App: the + menu with Camera and Photo library, photos in chat | task-86-app-the-menu-with |
+| 86 | ✅ done | App: the + menu with Camera and Photo library, photos in chat |  |
+| 87 | 🔍 review | Language pages keep right-to-left names left aligned; the stand-in translator adds no language tag (branch task-87-translate-polish, pushed) |  |
+| 88 | 🔍 review | Voice parties can be open to Everyone; the host accepts each person; auto-accept off for them (branch task-88-voice-for-everyone, pushed) |  |
+| 89 | 🔄 running | App: translate button and language options on every text (party chat, moments, comments, profile About, party topic) | task-89-app-translate-button-and |
+| 90 | 🔴 hold | Backend: relay credentials for voice (needs the relay server from agents/relay-plan.md) |  |
+| 91 | 🔴 hold | App: calls and parties use the relay only, and the warning changes (needs 90 and the relay server) |  |
 
 ## Last run
 
-Nothing to start: no todo tasks left.
+Started task 89 (App: translate button and language options on every text (party chat, moments, comments, profile About, party topic)) on `task-89-app-translate-button-and` in /home/bkarpand/talkin-worktrees/task-89.
 
 ## Last 7 runs
 
+  2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-86  tests: 0✅ 0❌
   2026-12-04  ⛔ blocked     —  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-85  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-84  tests: 0✅ 0❌
   2026-12-04  ✅ success     task-83  tests: 0✅ 0❌
   2026-12-04  ⬜ empty       —  tests: 0✅ 0❌
-  2026-12-04  ✅ success     task-82  tests: 0✅ 0❌
 
 ## Health check
 
