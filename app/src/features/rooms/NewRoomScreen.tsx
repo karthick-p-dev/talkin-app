@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from
 import { ApiClient } from '../../api/client';
 import { createRoom, errorText, setAutoAccept, JoinPolicy, SEATS, TOPIC_MAX, WATCHERS } from '../../api/rooms';
 import { LANGUAGES, languageByCode } from '../../data/languages';
+import { languageName } from '../../i18n/region';
 import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Icon } from '../../ui';
@@ -15,7 +16,7 @@ const WHO: [JoinPolicy, string][] = [
   ['INVITE', 'rooms.policy.invite'],
 ];
 
-const nameOfLang = (code: string) => languageByCode(code)?.english ?? code.toUpperCase();
+const nameOfLang = (code: string) => languageName(code, languageByCode(code)?.english ?? code.toUpperCase());
 
 // Design screen 2, chat-only: topic, language, who can join.
 export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; onCancel: () => void; onCreated: (id: number, topic: string) => void }) {
