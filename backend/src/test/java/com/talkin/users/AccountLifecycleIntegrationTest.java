@@ -8,6 +8,7 @@ import com.talkin.chat.ConversationParticipantRepository;
 import com.talkin.chat.ConversationRepository;
 import com.talkin.chat.Message;
 import com.talkin.chat.MessageRepository;
+import com.talkin.chat.TranslationProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -41,6 +42,10 @@ class AccountLifecycleIntegrationTest {
     static class FixedClock {
         @Bean @Primary
         Clock fixedClock() { return Clock.fixed(NOW, ZoneOffset.UTC); }
+
+        // The stand-in translator returns the text unchanged, so this test provider tags the target language.
+        @Bean @Primary
+        TranslationProvider taggingProvider() { return (text, lang) -> "[" + lang + "] " + text; }
     }
 
     @Autowired MockMvc mvc;
