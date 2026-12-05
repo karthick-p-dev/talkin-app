@@ -19,9 +19,10 @@ interface Props {
   store: TokenStore;
   onBack: () => void;
   onLoggedOut: () => void;
+  onFullScreen?: (full: boolean) => void;
 }
 
-export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
+export function SettingsScreen({ api, store, onBack, onLoggedOut, onFullScreen }: Props) {
   const { colors, spacing } = useTheme();
   const t = useT();
   const [blocked, setBlocked] = useState<BlockedUser[] | null>(null);
@@ -61,7 +62,7 @@ export function SettingsScreen({ api, store, onBack, onLoggedOut }: Props) {
 
   const back = () => setPage(null);
   if (page === 'account') return <AccountScreen api={api} store={store} onBack={back} onLoggedOut={onLoggedOut} />;
-  if (page === 'languages') return <LanguagesScreen api={api} onBack={back} />;
+  if (page === 'languages') return <LanguagesScreen api={api} onBack={back} onFullScreen={onFullScreen} />;
   if (page === 'notifications') return <NotificationsScreen onBack={back} />;
   if (page === 'privacy') return <PrivacyScreen api={api} onBack={back} />;
   if (page === 'translation') return <TranslationScreen api={api} onBack={back} />;
