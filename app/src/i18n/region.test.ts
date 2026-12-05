@@ -1,5 +1,5 @@
 import { i18n, setAppLanguage } from './index';
-import { regionName } from './region';
+import { languageName, regionName } from './region';
 import { countryName } from '../data/countries';
 
 afterEach(async () => {
@@ -23,4 +23,13 @@ test('the dev pseudo language shows country names in accented brackets', async (
   await setAppLanguage('en-XA');
   expect(regionName('ES', 'Spain')).toMatch(/^\[.*\]$/);
   expect(regionName('ES', 'Spain')).not.toBe('Spain');
+});
+
+test('language names follow the app language and start with a capital letter', async () => {
+  expect(languageName('es', 'Spanish')).toBe('Spanish');
+  await i18n.changeLanguage('es');
+  expect(languageName('es', 'Spanish')).toBe('Español');
+  expect(languageName('en', 'English')).toBe('Inglés');
+  await i18n.changeLanguage('xx-nope');
+  expect(languageName('es', 'Spanish')).toBe('Spanish');
 });

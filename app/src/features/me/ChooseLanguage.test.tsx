@@ -39,13 +39,14 @@ async function openPage(prefs = new MemoryPrefsStore()) {
   return { puts, prefs };
 }
 
-test('the page lists 21 languages with Soon tags; only English can be picked', async () => {
+test('the page lists 21 languages with Soon tags; English, Spanish, Hindi and Tamil can be picked', async () => {
   await openPage();
   expect(await screen.findByText('Choose language')).toBeTruthy();
-  expect(screen.getAllByText('Soon')).toHaveLength(20);
+  expect(screen.getAllByText('Soon')).toHaveLength(17);
   expect(screen.getByTestId('language-tick')).toBeTruthy();
   expect(screen.getByLabelText('English English').props.accessibilityState.checked).toBe(true);
-  expect(screen.getByLabelText('Español Spanish').props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByLabelText('Français French').props.accessibilityState.disabled).toBe(true);
+  for (const l of ['Español Spanish', 'हिन्दी Hindi', 'தமிழ் Tamil']) expect(screen.getByLabelText(l).props.accessibilityState.disabled).toBeFalsy();
   expect(screen.getAllByRole('radio').length).toBeGreaterThanOrEqual(21);
 });
 
@@ -84,7 +85,7 @@ test('Confirm on English saves appLanguage on the profile and the phone', async 
 test('the screen alone: picking a language and Confirm calls back with its code', async () => {
   const onConfirm = jest.fn();
   await render(<ThemeProvider scheme="light"><ChooseLanguageScreen current="en" onBack={() => {}} onConfirm={onConfirm} /></ThemeProvider>);
-  await fireEvent.press(screen.getByLabelText('Español Spanish')); // disabled: ignored
+  await fireEvent.press(screen.getByLabelText('Français French')); // disabled: ignored
   await fireEvent.press(screen.getByLabelText('Confirm'));
   await waitFor(() => expect(onConfirm).toHaveBeenCalledWith('en'));
 });

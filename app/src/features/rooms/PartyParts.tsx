@@ -8,6 +8,7 @@ import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Avatar, Chip, GenderAgeBadge, Icon } from '../../ui';
 import { flagLabel } from '../../ui/Flag';
+import { languageName } from '../../i18n/region';
 import { LANGUAGES } from '../profile/languages';
 import { Sheet } from '../moments/Sheets';
 
@@ -102,7 +103,7 @@ export function WaitingRow({ watchers, canManage, isHost, voice, autoAccept, onO
 const EMOJI: Record<string, string> = {
   Music: '🎵', Movies: '🎬', Travel: '✈️', Food: '🍜', Sports: '⚽', Books: '📚', Tech: '💻', Art: '🎨', Gaming: '🎮',
 };
-const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
+const langName = (code: string) => languageName(code, LANGUAGES.find((l) => l.code === code)?.name ?? code);
 
 function interestLabel(name: string, t: (k: string, o?: Record<string, unknown>) => string) {
   return t(`rooms.interests.${name}`, { defaultValue: name });

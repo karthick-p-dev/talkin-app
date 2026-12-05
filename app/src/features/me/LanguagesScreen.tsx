@@ -8,6 +8,7 @@ import { APP_LANGUAGES, PSEUDO, setAppLanguage, useT } from '../../i18n';
 import { usePrefs } from '../../prefs';
 import { ChooseLanguageScreen } from './ChooseLanguageScreen';
 import { LANGUAGES } from '../profile/languages';
+import { languageName } from '../../i18n/region';
 import { getMe, MyProfile, updateMe } from './meApi';
 import { SwitchRow } from './NotificationsScreen';
 import { SettingsPage } from './SettingsPage';
@@ -68,8 +69,8 @@ export function LanguagesScreen({ api, onBack, onFullScreen }: { api: ApiClient;
   const chips = (label: string, selected: (c: string) => boolean, kind: 'speak' | 'learning', onPick: (c: string) => void, skip?: string) => (
     <View style={styles.chips}>
       {LANGUAGES.filter((l) => l.code !== skip).map((l) => (
-        <Pressable key={l.code} accessibilityRole="button" accessibilityLabel={`${label} ${l.name}`} accessibilityState={{ selected: selected(l.code) }} onPress={() => onPick(l.code)}>
-          <Chip label={l.name} kind={selected(l.code) ? kind : 'plain'} />
+        <Pressable key={l.code} accessibilityRole="button" accessibilityLabel={`${label} ${languageName(l.code, l.name)}`} accessibilityState={{ selected: selected(l.code) }} onPress={() => onPick(l.code)}>
+          <Chip label={languageName(l.code, l.name)} kind={selected(l.code) ? kind : 'plain'} />
         </Pressable>
       ))}
     </View>

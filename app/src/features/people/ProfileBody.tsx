@@ -4,6 +4,7 @@ import { useTheme } from '../../theme';
 import { Avatar, Chip, GenderAgeBadge, Icon } from '../../ui';
 import { flagLabel } from '../../ui/Flag';
 import { interestLabel } from '../profile/interestEmoji';
+import { languageName } from '../../i18n/region';
 import { LANGUAGES } from '../profile/languages';
 import { useT } from '../../i18n';
 
@@ -42,7 +43,7 @@ interface Props {
   online?: boolean;
 }
 
-const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
+const langName = (code: string) => languageName(code, LANGUAGES.find((l) => l.code === code)?.name ?? code);
 
 export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes, onVisitors, aboutText, emptyAbout, online }: Props) {
   const { colors, spacing, scheme } = useTheme();
