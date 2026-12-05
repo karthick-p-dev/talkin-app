@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
+import { formatNumber } from '../../i18n';
 import { getTranslationUsage, TranslationUsage } from '../../api/translate';
 import { usePrefs } from '../../prefs';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Group, Icon } from '../../ui';
 import { langOf, TranslateLanguagePage } from '../chat/translate/TranslateLanguagePage';
@@ -12,6 +14,7 @@ import { SettingsPage } from './SettingsPage';
 
 function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { key: T; text: string }[]; onChange: (v: T) => void }) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   return (
     <View style={[styles.row, { padding: spacing.lg }]}>
       <Text style={{ color: colors.text, fontSize: 17, flex: 1 }}>{label}</Text>
@@ -20,7 +23,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
           <Pressable
             key={o.key}
             accessibilityRole="radio"
-            accessibilityLabel={`${label} ${o.text}`}
+            accessibilityLabel={t('me.translation.segmentLabel', { label, option: o.text })}
             accessibilityState={{ checked: value === o.key }}
             onPress={() => onChange(o.key)}
             style={[styles.segItem, value === o.key ? { backgroundColor: colors.surface } : null]}
@@ -35,6 +38,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
 
 export function TranslationScreen({ api, onBack }: { api: ApiClient; onBack: () => void }) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const { prefs, update } = usePrefs();
   const [me, setMe] = useState<MyProfile | null>(null);
   const [usage, setUsage] = useState<TranslationUsage | null>(null);
@@ -49,7 +53,7 @@ export function TranslationScreen({ api, onBack }: { api: ApiClient; onBack: () 
         latest.current = p;
         setMe(p);
       },
-      () => setError('Could not load your settings.'),
+      () => setError(t('me.translation.loadFailed')),
     );
     getTranslationUsage(api).then(setUsage, () => {});
   }, [api]);
@@ -65,7 +69,7 @@ export function TranslationScreen({ api, onBack }: { api: ApiClient; onBack: () 
         const cur = latest.current as MyProfile;
         await updateMe(api, cur, { appLanguage: cur.appLanguage ?? undefined, translateTo: cur.translateTo ?? undefined, autoTranslate: cur.autoTranslate ?? undefined });
       } catch {
-        setError('Could not save. Please try again.');
+        setError(t('me.common.saveFailed'));
       }
     });
   }
@@ -75,7 +79,7 @@ export function TranslationScreen({ api, onBack }: { api: ApiClient; onBack: () 
     return (
       <View style={{ flex: 1 }}>
         <TranslateLanguagePage
-          title="My language"
+          title={t('me.translation.myLanguage')}
           selected={mine}
           mine={me?.nativeLang ?? null}
           theirs={null}
@@ -91,33 +95,33 @@ export function TranslationScreen({ api, onBack }: { api: ApiClient; onBack: () 
   }
 
   return (
-    <SettingsPage title="Translation" onBack={onBack}>
+    <SettingsPage title={t('me.translation.title')} onBack={onBack}>
       {error ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text> : null}
       {me ? (
         <>
           <Group>
-            <Pressable accessibilityRole="button" accessibilityLabel="My language" onPress={() => setPicking(true)} style={[styles.row, { padding: spacing.lg }]}>
-              <Text style={{ color: colors.text, fontSize: 17, flex: 1 }}>My language</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('me.translation.myLanguage')} onPress={() => setPicking(true)} style={[styles.row, { padding: spacing.lg }]}>
+              <Text style={{ color: colors.text, fontSize: 17, flex: 1 }}>{t('me.translation.myLanguage')}</Text>
               <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{langOf(mine)?.english ?? mine}</Text>
               <Icon name="chevron-forward" size={14} color={colors.textMuted} />
             </Pressable>
             <Segmented
-              label="Incoming messages"
+              label={t('me.translation.incoming')}
               value={me.autoTranslate === false ? 'tap' : 'auto'}
-              options={[{ key: 'tap', text: 'Tap' }, { key: 'auto', text: 'Auto' }]}
+              options={[{ key: 'tap', text: t('me.translation.tap') }, { key: 'auto', text: t('me.translation.auto') }]}
               onChange={(v) => save({ autoTranslate: v === 'auto' })}
             />
             <Segmented
-              label="Write to people in"
+              label={t('me.translation.writeTo')}
               value={prefs.writeTo}
-              options={[{ key: 'their', text: 'Their language' }, { key: 'ask', text: 'Ask each time' }]}
+              options={[{ key: 'their', text: t('me.translation.theirLanguage') }, { key: 'ask', text: t('me.translation.askEachTime') }]}
               onChange={(v) => update({ writeTo: v })}
             />
-            <SwitchRow label={'Show "You wrote"'} value={prefs.showYouWrote} onChange={(v) => update({ showYouWrote: v })} />
+            <SwitchRow label={t('me.translation.showYouWrote')} value={prefs.showYouWrote} onChange={(v) => update({ showYouWrote: v })} />
           </Group>
           {usage ? (
             <Text testID="translation-usage" style={{ color: colors.textMuted, fontSize: 13 }}>
-              Translated today {usage.usedToday.toLocaleString('en-US')} of {usage.limit.toLocaleString('en-US')}
+              {t('me.translation.usage', { used: formatNumber(usage.usedToday), limit: formatNumber(usage.limit) })}
             </Text>
           ) : null}
         </>

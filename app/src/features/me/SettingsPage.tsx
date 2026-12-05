@@ -2,9 +2,11 @@ import { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme';
 import { Icon } from '../../ui';
+import { useT } from '../../i18n';
 
 export function SettingsPage({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   return (
     <ScrollView
       style={{ backgroundColor: colors.surface }}
@@ -12,7 +14,7 @@ export function SettingsPage({ title, onBack, children }: { title: string; onBac
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.bar}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.side}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('me.common.back')} onPress={onBack} style={styles.side}>
           <Icon name="chevron-back" size={20} />
         </Pressable>
         <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{title}</Text>

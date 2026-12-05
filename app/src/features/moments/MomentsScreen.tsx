@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { deleteMoment, likeMoment, listMoments, Moment, MomentTab, reportMoment, setCommentsOff } from '../../api/moments';
+import { errorText } from '../../api/rooms';
+import { useT } from '../../i18n';
 import { usePresence } from '../../realtime/presence';
 import { useTheme } from '../../theme';
 import { Icon } from '../../ui';
@@ -18,15 +20,12 @@ interface Props {
   onFullScreen?: (full: boolean) => void;
 }
 
-const TABS: { key: MomentTab; label: string }[] = [
-  { key: 'for_you', label: 'For you' },
-  { key: 'following', label: 'Following' },
-  { key: 'lang', label: 'My languages' },
-];
+const TABS: MomentTab[] = ['for_you', 'following', 'lang'];
 const newSeed = () => Math.floor(Math.random() * 2147483647) + 1;
 
 export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const [tab, setTab] = useState<MomentTab>('for_you');
   const [items, setItems] = useState<Moment[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -53,9 +52,9 @@ export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
   useEffect(() => () => onFullScreen?.(false), [onFullScreen]);
 
   const fetchPage = useCallback(
-    (t: MomentTab, s: number, c: string | null, id: number) => {
+    (tb: MomentTab, s: number, c: string | null, id: number) => {
       busy.current = true;
-      listMoments(api, t, c, s).then(
+      listMoments(api, tb, c, s).then(
         (p) => {
           if (id !== run.current) return;
           const rows = Array.isArray(p?.items) ? p.items : [];
@@ -118,8 +117,8 @@ export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
     try {
       await deleteMoment(api, m.id);
       setItems((cur) => (cur ? cur.filter((x) => x.id !== m.id) : cur));
-    } catch {
-      setNote('Could not delete. Try again.');
+    } catch (e) {
+      setNote(errorText(e, t('moments.screen.deleteFailed')));
     }
   }
   async function toggleComments(m: Moment) {
@@ -128,8 +127,8 @@ export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
       await setCommentsOff(api, m.id, !m.commentsOff);
       patch(m.id, (x) => ({ ...x, commentsOff: !m.commentsOff }));
       setDetail((d) => (d && d.id === m.id ? { ...d, commentsOff: !m.commentsOff } : d));
-    } catch {
-      setNote('Could not change comments. Try again.');
+    } catch (e) {
+      setNote(errorText(e, t('moments.list.commentsFailed')));
     }
   }
   async function report(m: Moment, reason: string) {
@@ -138,9 +137,9 @@ export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
     try {
       await reportMoment(api, m.id, reason);
       setItems((cur) => (cur ? cur.filter((x) => x.id !== m.id) : cur));
-      setNote('Thanks. We will look at it.');
-    } catch {
-      setNote('Could not send the report. Try again.');
+      setNote(t('moments.list.reported'));
+    } catch (e) {
+      setNote(errorText(e, t('moments.screen.reportFailed')));
     }
   }
 
@@ -167,22 +166,22 @@ export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
   const header = (
     <View>
       <View style={[styles.bar, { margin: spacing.md }]}>
-        <Text style={[styles.title, { color: colors.text }]}>Moments</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Notifications" style={[styles.round, { backgroundColor: colors.chipBg }]}>
+        <Text style={[styles.title, { color: colors.text }]}>{t('moments.list.title')}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('moments.list.notifications')} style={[styles.round, { backgroundColor: colors.chipBg }]}>
           <Icon name="notifications-outline" size={18} />
         </Pressable>
       </View>
       <View testID="moment-tabs" style={[styles.seg, { backgroundColor: colors.chipBg, marginHorizontal: spacing.md }]}>
-        {TABS.map((t) => (
-          <Pressable key={t.key} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: tab === t.key }} onPress={() => setTab(t.key)} style={[styles.segItem, tab === t.key && { backgroundColor: colors.surface }]}>
-            <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>{t.label}</Text>
+        {TABS.map((k) => (
+          <Pressable key={k} accessibilityRole="tab" accessibilityLabel={t(`moments.tabs.${k}`)} accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={[styles.segItem, tab === k && { backgroundColor: colors.surface }]}>
+            <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>{t(`moments.tabs.${k}`)}</Text>
           </Pressable>
         ))}
       </View>
-      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load moments.</Text> : null}
+      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>{t('moments.list.loadFailed')}</Text> : null}
       {note ? <Text testID="moment-note" style={{ color: colors.textMuted, margin: spacing.md }}>{note}</Text> : null}
       {items && items.length === 0 && !failed ? (
-        <Text testID="moments-empty" style={{ color: colors.textMuted, margin: spacing.md, textAlign: 'center' }}>No moments yet. Share the first one.</Text>
+        <Text testID="moments-empty" style={{ color: colors.textMuted, margin: spacing.md, textAlign: 'center' }}>{t('moments.list.empty')}</Text>
       ) : null}
     </View>
   );
@@ -239,7 +238,7 @@ export function MomentsScreen({ api, onOpenProfile, onFullScreen }: Props) {
         onEndReachedThreshold={0.5}
         refreshControl={<RefreshControl testID="moments-refresh" refreshing={refreshing} onRefresh={refresh} tintColor={colors.textMuted} colors={[colors.accent]} />}
       />
-      <Pressable accessibilityRole="button" accessibilityLabel="New moment" onPress={() => setComposing(true)} style={[styles.fab, { backgroundColor: colors.accent }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('moments.new.title')} onPress={() => setComposing(true)} style={[styles.fab, { backgroundColor: colors.accent }]}>
         <Icon name="add" size={28} color={colors.onAccent} />
       </Pressable>
       {menuView}

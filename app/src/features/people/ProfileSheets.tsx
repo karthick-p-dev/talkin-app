@@ -8,6 +8,8 @@ import { ActivitySheet } from './ActivitySheet';
 import { usePresence } from '../../realtime/presence';
 import { ReviewRow } from './ReviewsSection';
 import { ListTab, UserListSheet } from './UserListSheet';
+import { useT } from '../../i18n';
+import { errorText } from '../../api/rooms';
 
 export type SheetState = { kind: 'list'; tab: ListTab } | { kind: 'reviews' } | { kind: 'write' } | { kind: 'likes' } | { kind: 'visits' } | null;
 
@@ -39,10 +41,11 @@ export function ProfileSheets({ api, userId, sheet, mine, onClose, onOpenProfile
 
 export function SheetFrame({ title, onClose, children, testID }: { title: string; onClose: () => void; children: React.ReactNode; testID: string }) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   return (
     <View testID={testID} style={[StyleSheet.absoluteFill, { backgroundColor: colors.surface, paddingTop: spacing.xl }]}>
       <View style={[styles.top, { paddingHorizontal: spacing.md }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close sheet" onPress={onClose} hitSlop={8}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('people.closeSheet')} onPress={onClose} hitSlop={8}>
           <Icon name="chevron-back" size={24} />
         </Pressable>
         <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{title}</Text>
@@ -55,6 +58,7 @@ export function SheetFrame({ title, onClose, children, testID }: { title: string
 
 function AllReviewsSheet({ api, userId, onClose, onOpenProfile }: { api: ApiClient; userId: number; onClose: () => void; onOpenProfile: (id: number) => void }) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const [rows, setRows] = useState<Review[] | null>(null);
   const [failed, setFailed] = useState(false);
   const isOnline = usePresence(api, (rows ?? []).map((r) => r.reviewerId));
@@ -69,8 +73,8 @@ function AllReviewsSheet({ api, userId, onClose, onOpenProfile }: { api: ApiClie
     };
   }, [api, userId]);
   return (
-    <SheetFrame testID="all-reviews-sheet" title="Reviews" onClose={onClose}>
-      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load reviews.</Text> : null}
+    <SheetFrame testID="all-reviews-sheet" title={t('people.reviews')} onClose={onClose}>
+      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>{t('people.reviewsFailed')}</Text> : null}
       <FlatList
         data={rows ?? []}
         keyExtractor={(r) => String(r.id)}
@@ -83,6 +87,7 @@ function AllReviewsSheet({ api, userId, onClose, onOpenProfile }: { api: ApiClie
 
 function WriteReviewSheet({ api, userId, mine, onClose, onSaved }: { api: ApiClient; userId: number; mine: Review | null; onClose: () => void; onSaved: () => void }) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const [text, setText] = useState(mine?.text ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -94,19 +99,19 @@ function WriteReviewSheet({ api, userId, mine, onClose, onSaved }: { api: ApiCli
       await putReview(api, userId, text.trim());
       onSaved();
       onClose();
-    } catch {
-      setError('Could not save your review. Try again.');
+    } catch (e) {
+      setError(errorText(e, t('people.reviewSaveFailed')));
       setBusy(false);
     }
   }
 
   return (
-    <SheetFrame testID="write-review-sheet" title={mine ? 'Edit review' : 'Write a review'} onClose={onClose}>
+    <SheetFrame testID="write-review-sheet" title={mine ? t('people.editReview') : t('people.writeReview')} onClose={onClose}>
       <View style={{ padding: spacing.lg, gap: spacing.md }}>
-        <TextField label="Your review" value={text} onChangeText={(t) => setText(t.slice(0, REVIEW_MAX))} multiline maxLength={REVIEW_MAX} />
+        <TextField label={t('people.yourReview')} value={text} onChangeText={(v) => setText(v.slice(0, REVIEW_MAX))} multiline maxLength={REVIEW_MAX} />
         <Text style={{ color: colors.textMuted, fontSize: 11, textAlign: 'right' }}>{text.length}/{REVIEW_MAX}</Text>
         {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-        <Button title="Submit" disabled={!text.trim() || busy} onPress={submit} />
+        <Button title={t('people.submit')} disabled={!text.trim() || busy} onPress={submit} />
       </View>
     </SheetFrame>
   );

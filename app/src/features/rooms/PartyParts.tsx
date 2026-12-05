@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 're
 import { ApiClient } from '../../api/client';
 import { followUser, getUser, OtherProfile, unfollowUser } from '../../api/people';
 import { initialsOfFace, nameOfFace, RoomMember } from '../../api/rooms';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Avatar, Chip, GenderAgeBadge, Icon } from '../../ui';
 import { flagLabel } from '../../ui/Flag';
@@ -14,40 +15,35 @@ export type PersonAction = 'cohost' | 'uncohost' | 'remove' | 'report' | 'block'
 
 const firstName = (m: RoomMember) => nameOfFace(m.user).trim().split(/\s+/)[0];
 
-export const RULES_TEXT = [
-  'Be kind. Everyone is here to practise and make friends.',
-  '1. No harassment, bullying or hate.',
-  '2. No sexual talk, nudity or sexual requests.',
-  '3. No threats, scams or asking for money.',
-  '4. Do not share private details: phone number, address, passwords.',
-  "5. Respect people's language level and take turns.",
-  'The host can mute or remove anyone, and you can report anyone. Breaking these rules can get you removed or banned.',
-];
+const RULE_KEYS = ['intro', 'r1', 'r2', 'r3', 'r4', 'r5', 'outro'];
 
 export function PartyRulesSheet({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const { colors } = useTheme();
+  const rules = RULE_KEYS.map((k) => t(`rooms.rules.${k}`));
   return (
     <Sheet testID="party-rules-sheet" onClose={onClose}>
-      <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700', marginBottom: 8 }}>Party rules</Text>
-      {RULES_TEXT.map((t, i) => (
-        <Text key={i} style={{ color: i === 0 || i === RULES_TEXT.length - 1 ? colors.text : colors.textMuted, fontSize: 14, lineHeight: 21, marginBottom: 4, fontWeight: i === 0 ? '700' : '400' }}>
-          {t}
+      <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700', marginBottom: 8 }}>{t('rooms.rules.title')}</Text>
+      {rules.map((text, i) => (
+        <Text key={i} style={{ color: i === 0 || i === rules.length - 1 ? colors.text : colors.textMuted, fontSize: 14, lineHeight: 21, marginBottom: 4, fontWeight: i === 0 ? '700' : '400' }}>
+          {text}
         </Text>
       ))}
-      <Pressable accessibilityRole="button" accessibilityLabel="Got it" onPress={onClose} style={[styles.wide, { backgroundColor: colors.accent }]}>
-        <Text style={{ color: colors.onAccent, fontWeight: '600', fontSize: 16 }}>Got it</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.rules.gotIt')} onPress={onClose} style={[styles.wide, { backgroundColor: colors.accent }]}>
+        <Text style={{ color: colors.onAccent, fontWeight: '600', fontSize: 16 }}>{t('rooms.rules.gotIt')}</Text>
       </Pressable>
     </Sheet>
   );
 }
 
 export function RulesCard({ onOpen }: { onOpen: () => void }) {
+  const t = useT();
   const { colors } = useTheme();
   return (
     <View testID="rules-card" style={[styles.card, { backgroundColor: colors.fill, borderColor: colors.glassBorder }]}>
-      <Text style={{ color: colors.textMuted, fontSize: 12, flex: 1 }}>Be kind. No harassment or sexual talk. Tap Party rules to read more.</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Party rules" onPress={onOpen} hitSlop={6}>
-        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 12 }}>Party rules</Text>
+      <Text style={{ color: colors.textMuted, fontSize: 12, flex: 1 }}>{t('rooms.rules.card')}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.rules.title')} onPress={onOpen} hitSlop={6}>
+        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 12 }}>{t('rooms.rules.title')}</Text>
       </Pressable>
     </View>
   );
@@ -66,24 +62,25 @@ interface RowProps {
 
 // Everyone sees the waiting faces. The host and co-hosts get a one-tap Accept under a raised hand.
 export function WaitingRow({ watchers, canManage, isHost, voice, autoAccept, onOpen, onAccept, onAuto }: RowProps) {
+  const t = useT();
   const { colors } = useTheme();
   if (watchers.length === 0) return null;
   return (
     <View testID="waiting-row-wrap" style={[styles.waitWrap, { borderBottomColor: colors.glassBorder }]}>
       <View style={styles.waitHead}>
-        <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.5 }}>{`Waiting · ${watchers.length}`}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.5 }}>{t('rooms.waiting.head', { n: watchers.length })}</Text>
         <View style={{ flex: 1 }} />
         {isHost ? (
           <>
-            <Text style={{ color: colors.textMuted, fontSize: 11, marginRight: 6 }}>Let people in without asking</Text>
-            <Switch accessibilityLabel="Let people in without asking" value={autoAccept} onValueChange={onAuto} trackColor={{ true: colors.onlineDot }} style={{ transform: [{ scale: 0.75 }] }} />
+            <Text style={{ color: colors.textMuted, fontSize: 11, marginRight: 6 }}>{t('rooms.autoAccept')}</Text>
+            <Switch accessibilityLabel={t('rooms.autoAccept')} value={autoAccept} onValueChange={onAuto} trackColor={{ true: colors.onlineDot }} style={{ transform: [{ scale: 0.75 }] }} />
           </>
         ) : null}
       </View>
       <ScrollView testID="waiting-row" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 14 }}>
         {watchers.map((m) => (
           <View key={m.user.userId} style={styles.face}>
-            <Pressable testID="waiting-face" accessibilityRole="button" accessibilityLabel={`Waiting ${nameOfFace(m.user)}`} onPress={() => onOpen(m)} style={{ alignItems: 'center', gap: 2 }}>
+            <Pressable testID="waiting-face" accessibilityRole="button" accessibilityLabel={t('rooms.waiting.face', { name: nameOfFace(m.user) })} onPress={() => onOpen(m)} style={{ alignItems: 'center', gap: 2 }}>
               <View>
                 <Avatar size={40} initials={initialsOfFace(m.user)} color={m.user.avatar?.color} />
                 {m.handRaised ? <Text testID="hand-up" style={styles.hand}>✋</Text> : null}
@@ -91,8 +88,8 @@ export function WaitingRow({ watchers, canManage, isHost, voice, autoAccept, onO
               <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 10, maxWidth: 56 }}>{firstName(m)}</Text>
             </Pressable>
             {canManage && (m.handRaised || voice) ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={`Accept ${nameOfFace(m.user)}`} onPress={() => onAccept(m)} style={[styles.accept, { backgroundColor: colors.accent }]}>
-                <Text style={{ color: colors.onAccent, fontSize: 11, fontWeight: '700' }}>Accept</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.waiting.accept', { name: nameOfFace(m.user) })} onPress={() => onAccept(m)} style={[styles.accept, { backgroundColor: colors.accent }]}>
+                <Text style={{ color: colors.onAccent, fontSize: 11, fontWeight: '700' }}>{t('rooms.action.accept')}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -106,6 +103,10 @@ const EMOJI: Record<string, string> = {
   Music: '🎵', Movies: '🎬', Travel: '✈️', Food: '🍜', Sports: '⚽', Books: '📚', Tech: '💻', Art: '🎨', Gaming: '🎮',
 };
 const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
+
+function interestLabel(name: string, t: (k: string, o?: Record<string, unknown>) => string) {
+  return t(`rooms.interests.${name}`, { defaultValue: name });
+}
 
 function Act({ label, danger, primary, onPress }: { label: string; danger?: boolean; primary?: boolean; onPress: () => void }) {
   const { colors } = useTheme();
@@ -133,6 +134,7 @@ interface DrawerProps {
 
 // A bottom drawer (85% high) with the person's profile. The party and its voice keep running underneath.
 export function ProfileDrawer({ api, member, myId, myRole, voice, onPick, onClose }: DrawerProps) {
+  const t = useT();
   const { colors, spacing } = useTheme();
   const [p, setP] = useState<OtherProfile | null>(null);
   const [failed, setFailed] = useState(false);
@@ -174,23 +176,23 @@ export function ProfileDrawer({ api, member, myId, myRole, voice, onPick, onClos
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable testID="profile-drawer-dim" accessibilityLabel="Close" style={styles.dim} onPress={onClose}>
+      <Pressable testID="profile-drawer-dim" accessibilityLabel={t('rooms.close')} style={styles.dim} onPress={onClose}>
         <Pressable accessible={false} testID="profile-drawer" style={[styles.drawer, { backgroundColor: colors.surface }]}>
           <View style={[styles.grab, { backgroundColor: colors.glassBorder }]} />
           <View style={styles.top}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8 }} style={{ flex: 1 }} testID="drawer-actions">
-              {manager && waiting && !self ? <Act primary label="Accept" onPress={() => onPick('accept')} /> : null}
-              {manager && waiting && !self ? <Act label="Decline" onPress={() => onPick('decline')} /> : null}
-              {canMute && !member.muted ? <Act label="Mute" onPress={() => onPick('mute')} /> : null}
-              {canMute && !member.muted && voice ? <Act label="Mute and lock" onPress={() => onPick('mute_lock')} /> : null}
-              {canMute && member.muted ? <Act label={member.muteLocked ? 'Unlock and unmute' : 'Unmute'} onPress={() => onPick('unmute')} /> : null}
-              {isHost && member.role === 'MEMBER' ? <Act label="Make cohost" onPress={() => onPick('cohost')} /> : null}
-              {isHost && member.role === 'COHOST' ? <Act label="Remove cohost" onPress={() => onPick('uncohost')} /> : null}
-              {canRemove ? <Act danger label="Remove" onPress={() => onPick('remove')} /> : null}
-              {!self ? <Act danger label="Report" onPress={() => onPick('report')} /> : null}
-              {!self && !manager ? <Act danger label="Block" onPress={() => onPick('block')} /> : null}
+              {manager && waiting && !self ? <Act primary label={t('rooms.action.accept')} onPress={() => onPick('accept')} /> : null}
+              {manager && waiting && !self ? <Act label={t('rooms.action.decline')} onPress={() => onPick('decline')} /> : null}
+              {canMute && !member.muted ? <Act label={t('rooms.action.mute')} onPress={() => onPick('mute')} /> : null}
+              {canMute && !member.muted && voice ? <Act label={t('rooms.action.muteLock')} onPress={() => onPick('mute_lock')} /> : null}
+              {canMute && member.muted ? <Act label={member.muteLocked ? t('rooms.action.unlockUnmute') : t('rooms.action.unmute')} onPress={() => onPick('unmute')} /> : null}
+              {isHost && member.role === 'MEMBER' ? <Act label={t('rooms.action.cohost')} onPress={() => onPick('cohost')} /> : null}
+              {isHost && member.role === 'COHOST' ? <Act label={t('rooms.action.uncohost')} onPress={() => onPick('uncohost')} /> : null}
+              {canRemove ? <Act danger label={t('rooms.action.remove')} onPress={() => onPick('remove')} /> : null}
+              {!self ? <Act danger label={t('rooms.action.report')} onPress={() => onPick('report')} /> : null}
+              {!self && !manager ? <Act danger label={t('rooms.action.block')} onPress={() => onPick('block')} /> : null}
             </ScrollView>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close profile" onPress={onClose} hitSlop={8} style={[styles.x, { backgroundColor: colors.fill }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.closeProfile')} onPress={onClose} hitSlop={8} style={[styles.x, { backgroundColor: colors.fill }]}>
               <Icon name="close" size={16} />
             </Pressable>
           </View>
@@ -205,35 +207,35 @@ export function ProfileDrawer({ api, member, myId, myRole, voice, onPick, onClos
               {!self ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={p?.isFollowing ? 'Following' : 'Follow'}
+                  accessibilityLabel={p?.isFollowing ? t('rooms.follow.following') : t('rooms.follow.follow')}
                   onPress={toggleFollow}
                   disabled={!p}
                   style={[styles.follow, { backgroundColor: p?.isFollowing ? colors.fill : colors.accent, opacity: p ? 1 : 0.4 }]}
                 >
-                  <Text style={{ color: p?.isFollowing ? colors.text : colors.onAccent, fontWeight: '700', fontSize: 14 }}>{p?.isFollowing ? 'Following' : 'Follow'}</Text>
+                  <Text style={{ color: p?.isFollowing ? colors.text : colors.onAccent, fontWeight: '700', fontSize: 14 }}>{p?.isFollowing ? t('rooms.follow.following') : t('rooms.follow.follow')}</Text>
                 </Pressable>
               ) : null}
             </View>
-            {failed && !p ? <Text style={{ color: colors.danger, textAlign: 'center' }}>Could not load this profile.</Text> : null}
+            {failed && !p ? <Text style={{ color: colors.danger, textAlign: 'center' }}>{t('rooms.profile.loadFailed')}</Text> : null}
             <View style={styles.counts}>
               <View style={{ alignItems: 'center' }}>
                 <Text testID="drawer-moments" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p?.momentCount ?? 0}</Text>
-                <Text style={{ color: colors.textMuted, fontSize: 11 }}>Moments</Text>
+                <Text style={{ color: colors.textMuted, fontSize: 11 }}>{t('rooms.profile.moments')}</Text>
               </View>
               <View style={{ alignItems: 'center' }}>
                 <Text testID="drawer-reviews" style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{p?.reviewCount ?? 0}</Text>
-                <Text style={{ color: colors.textMuted, fontSize: 11 }}>Reviews</Text>
+                <Text style={{ color: colors.textMuted, fontSize: 11 }}>{t('rooms.profile.reviews')}</Text>
               </View>
             </View>
             {p?.intro ? (
               <View style={[styles.box, { backgroundColor: colors.fill }]}>
-                <Text style={{ color: colors.text, fontWeight: '700' }}>About</Text>
+                <Text style={{ color: colors.text, fontWeight: '700' }}>{t('rooms.profile.about')}</Text>
                 <TranslatableText api={api} text={p.intro} kind="About" mine={self} theirLang={p.nativeLang} style={{ color: colors.text, fontSize: 14, lineHeight: 20 }} />
               </View>
             ) : null}
             {p?.nativeLang || learning.length ? (
               <View style={[styles.box, { backgroundColor: colors.fill }]}>
-                <Text style={{ color: colors.text, fontWeight: '700' }}>Languages</Text>
+                <Text style={{ color: colors.text, fontWeight: '700' }}>{t('rooms.profile.languages')}</Text>
                 <View style={styles.chips}>
                   {p?.nativeLang ? <Chip kind="speak" label={langName(p.nativeLang)} /> : null}
                   {learning.map((l) => (
@@ -244,10 +246,10 @@ export function ProfileDrawer({ api, member, myId, myRole, voice, onPick, onClos
             ) : null}
             {interests.length ? (
               <View style={[styles.box, { backgroundColor: colors.fill }]}>
-                <Text style={{ color: colors.text, fontWeight: '700' }}>Interests</Text>
+                <Text style={{ color: colors.text, fontWeight: '700' }}>{t('rooms.profile.interests')}</Text>
                 <View style={styles.chips}>
                   {interests.map((i) => (
-                    <Chip key={i} kind="tag" label={`${EMOJI[i] ?? '✨'} ${i}`} />
+                    <Chip key={i} kind="tag" label={`${EMOJI[i] ?? '✨'} ${interestLabel(i, t)}`} />
                   ))}
                 </View>
               </View>

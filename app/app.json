@@ -24,7 +24,8 @@
         {
           "microphonePermission": "So you can send voice notes and practise how words sound."
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "ios": {
       "infoPlist": {

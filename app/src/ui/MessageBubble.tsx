@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useT } from '../i18n';
 import { useTheme } from '../theme';
 import { Icon } from './Icon';
 
@@ -33,23 +34,22 @@ interface Props {
   onTickPress?: () => void;
 }
 
-export const DELETED_TEXT = 'This message was deleted';
-
 export function MessageBubble({ text, voice, image, mine, translation, extra, side, youWrote, reactions, quote, edited, deleted, tick, time, highlighted, onPress, onLongPress, onQuotePress, onTickPress }: Props) {
   const { colors, radius, spacing, typography } = useTheme();
+  const t = useT();
   const win = useWindowDimensions();
   const photo = image && !deleted ? image : null;
   const photoW = Math.min(win.width * 0.7, 360);
   const ratio = photo && photo.width > 0 && photo.height > 0 ? Math.min(1.5, Math.max(0.5, photo.height / photo.width)) : 0.75;
   const fg = mine ? colors.onAccent : colors.text;
   const sub = mine ? colors.onAccent : colors.textMuted;
-  const shown = deleted ? DELETED_TEXT : text ?? '';
+  const shown = deleted ? t('chat.deleted') : text ?? '';
   return (
     <View style={[styles.base, { alignSelf: mine ? 'flex-end' : 'flex-start' }]}>
     <View style={side ? styles.sideRow : undefined}>
     <Pressable
       testID={mine ? 'bubble-mine' : 'bubble-theirs'}
-      accessibilityLabel={photo ? 'Photo' : voice && !deleted ? 'Voice message' : `Message: ${shown}`}
+      accessibilityLabel={photo ? t('chat.photo') : voice && !deleted ? t('chat.voiceMessage') : t('chat.bubbleLabel', { text: shown })}
       onPress={onPress ?? photo?.onPress}
       onLongPress={onLongPress}
       delayLongPress={350}
@@ -70,13 +70,13 @@ export function MessageBubble({ text, voice, image, mine, translation, extra, si
         <Pressable
           testID="bubble-quote"
           accessibilityRole="button"
-          accessibilityLabel="Go to quoted message"
+          accessibilityLabel={t('chat.goToQuoted')}
           onPress={onQuotePress}
           style={[styles.quote, { borderLeftColor: mine ? colors.onAccent : colors.text, backgroundColor: mine ? 'rgba(255,255,255,0.12)' : colors.fill }]}
         >
           <Text numberOfLines={1} style={{ color: fg, fontSize: 12, fontWeight: '600' }}>{quote.name}</Text>
           <Text numberOfLines={2} style={{ color: sub, opacity: 0.8, fontSize: 12, fontStyle: quote.deleted ? 'italic' : 'normal' }}>
-            {quote.deleted ? DELETED_TEXT : quote.body ?? (quote.imageUri ? 'Photo' : 'Voice message')}
+            {quote.deleted ? t('chat.deleted') : quote.body ?? (quote.imageUri ? t('chat.photo') : t('chat.voiceMessage'))}
           </Text>
           {quote.imageUri && !quote.deleted ? <Image testID="quote-thumb" source={{ uri: quote.imageUri }} style={styles.thumb} /> : null}
         </Pressable>
@@ -94,11 +94,11 @@ export function MessageBubble({ text, voice, image, mine, translation, extra, si
         </View>
       ) : null}
       {youWrote && !deleted ? (
-        <Text testID="you-wrote" style={{ color: sub, opacity: 0.65, fontSize: 11, marginTop: 5 }}>You wrote: {youWrote}</Text>
+        <Text testID="you-wrote" style={{ color: sub, opacity: 0.65, fontSize: 11, marginTop: 5 }}>{t('chat.youWrote', { text: youWrote })}</Text>
       ) : null}
       {(edited && !deleted) || tick || time ? (
         <View style={[styles.meta, photo ? { paddingHorizontal: 6, paddingBottom: 2 } : null]}>
-          {edited && !deleted ? <Text style={{ color: sub, opacity: 0.7, fontSize: 11 }}>edited</Text> : null}
+          {edited && !deleted ? <Text style={{ color: sub, opacity: 0.7, fontSize: 11 }}>{t('chat.edited')}</Text> : null}
           {time ? <Text testID="bubble-time" style={{ color: sub, opacity: 0.7, fontSize: 11 }}>{time}</Text> : null}
           {tick ? <TickIcon tick={tick} onPress={onTickPress} /> : null}
         </View>
@@ -124,14 +124,15 @@ export function MessageBubble({ text, voice, image, mine, translation, extra, si
 }
 
 function TickIcon({ tick, onPress }: { tick: Tick; onPress?: () => void }) {
+  const t = useT();
   const { colors } = useTheme();
   const grey = colors.onAccent;
   const spec = {
-    sending: { name: 'time-outline', color: grey, opacity: 0.6, label: 'Sending' },
-    sent: { name: 'checkmark', color: grey, opacity: 0.6, label: 'Sent' },
-    delivered: { name: 'checkmark-done', color: grey, opacity: 0.6, label: 'Delivered' },
-    read: { name: 'checkmark-done', color: colors.tickRead, opacity: 1, label: 'Read' },
-    failed: { name: 'alert-circle', color: colors.danger, opacity: 1, label: 'Failed, tap to retry' },
+    sending: { name: 'time-outline', color: grey, opacity: 0.6, label: t('chat.tick.sending') },
+    sent: { name: 'checkmark', color: grey, opacity: 0.6, label: t('chat.tick.sent') },
+    delivered: { name: 'checkmark-done', color: grey, opacity: 0.6, label: t('chat.tick.delivered') },
+    read: { name: 'checkmark-done', color: colors.tickRead, opacity: 1, label: t('chat.tick.read') },
+    failed: { name: 'alert-circle', color: colors.danger, opacity: 1, label: t('chat.tick.failed') },
   } as const;
   const s = spec[tick];
   return (

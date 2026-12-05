@@ -60,8 +60,10 @@ test('Languages: translate into, auto-translate and app language are saved', asy
   await waitFor(() => expect(calls.filter((c) => c.method === 'PUT').pop()?.body?.translateTo).toBe('en'));
   await fireEvent(screen.getByLabelText('Auto-translate'), 'valueChange', false);
   await waitFor(() => expect(calls.filter((c) => c.method === 'PUT').pop()?.body?.autoTranslate).toBe(false));
-  await fireEvent.press(screen.getByLabelText('App language Hindi'));
-  await waitFor(() => expect(calls.filter((c) => c.method === 'PUT').pop()?.body?.appLanguage).toBe('hi'));
+  await fireEvent.press(screen.getByLabelText('App language'));
+  await fireEvent.press(await screen.findByLabelText('English English'));
+  await fireEvent.press(screen.getByLabelText('Confirm'));
+  await waitFor(() => expect(calls.filter((c) => c.method === 'PUT').pop()?.body?.appLanguage).toBe('en'));
 });
 
 test('Languages shows how much was translated today', async () => {

@@ -2,6 +2,7 @@ import { Switch, Text, View } from 'react-native';
 import { usePrefs } from '../../prefs';
 import { useTheme } from '../../theme';
 import { Group } from '../../ui';
+import { useT } from '../../i18n';
 import { SettingsPage } from './SettingsPage';
 
 export function SwitchRow({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
@@ -24,11 +25,12 @@ export function SwitchRow({ label, value, onChange }: { label: string; value: bo
 
 export function NotificationsScreen({ onBack }: { onBack: () => void }) {
   const { prefs, update } = usePrefs();
+  const t = useT();
   return (
-    <SettingsPage title="Notifications" onBack={onBack}>
+    <SettingsPage title={t('me.notifications.title')} onBack={onBack}>
       <Group>
-        <SwitchRow label="New messages" value={prefs.notifyMessages} onChange={(v) => update({ notifyMessages: v })} />
-        <SwitchRow label="New followers" value={prefs.notifyFollowers} onChange={(v) => update({ notifyFollowers: v })} />
+        <SwitchRow label={t('me.notifications.messages')} value={prefs.notifyMessages} onChange={(v) => update({ notifyMessages: v })} />
+        <SwitchRow label={t('me.notifications.followers')} value={prefs.notifyFollowers} onChange={(v) => update({ notifyFollowers: v })} />
       </Group>
     </SettingsPage>
   );

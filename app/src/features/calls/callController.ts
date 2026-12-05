@@ -1,4 +1,5 @@
 import { ApiClient, ApiError } from '../../api/client';
+import { t } from '../../i18n';
 import { ChatSocketEvent } from '../../realtime/socket';
 import { IceServer, LinkState, MicError, MicHandle, PeerHandle, Rtc, Sdp } from './rtc';
 import { startTone, playEndTone, Tone } from './tones';
@@ -120,7 +121,7 @@ export class CallController {
     } catch (e) {
       if (run !== this.run) return;
       if (e instanceof MicError) return this.set({ phase: 'nomic' });
-      return this.close('Microphone unavailable');
+      return this.close(t('calls.micUnavailable'));
     }
     if (run !== this.run) return this.mic?.stop();
     this.tone('ringback');
@@ -130,7 +131,7 @@ export class CallController {
     } catch (e) {
       if (run !== this.run) return;
       const code = errCode(e);
-      return this.close(code === 'CALLEE_BUSY' ? 'Busy' : code === 'NOT_MUTUAL' ? 'Follow each other to call' : code === 'BLOCKED' ? "Can't call" : code === 'BUSY' ? 'Already in a call' : "Couldn't call");
+      return this.close(code === 'CALLEE_BUSY' ? t('calls.busy') : code === 'NOT_MUTUAL' ? t('calls.followToCall') : code === 'BLOCKED' ? t('calls.cantCall') : code === 'BUSY' ? t('calls.alreadyInCall') : t('calls.couldntCall'));
     }
     this.iceServers = res.iceServers ?? [];
     if (run !== this.run) {
@@ -162,7 +163,7 @@ export class CallController {
       this.iceServers = full?.iceServers ?? [];
       this.set({ answeredAt: v?.answeredAt ?? full?.answeredAt ?? new Date().toISOString() });
     } catch {
-      if (run === this.run) this.close('Call ended');
+      if (run === this.run) this.close(t('calls.ended'));
       return;
     }
     this.openPeer();
@@ -223,7 +224,7 @@ export class CallController {
     const id = Number(data.callId);
     if (this.finished.has(id)) return;
     const c = data.caller ?? {};
-    const name = String(c.displayName ?? 'Unknown');
+    const name = String(c.displayName ?? t('common.unknown'));
     this.run++;
     this.clearCloseTimer();
     this.set({ ...IDLE, phase: 'incoming', callId: id, conversationId: data.conversationId ?? null, otherId: c.id ?? null, name, avatar: c.avatar ?? { initials: initialsOf(name), color: '#7986cb' }, incoming: true });
@@ -250,7 +251,7 @@ export class CallController {
       this.d.endTone?.() ?? playEndTone();
       return this.set({ phase: 'failed', minimized: false });
     }
-    const text = s.incoming ? null : reason === 'declined' ? 'Declined' : reason === 'no_answer' ? 'No answer' : reason === 'busy' ? 'Busy' : null;
+    const text = s.incoming ? null : reason === 'declined' ? t('calls.declined') : reason === 'no_answer' ? t('calls.noAnswer') : reason === 'busy' ? t('calls.busy') : null;
     this.close(text);
   }
 

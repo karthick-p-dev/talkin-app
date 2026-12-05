@@ -12,10 +12,11 @@ import { usePrefs } from '../../prefs';
 import { updateMe } from '../me/meApi';
 import { getMyProfile, Profile } from '../profile/profileApi';
 import { LANGUAGES } from '../profile/languages';
+import { formatDate, t as tr, useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Avatar, Icon, MessageBubble, Tick } from '../../ui';
 import { canDeleteNow, canEditNow, ChatStore, Pending } from './chatStore';
-import { lastSeenLabel } from './chatText';
+import { lastSeenLabel, shortDate } from './chatText';
 import { DeleteSheet, MessageMenu, REACTIONS } from './MessageMenu';
 import { SwipeToReply } from './SwipeToReply';
 import { DeniedCard, HoldHint, LockedBar, LockHandle, MicSlot, RecordingBar } from './voice/VoiceComposer';
@@ -47,11 +48,11 @@ type Row = { key: string; date: string } | { key: string; msg: ChatMessage } | {
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 export function dayLabel(iso: string, now = new Date()): string {
   const d = new Date(iso);
-  if (dayKey(d) === dayKey(now)) return 'Today';
+  if (dayKey(d) === dayKey(now)) return tr('chat.today');
   const y = new Date(now);
   y.setDate(now.getDate() - 1);
-  if (dayKey(d) === dayKey(y)) return 'Yesterday';
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
+  if (dayKey(d) === dayKey(y)) return tr('chat.yesterday');
+  return shortDate(d, d.getFullYear() !== now.getFullYear());
 }
 
 // Oldest first; the list is inverted, so the screen reverses this.
@@ -73,10 +74,11 @@ function withDateLines(msgs: ChatMessage[], pending: Pending[]): Row[] {
 export const clockTime = (iso?: string | null) => {
   if (!iso) return undefined;
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? undefined : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  return Number.isNaN(d.getTime()) ? undefined : formatDate(d, { hour: '2-digit', minute: '2-digit' });
 };
 
 export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenProfile }: Props) {
+  const t = useT();
   const { colors, spacing, radius, blur, scheme } = useTheme();
   const [myId, setMyId] = useState<number | null>(null);
   const [myLang, setMyLang] = useState<string | null>(null);
@@ -131,14 +133,14 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
   const rows = useMemo(() => withDateLines(st.messages, st.pending), [st.messages, st.pending]);
   const data = useMemo(() => [...rows].reverse(), [rows]);
 
-  const name = other?.displayName || other?.username || title || 'Chat';
+  const name = other?.displayName || other?.username || title || t('chat.title');
   const inCall = userId != null && calls.state.otherId === userId && ['calling', 'connecting', 'active'].includes(calls.state.phase);
   const status = inCall
-    ? 'in a call'
+    ? t('chat.status.inCall')
     : st.typing
-    ? `${name.split(' ')[0]} is typing...`
+    ? t('chat.status.typing', { name: name.split(' ')[0] })
     : st.presence?.online
-      ? 'online'
+      ? t('chat.status.online')
       : st.presence?.lastSeenAt
         ? lastSeenLabel(st.presence.lastSeenAt, now)
         : null;
@@ -186,7 +188,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
       if (m.senderId === myId || m.deleted || !m.body || asked.current.has(key)) return;
       asked.current.add(key);
       getTranslation(api, m.id, myLang).then(
-        (t) => setTranslations((cur) => ({ ...cur, [m.id]: t.isTranslated ? t.translated : m.body ?? '' })),
+        (r) => setTranslations((cur) => ({ ...cur, [m.id]: r.isTranslated ? r.translated : m.body ?? '' })),
         () => asked.current.delete(key),
       );
     });
@@ -218,10 +220,10 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
       if (typingStop.current) clearTimeout(typingStop.current);
       typingStop.current = null;
       if (on) {
-        const t = Date.now();
-        if (!typingOn.current || t - lastTypingPing.current > 3000) {
+        const stamp = Date.now();
+        if (!typingOn.current || stamp - lastTypingPing.current > 3000) {
           typingOn.current = true;
-          lastTypingPing.current = t;
+          lastTypingPing.current = stamp;
           sendTyping(api, conversationId, true).catch(() => {});
         }
         typingStop.current = setTimeout(() => typing(false), 4000);
@@ -233,9 +235,9 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
     [api, conversationId],
   );
 
-  const onChange = (t: string) => {
-    setDraft(t);
-    typing(!editing && t.trim().length > 0);
+  const onChange = (text: string) => {
+    setDraft(text);
+    typing(!editing && text.trim().length > 0);
   };
 
   const toEnd = () => list.current?.scrollToOffset({ offset: 0, animated: true });
@@ -265,7 +267,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
     const r = await pickPhoto(source);
     if (r.status === 'ok') setPreview(r.photo);
     else if (r.status === 'denied') setPhotoDenied(source);
-    else if (r.status === 'error') say('Could not open the photo');
+    else if (r.status === 'error') say(t('chat.error.openPhoto'));
   };
 
   const sendPhoto = () => {
@@ -313,7 +315,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
     inc.pick(page.m, code);
     if (all && me) {
       setMyLang(code);
-      updateMe(api, me, { appLanguage: me.appLanguage ?? undefined, translateTo: code, autoTranslate: me.autoTranslate ?? undefined }).then(setMe, () => say('Could not save your language'));
+      updateMe(api, me, { appLanguage: me.appLanguage ?? undefined, translateTo: code, autoTranslate: me.autoTranslate ?? undefined }).then(setMe, () => say(t('chat.error.saveLanguage')));
     }
   };
 
@@ -337,14 +339,14 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
     return [...counts.entries()].map(([k, v]) => ({ glyph: glyphOf(k), ...v }));
   };
 
-  const say = (t: string) => {
-    setToast(t);
+  const say = (msg: string) => {
+    setToast(msg);
     setTimeout(() => setToast(null), 2000);
   };
 
   const jumpTo = (id: number) => {
     const index = data.findIndex((r) => 'msg' in r && r.msg.id === id);
-    if (index < 0) return say('Message not loaded');
+    if (index < 0) return say(t('chat.error.notLoaded'));
     list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
     setFlash(id);
     setTimeout(() => setFlash(null), 1500);
@@ -384,7 +386,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
   const quoteOf = (r: ChatMessage['replyTo']) => {
     if (!r) return null;
     const img = st.messages.find((x) => x.id === r.id)?.image;
-    return { name: r.senderId === myId ? 'You' : r.senderName, body: r.body, deleted: r.deleted, ...(img && !r.deleted ? { imageUri: api.url(img.url) } : {}) };
+    return { name: r.senderId === myId ? t('chat.you') : r.senderName, body: r.body, deleted: r.deleted, ...(img && !r.deleted ? { imageUri: api.url(img.url) } : {}) };
   };
 
   const renderRow = ({ item }: { item: Row }) => {
@@ -443,7 +445,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
   const first = name.split(' ')[0];
   const canSend = !!draft.trim() && !blocked;
   const menuMine = menuFor ? menuFor.senderId === myId : false;
-  const quoteName = (m: ChatMessage) => (m.senderId === myId ? 'You' : m.senderName || name);
+  const quoteName = (m: ChatMessage) => (m.senderId === myId ? t('chat.you') : m.senderName || name);
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: colors.surface }]}>
@@ -452,12 +454,12 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
         style={[styles.header, { borderColor: colors.glassBorder, backgroundColor: colors.glass, borderRadius: 24, margin: spacing.sm, padding: spacing.sm }]}
       >
         <BlurView intensity={blur.intensity} tint={scheme} style={StyleSheet.absoluteFill} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={styles.iconBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('chat.back')} onPress={onBack} hitSlop={8} style={styles.iconBtn}>
           <Icon name="chevron-back" size={24} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Open ${name} profile`}
+          accessibilityLabel={t('chat.openProfile', { name })}
           disabled={userId == null}
           onPress={() => userId != null && onOpenProfile?.(userId)}
           style={styles.who}
@@ -470,22 +472,22 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
             ) : null}
           </View>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Call" accessibilityState={{ disabled: other?.canCall === false }} onPress={placeCall} style={[styles.iconBtn, other?.canCall === false ? { opacity: 0.35 } : null]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('chat.call')} accessibilityState={{ disabled: other?.canCall === false }} onPress={placeCall} style={[styles.iconBtn, other?.canCall === false ? { opacity: 0.35 } : null]}>
           <Icon name="call-outline" size={20} />
         </Pressable>
       </View>
       {tip ? (
         <Pressable testID="call-tip" onPress={() => setTip(false)} style={[styles.tip, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
-          <Text style={{ color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: 2 }}>Follow each other to call</Text>
+          <Text style={{ color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: 2 }}>{t('chat.followToCall')}</Text>
           <Text style={{ color: colors.textMuted, fontSize: 12 }}>
-            {other?.isFollowing ? `You follow ${first}. Calls open when ${first} follows you back.` : `Calls open when you and ${first} follow each other.`}
+            {other?.isFollowing ? t('chat.callTip.following', { name: first }) : t('chat.callTip.notFollowing', { name: first })}
           </Text>
         </Pressable>
       ) : null}
-      {st.failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load messages.</Text> : null}
+      {st.failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>{t('chat.loadFailed')}</Text> : null}
       {st.loaded && st.messages.length === 0 && st.pending.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={{ color: colors.textMuted, fontSize: 17 }}>Say hi to {name}</Text>
+          <Text style={{ color: colors.textMuted, fontSize: 17 }}>{t('chat.sayHi', { name })}</Text>
         </View>
       ) : (
         <FlatList
@@ -541,10 +543,10 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
         <View testID="reply-bar" style={[styles.strip, { backgroundColor: colors.fill, marginHorizontal: spacing.md }]}>
           <Icon name="arrow-undo-outline" size={16} color={colors.textMuted} />
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>Replying to {quoteName(replyTo)}</Text>
-            <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12 }}>{replyTo.body ?? (replyTo.image ? 'Photo' : 'Voice message')}</Text>
+            <Text numberOfLines={1} style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>{t('chat.replyingTo', { name: quoteName(replyTo) })}</Text>
+            <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12 }}>{replyTo.body ?? (replyTo.image ? t('chat.photo') : t('chat.voiceMessage'))}</Text>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Cancel reply" onPress={() => setReplyTo(null)} hitSlop={8}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('chat.cancelReply')} onPress={() => setReplyTo(null)} hitSlop={8}>
             <Icon name="close" size={18} />
           </Pressable>
         </View>
@@ -552,20 +554,20 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
       {editing ? (
         <View testID="edit-bar" style={[styles.strip, { backgroundColor: colors.fill, marginHorizontal: spacing.md }]}>
           <Icon name="create-outline" size={16} color={colors.textMuted} />
-          <Text style={{ flex: 1, color: colors.text, fontSize: 12, fontWeight: '600' }}>Editing</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Cancel edit" onPress={cancelEdit} hitSlop={8}>
+          <Text style={{ flex: 1, color: colors.text, fontSize: 12, fontWeight: '600' }}>{t('chat.editing')}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('chat.cancelEdit')} onPress={cancelEdit} hitSlop={8}>
             <Icon name="close" size={18} />
           </Pressable>
         </View>
       ) : null}
       {left != null && left > 0 && !editing ? (
         <Text testID="limit-note" style={[styles.limit, { color: colors.textMuted }]}>
-          You can send {left} more {left === 1 ? 'message' : 'messages'} until {first} replies
+          {t('chat.limitNote', { count: left, name: first })}
         </Text>
       ) : null}
       {blocked ? (
         <View testID="limit-wait" style={[styles.wait, { backgroundColor: colors.fill, marginHorizontal: spacing.md }]}>
-          <Text style={{ color: colors.textMuted, fontSize: 14 }}>Wait for {first} to reply</Text>
+          <Text style={{ color: colors.textMuted, fontSize: 14 }}>{t('chat.waitFor', { name: first })}</Text>
         </View>
       ) : null}
       {rec.denied ? <DeniedCard onClose={rec.dismissDenied} /> : null}
@@ -592,12 +594,12 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
           <LockedBar rec={rec} />
         ) : (
           <>
-            <Pressable accessibilityRole="button" accessibilityLabel="Add photo" onPress={() => setPlusOpen(true)} style={[styles.round, { backgroundColor: colors.fill }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('chat.addPhoto')} onPress={() => setPlusOpen(true)} style={[styles.round, { backgroundColor: colors.fill }]}>
               <Icon name="add" size={20} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Translate what I write"
+              accessibilityLabel={t('chat.translateWrite')}
               accessibilityState={{ selected: writeOn }}
               onPress={toggleWrite}
               style={[styles.round, { backgroundColor: writeOn ? colors.translateBg : colors.fill }]}
@@ -605,8 +607,8 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
               <Icon name="language-outline" size={20} color={writeOn ? colors.translate : colors.textMuted} />
             </Pressable>
             <TextInput
-              accessibilityLabel="Message"
-              placeholder="Message"
+              accessibilityLabel={t('chat.message')}
+              placeholder={t('chat.message')}
               placeholderTextColor={colors.textMuted}
               value={draft}
               onChangeText={onChange}
@@ -621,7 +623,7 @@ export function ChatScreen({ api, conversationId, title, userId, onBack, onOpenP
         ) : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={editing ? 'Save edit' : 'Send'}
+            accessibilityLabel={editing ? t('chat.saveEdit') : t('chat.send')}
             accessibilityState={{ disabled: !canSend }}
             disabled={!canSend}
             onPress={send}

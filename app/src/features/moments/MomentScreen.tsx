@@ -4,6 +4,8 @@ import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, 
 import { ApiClient } from '../../api/client';
 import { addComment, COMMENT_MAX, deleteComment, likeComment, listComments, Moment, MomentComment, reportComment } from '../../api/moments';
 import { blockUser } from '../../api/people';
+import { errorText } from '../../api/rooms';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Avatar, Icon } from '../../ui';
 import { TranslatableText } from '../chat/translate/TranslatableText';
@@ -30,6 +32,7 @@ const nameOf = (c: MomentComment) => c.author.displayName || c.author.username;
 
 export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOpenProfile, onOpenPhoto, onCount, onBlocked }: Props) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const [items, setItems] = useState<MomentComment[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -63,8 +66,8 @@ export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOp
     load(null);
   }, [load]);
 
-  const say = (t: string) => {
-    setToast(t);
+  const say = (msg: string) => {
+    setToast(msg);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setToast(null), 2500);
   };
@@ -82,17 +85,17 @@ export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOp
   }
 
   async function send() {
-    const t = text.trim();
-    if (!t || sending) return;
+    const body = text.trim();
+    if (!body || sending) return;
     setSending(true);
     try {
-      const made = await addComment(api, id, t, reply?.id);
+      const made = await addComment(api, id, body, reply?.id);
       setItems((cur) => [...(cur ?? []).filter((x) => x.id !== made.id), made]);
       onCount(1);
       setText('');
       setReply(null);
-    } catch {
-      say('Could not send. Try again.');
+    } catch (e) {
+      say(errorText(e, t('moments.screen.sendFailed')));
     }
     setSending(false);
   }
@@ -103,8 +106,8 @@ export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOp
       await deleteComment(api, c.id);
       setItems((cur) => (cur ? cur.filter((x) => x.id !== c.id) : cur));
       onCount(-1);
-    } catch {
-      say('Could not delete. Try again.');
+    } catch (e) {
+      say(errorText(e, t('moments.screen.deleteFailed')));
     }
   }
   async function report(c: MomentComment, reason: string) {
@@ -113,9 +116,9 @@ export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOp
       await reportComment(api, c.id, reason);
       setItems((cur) => (cur ? cur.filter((x) => x.id !== c.id) : cur));
       onCount(-1);
-      say("Thanks, we'll look at it");
-    } catch {
-      say('Could not send the report. Try again.');
+      say(t('moments.screen.reported'));
+    } catch (e) {
+      say(errorText(e, t('moments.screen.reportFailed')));
     }
   }
   async function block(c: MomentComment) {
@@ -126,9 +129,9 @@ export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOp
       setItems((cur) => (cur ? cur.filter((x) => x.author.id !== c.author.id) : cur));
       onCount(-gone);
       onBlocked(c.author.id);
-      say(`Blocked ${nameOf(c)}`);
-    } catch {
-      say('Could not block. Try again.');
+      say(t('moments.screen.blocked', { name: nameOf(c) }));
+    } catch (e) {
+      say(errorText(e, t('moments.screen.blockFailed')));
     }
   }
   function translate(c: MomentComment) {
@@ -139,9 +142,9 @@ export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOp
   const header = (
     <View>
       <MomentCard api={api} moment={moment} online={moment.author.online === true} myLang={myLang} onOpenProfile={onOpenProfile} onLike={onLike} onMenu={onMenu} onOpenPhoto={onOpenPhoto} />
-      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>Could not load comments.</Text> : null}
+      {failed ? <Text style={{ color: colors.danger, margin: spacing.md }}>{t('moments.screen.loadFailed')}</Text> : null}
       {items && items.length === 0 && !failed ? (
-        <Text testID="comments-empty" style={{ color: colors.textMuted, margin: spacing.md, textAlign: 'center' }}>No comments yet.</Text>
+        <Text testID="comments-empty" style={{ color: colors.textMuted, margin: spacing.md, textAlign: 'center' }}>{t('moments.screen.noComments')}</Text>
       ) : null}
     </View>
   );
@@ -149,11 +152,11 @@ export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOp
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.surface }}>
       <View style={[styles.top, { paddingHorizontal: spacing.md }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.round, { backgroundColor: colors.chipBg }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={onBack} style={[styles.round, { backgroundColor: colors.chipBg }]}>
           <Icon name="chevron-back" size={18} />
         </Pressable>
-        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>Moment</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Moment options" onPress={() => onMenu(moment)} style={[styles.round, { backgroundColor: colors.chipBg }]}>
+        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{t('moments.screen.title')}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('moments.screen.options')} onPress={() => onMenu(moment)} style={[styles.round, { backgroundColor: colors.chipBg }]}>
           <Icon name="ellipsis-horizontal" size={16} />
         </Pressable>
       </View>
@@ -166,34 +169,34 @@ export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOp
         ListHeaderComponent={header}
         ListFooterComponent={
           next ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Load more comments" onPress={() => load(next)} style={{ alignItems: 'center', padding: 12 }}>
-              <Text style={{ color: colors.textMuted, fontWeight: '600' }}>Load more comments</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('moments.screen.loadMore')} onPress={() => load(next)} style={{ alignItems: 'center', padding: 12 }}>
+              <Text style={{ color: colors.textMuted, fontWeight: '600' }}>{t('moments.screen.loadMore')}</Text>
             </Pressable>
           ) : null
         }
         renderItem={({ item: c }) => (
           <Pressable
             testID="comment-row"
-            accessibilityLabel={`Comment by ${nameOf(c)}`}
+            accessibilityLabel={t('moments.screen.commentBy', { name: nameOf(c) })}
             delayLongPress={350}
             onLongPress={() => setSheet({ kind: 'menu', c })}
             style={[styles.cm, { marginHorizontal: spacing.md }]}
           >
-            <Pressable accessibilityRole="button" accessibilityLabel={`Open ${nameOf(c)} profile`} onPress={() => onOpenProfile(c.author.id)}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('moments.card.openProfile', { name: nameOf(c) })} onPress={() => onOpenProfile(c.author.id)}>
               <Avatar size={28} initials={c.author.avatar?.initials ?? nameOf(c).slice(0, 2).toUpperCase()} color={c.author.avatar?.color} flag={flagOf(c.author.country)} />
             </Pressable>
             <View style={[styles.bub, { backgroundColor: colors.fill }]}>
               <Text style={{ color: colors.text, fontWeight: '700', fontSize: 13 }}>{nameOf(c)}</Text>
-              {c.replyTo ? <Text style={{ color: colors.textMuted, fontSize: 11 }}>{`Replying to ${c.replyTo.authorName}`}</Text> : null}
+              {c.replyTo ? <Text style={{ color: colors.textMuted, fontSize: 11 }}>{t('moments.screen.replyingTo', { name: c.replyTo.authorName })}</Text> : null}
               <TranslatableText api={api} text={c.text} kind="comment" mine={c.mine} myLang={myLang} openSignal={openTr[c.id] ?? 0} style={{ color: colors.text, fontSize: 14, lineHeight: 19 }} />
               <View style={styles.meta}>
                 <Text style={{ color: colors.textMuted, fontSize: 11 }}>{timeAgo(c.createdAt)}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Reply to ${nameOf(c)}`} onPress={() => setReply(c)}>
-                  <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '600' }}>Reply</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('moments.screen.replyTo', { name: nameOf(c) })} onPress={() => setReply(c)}>
+                  <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '600' }}>{t('moments.sheets.reply')}</Text>
                 </Pressable>
               </View>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={c.likedByMe ? 'Unlike comment' : 'Like comment'} onPress={() => like(c)} style={styles.heart}>
+            <Pressable accessibilityRole="button" accessibilityLabel={c.likedByMe ? t('moments.screen.unlikeComment') : t('moments.screen.likeComment')} onPress={() => like(c)} style={styles.heart}>
               <Icon name={c.likedByMe ? 'heart' : 'heart-outline'} size={18} color={c.likedByMe ? colors.danger : colors.textMuted} />
               <Text testID="comment-like-count" style={{ color: c.likedByMe ? colors.danger : colors.textMuted, fontSize: 11 }}>{c.likeCount}</Text>
             </Pressable>
@@ -202,21 +205,21 @@ export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOp
       />
       {toast ? <Text testID="toast" style={[styles.toast, { color: colors.text, backgroundColor: colors.fill }]}>{toast}</Text> : null}
       {moment.commentsOff ? (
-        <Text testID="comments-off" style={{ color: colors.textMuted, textAlign: 'center', padding: 16 }}>Comments are turned off</Text>
+        <Text testID="comments-off" style={{ color: colors.textMuted, textAlign: 'center', padding: 16 }}>{t('moments.screen.commentsOff')}</Text>
       ) : (
         <View style={[styles.compose, { borderColor: colors.glassBorder, paddingHorizontal: spacing.md }]}>
           {reply ? (
             <View style={styles.replying}>
-              <Text testID="replying-to" style={{ color: colors.textMuted, fontSize: 12, flex: 1 }}>{`Replying to ${nameOf(reply)}`}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Cancel reply" onPress={() => setReply(null)}>
+              <Text testID="replying-to" style={{ color: colors.textMuted, fontSize: 12, flex: 1 }}>{t('moments.screen.replyingTo', { name: nameOf(reply) })}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('moments.screen.cancelReply')} onPress={() => setReply(null)}>
                 <Icon name="close" size={16} color={colors.textMuted} />
               </Pressable>
             </View>
           ) : null}
           <View style={styles.inputRow}>
             <TextInput
-              accessibilityLabel="Add a comment"
-              placeholder="Add a comment…"
+              accessibilityLabel={t('moments.screen.addComment')}
+              placeholder={t('moments.screen.addCommentPlaceholder')}
               placeholderTextColor={colors.textMuted}
               value={text}
               onChangeText={setText}
@@ -225,7 +228,7 @@ export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOp
             />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Send comment"
+              accessibilityLabel={t('moments.screen.send')}
               disabled={!text.trim() || sending}
               onPress={send}
               style={[styles.send, { backgroundColor: colors.accent, opacity: text.trim() ? 1 : 0.4 }]}
@@ -244,7 +247,7 @@ export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOp
           onClose={() => setSheet(null)}
           onLike={() => { const c = sheet.c; setSheet(null); like(c); }}
           onReply={() => { setReply(sheet.c); setSheet(null); }}
-          onCopy={() => { Clipboard.setStringAsync(sheet.c.text).catch(() => {}); setSheet(null); say('Copied'); }}
+          onCopy={() => { Clipboard.setStringAsync(sheet.c.text).catch(() => {}); setSheet(null); say(t('moments.screen.copied')); }}
           onTranslate={() => translate(sheet.c)}
           onReport={() => setSheet({ kind: 'report', c: sheet.c })}
           onBlock={() => setSheet({ kind: 'block', c: sheet.c })}

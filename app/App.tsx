@@ -10,6 +10,7 @@ import { getMyProfile, needsProfileSetup, Profile } from './src/features/profile
 import { Button } from './src/ui';
 import { MainTabs } from './src/navigation/MainTabs';
 import { DevicePrefsStore, PrefsProvider, PrefsStore, usePrefs } from './src/prefs';
+import { deviceLanguage, PSEUDO, resolveLanguage, setAppLanguage, useT } from './src/i18n';
 import { AppearanceProvider, AppearanceStore, DeviceAppearanceStore, useTheme } from './src/theme';
 
 const defaultProviders: Record<ProviderName, AuthProvider> = {
@@ -36,20 +37,21 @@ export default function App({ prefsStore, ...rest }: Props) {
 }
 
 function Welcome({ kind, onClose }: { kind: 'hibernate' | 'delete'; onClose: () => void }) {
+  const t = useT();
   const { colors, spacing } = useTheme();
   return (
     <View testID="welcome-sheet" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
       <View style={{ backgroundColor: colors.surface, padding: spacing.xl, paddingBottom: spacing.xl + 16, borderTopLeftRadius: 24, borderTopRightRadius: 24, gap: spacing.md }}>
-        <Text style={{ color: colors.text, fontSize: 22, fontWeight: '700' }}>{kind === 'delete' ? 'Deletion cancelled' : 'Welcome back'}</Text>
-        <Text style={{ color: colors.textMuted, fontSize: 15 }}>Your account is active again.</Text>
-        <Button title="Continue" onPress={onClose} />
+        <Text style={{ color: colors.text, fontSize: 22, fontWeight: '700' }}>{kind === 'delete' ? t('welcome.deletionCancelled') : t('welcome.back')}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 15 }}>{t('welcome.active')}</Text>
+        <Button title={t('common.continue')} onPress={onClose} />
       </View>
     </View>
   );
 }
 
 function AppBody({ store: given, api: givenApi, providers = defaultProviders, appearanceStore }: Omit<Props, 'prefsStore'>) {
-  const { update } = usePrefs();
+  const { prefs, update } = usePrefs();
   const [welcome, setWelcome] = useState<'hibernate' | 'delete' | null>(null);
   const appearance = useMemo(() => appearanceStore ?? new DeviceAppearanceStore(), [appearanceStore]);
   const store = useMemo(() => given ?? new SecureTokenStore(), [given]);
@@ -60,11 +62,18 @@ function AppBody({ store: given, api: givenApi, providers = defaultProviders, ap
   const [profile, setProfile] = useState<Profile | undefined>();
 
   useEffect(() => {
+    setAppLanguage(resolveLanguage({ saved: prefs.appLanguage, device: deviceLanguage() }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (!signedIn) return;
     getMyProfile(api).then(
       (p) => {
         setProfile(p);
         setNeedsSetup(needsProfileSetup(p));
+        if (p.appLanguage && p.appLanguage !== prefs.appLanguage && prefs.appLanguage !== PSEUDO) update({ appLanguage: p.appLanguage });
+        setAppLanguage(resolveLanguage({ profile: p.appLanguage, saved: prefs.appLanguage, device: deviceLanguage() }));
       },
       () => setNeedsSetup(false),
     );

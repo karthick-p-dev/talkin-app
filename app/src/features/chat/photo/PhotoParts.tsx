@@ -1,10 +1,12 @@
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useT } from '../../../i18n';
 import { useTheme } from '../../../theme';
 import { Icon, IconName } from '../../../ui';
 import { PhotoSource, PickedPhoto } from './chatPhoto';
 
 // The small bottom menu behind the + button (screen 9).
 export function PlusMenu({ onPick, onClose }: { onPick: (s: PhotoSource) => void; onClose: () => void }) {
+  const t = useT();
   const { colors } = useTheme();
   const row = (icon: IconName, label: string, on: () => void) => (
     <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={on} style={[styles.opt, { borderColor: colors.glassBorder }]}>
@@ -14,13 +16,13 @@ export function PlusMenu({ onPick, onClose }: { onPick: (s: PhotoSource) => void
     </Pressable>
   );
   return (
-    <Pressable accessibilityLabel="Close menu" onPress={onClose} style={styles.backdrop}>
+    <Pressable accessibilityLabel={t('chat.closeMenu')} onPress={onClose} style={styles.backdrop}>
       <View testID="plus-menu" style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
         <View style={[styles.grab, { backgroundColor: colors.glassBorder }]} />
-        {row('camera-outline', 'Camera', () => onPick('camera'))}
-        {row('image-outline', 'Photo library', () => onPick('library'))}
-        <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={onClose} style={[styles.opt, { justifyContent: 'center', borderBottomWidth: 0 }]}>
-          <Text style={{ color: colors.textMuted, fontSize: 17 }}>Cancel</Text>
+        {row('camera-outline', t('chat.camera'), () => onPick('camera'))}
+        {row('image-outline', t('chat.photoLibrary'), () => onPick('library'))}
+        <Pressable accessibilityRole="button" accessibilityLabel={t('chat.cancel')} onPress={onClose} style={[styles.opt, { justifyContent: 'center', borderBottomWidth: 0 }]}>
+          <Text style={{ color: colors.textMuted, fontSize: 17 }}>{t('chat.cancel')}</Text>
         </Pressable>
       </View>
     </Pressable>
@@ -29,16 +31,17 @@ export function PlusMenu({ onPick, onClose }: { onPick: (s: PhotoSource) => void
 
 // Shown when the camera or the photos are refused.
 export function PhotoDeniedCard({ source, onClose }: { source: PhotoSource; onClose: () => void }) {
+  const t = useT();
   const { colors } = useTheme();
-  const text = source === 'camera' ? 'Allow the camera in Settings so you can take a photo to send.' : 'Allow photos in Settings so you can choose a photo to send.';
+  const text = source === 'camera' ? t('chat.photoDenied.camera') : t('chat.photoDenied.library');
   return (
     <View testID="photo-denied" style={[styles.denied, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
       <Icon name={source === 'camera' ? 'camera-outline' : 'image-outline'} size={20} color={colors.textMuted} />
       <Text style={{ color: colors.text, fontSize: 13, flex: 1 }}>{text}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Open Settings" onPress={() => Linking.openSettings().catch(() => {})} style={[styles.open, { backgroundColor: colors.accent }]}>
-        <Text style={{ color: colors.onAccent, fontSize: 13, fontWeight: '600' }}>Open Settings</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('chat.openSettings')} onPress={() => Linking.openSettings().catch(() => {})} style={[styles.open, { backgroundColor: colors.accent }]}>
+        <Text style={{ color: colors.onAccent, fontSize: 13, fontWeight: '600' }}>{t('chat.openSettings')}</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={8}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('chat.close')} onPress={onClose} hitSlop={8}>
         <Icon name="close" size={18} />
       </Pressable>
     </View>
@@ -47,20 +50,21 @@ export function PhotoDeniedCard({ source, onClose }: { source: PhotoSource; onCl
 
 // Full-screen look at the photo before it is sent. No caption yet.
 export function PhotoPreview({ photo, onSend, onCancel }: { photo: PickedPhoto; onSend: () => void; onCancel: () => void }) {
+  const t = useT();
   const { colors } = useTheme();
   return (
     <View testID="photo-preview" style={[styles.preview, { backgroundColor: colors.surface }]}>
       <View style={styles.previewTop}>
-        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>Send photo</Text>
+        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{t('chat.sendPhoto')}</Text>
       </View>
-      <Image testID="photo-preview-image" accessibilityLabel="Photo to send" source={{ uri: photo.uri }} style={styles.previewImage} resizeMode="contain" />
+      <Image testID="photo-preview-image" accessibilityLabel={t('chat.photoToSend')} source={{ uri: photo.uri }} style={styles.previewImage} resizeMode="contain" />
       <View style={styles.previewBar}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={onCancel} style={[styles.btn, { backgroundColor: colors.fill }]}>
-          <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600' }}>Cancel</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('chat.cancel')} onPress={onCancel} style={[styles.btn, { backgroundColor: colors.fill }]}>
+          <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600' }}>{t('chat.cancel')}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Send" onPress={onSend} style={[styles.btn, { backgroundColor: colors.accent }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('chat.send')} onPress={onSend} style={[styles.btn, { backgroundColor: colors.accent }]}>
           <Icon name="arrow-up" size={18} color={colors.onAccent} />
-          <Text style={{ color: colors.onAccent, fontSize: 16, fontWeight: '600' }}>Send</Text>
+          <Text style={{ color: colors.onAccent, fontSize: 16, fontWeight: '600' }}>{t('chat.send')}</Text>
         </Pressable>
       </View>
     </View>

@@ -1,6 +1,7 @@
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { MomentPhoto } from '../../api/moments';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 
 interface Props {
@@ -14,10 +15,11 @@ const GAP = 3;
 // 1 photo full width, 2 side by side, 3 one big and two small, 4 in 2x2.
 export function PhotoGrid({ api, photos, onOpen }: Props) {
   const { colors } = useTheme();
+  const t = useT();
   const shown = photos.slice(0, 4);
   if (shown.length === 0) return null;
   const cell = (i: number, style: object) => (
-    <Pressable key={shown[i].id} accessibilityRole="imagebutton" accessibilityLabel={`Photo ${i + 1}`} onPress={() => onOpen(i)} style={[{ backgroundColor: colors.fill, overflow: 'hidden' }, style]}>
+    <Pressable key={shown[i].id} accessibilityRole="imagebutton" accessibilityLabel={t('moments.photo', { n: i + 1 })} onPress={() => onOpen(i)} style={[{ backgroundColor: colors.fill, overflow: 'hidden' }, style]}>
       <Image source={{ uri: api.url(shown[i].url) }} style={StyleSheet.absoluteFill} resizeMode="cover" />
     </Pressable>
   );

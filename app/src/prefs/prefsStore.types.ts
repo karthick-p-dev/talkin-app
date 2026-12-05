@@ -5,6 +5,7 @@ export interface Prefs {
   showYouWrote: boolean;
   account?: { method: string; email?: string };
   partyRulesSeen?: boolean;
+  appLanguage?: string;
 }
 
 export interface PrefsStore {
@@ -24,6 +25,7 @@ export function parsePrefs(raw: string | null | undefined): Prefs {
       writeTo: o.writeTo === 'ask' ? 'ask' : 'their',
       showYouWrote: o.showYouWrote !== false,
       partyRulesSeen: o.partyRulesSeen === true ? true : undefined,
+      appLanguage: typeof o.appLanguage === 'string' ? o.appLanguage : undefined,
       account: o.account && typeof o.account.method === 'string' ? o.account : undefined,
     };
   } catch {

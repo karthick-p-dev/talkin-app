@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { FlatList, Image, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { MomentPhoto } from '../../api/moments';
+import { useT } from '../../i18n';
 import { Icon } from '../../ui';
 
 interface Props {
@@ -14,6 +15,7 @@ interface Props {
 // Full-screen, swipe between photos.
 export function PhotoViewer({ api, photos, start, onClose }: Props) {
   const { width, height } = useWindowDimensions();
+  const t = useT();
   const [index, setIndex] = useState(start);
   const ref = useRef<FlatList<MomentPhoto>>(null);
   return (
@@ -35,12 +37,12 @@ export function PhotoViewer({ api, photos, start, onClose }: Props) {
             </View>
           )}
         />
-        <Pressable accessibilityRole="button" accessibilityLabel="Close photo" onPress={onClose} style={styles.close}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('moments.viewer.close')} onPress={onClose} style={styles.close}>
           <Icon name="close" size={22} color="#FFFFFF" />
         </Pressable>
         {photos.length > 1 ? (
           <View style={styles.count}>
-            <Text testID="viewer-count" style={{ color: '#FFFFFF', fontWeight: '600' }}>{`${index + 1} / ${photos.length}`}</Text>
+            <Text testID="viewer-count" style={{ color: '#FFFFFF', fontWeight: '600' }}>{t('moments.viewer.count', { index: index + 1, total: photos.length })}</Text>
           </View>
         ) : null}
       </View>

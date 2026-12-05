@@ -3,21 +3,23 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from
 import { ApiClient } from '../../api/client';
 import { createRoom, errorText, setAutoAccept, JoinPolicy, SEATS, TOPIC_MAX, WATCHERS } from '../../api/rooms';
 import { LANGUAGES, languageByCode } from '../../data/languages';
+import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
 import { Icon } from '../../ui';
 import { getMyProfile } from '../profile/profileApi';
 import { PickerSheet } from '../profile/PickerSheet';
 
 const WHO: [JoinPolicy, string][] = [
-  ['EVERYONE', 'Everyone'],
-  ['FOLLOWING', 'People I follow'],
-  ['INVITE', 'Invite only'],
+  ['EVERYONE', 'rooms.policy.everyone'],
+  ['FOLLOWING', 'rooms.new.policyFollowing'],
+  ['INVITE', 'rooms.policy.invite'],
 ];
 
 const nameOfLang = (code: string) => languageByCode(code)?.english ?? code.toUpperCase();
 
 // Design screen 2, chat-only: topic, language, who can join.
 export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; onCancel: () => void; onCreated: (id: number, topic: string) => void }) {
+  const t = useT();
   const { colors, spacing } = useTheme();
   const [topic, setTopic] = useState('');
   const [lang, setLang] = useState('en');
@@ -61,7 +63,7 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
       if (voice && auto && policy !== 'EVERYONE') await setAutoAccept(api, room.id, true).catch(() => {});
       onCreated(room.id, room.topic);
     } catch (e) {
-      setError(errorText(e, 'Could not start the party. Try again.'));
+      setError(errorText(e, t('rooms.errors.start')));
       setBusy(false);
     }
   }
@@ -69,7 +71,7 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
   if (picker) {
     return (
       <PickerSheet
-        title="Language"
+        title={t('rooms.new.language')}
         items={LANGUAGES.map((l) => ({ key: l.code, label: `${l.english} · ${l.native}` }))}
         selected={lang}
         searchable
@@ -85,58 +87,58 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
   return (
     <View testID="new-room" style={[styles.screen, { backgroundColor: colors.surface }]}>
       <View style={[styles.bar, { paddingHorizontal: spacing.lg }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={onCancel} hitSlop={8} style={styles.side}>
-          <Text style={{ color: colors.text, fontSize: 14 }}>Cancel</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={onCancel} hitSlop={8} style={styles.side}>
+          <Text style={{ color: colors.text, fontSize: 14 }}>{t('common.cancel')}</Text>
         </Pressable>
-        <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>New party</Text>
+        <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{t('rooms.new.title')}</Text>
         <View style={styles.side} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xl }} keyboardShouldPersistTaps="handled">
-        <Label text="TOPIC" />
+        <Label text={t('rooms.new.topicLabel')} />
         <TextInput
-          accessibilityLabel="Topic"
-          placeholder="What do you want to talk about?"
+          accessibilityLabel={t('rooms.new.topic')}
+          placeholder={t('rooms.new.topicPlaceholder')}
           placeholderTextColor={colors.textMuted}
           value={topic}
           maxLength={TOPIC_MAX}
           onChangeText={setTopic}
           style={[styles.input, { backgroundColor: colors.fill, color: colors.text }]}
         />
-        <Label text="LANGUAGE" />
+        <Label text={t('rooms.new.languageLabel')} />
         <View style={styles.chips}>
           {chips.map((c) => (
             <Choice key={c} label={nameOfLang(c)} on={lang === c} onPress={() => setLang(c)} />
           ))}
-          <Choice label="+ More" on={false} onPress={() => setPicker(true)} />
+          <Choice label={t('rooms.new.more')} on={false} onPress={() => setPicker(true)} />
         </View>
-        <Label text="PARTY TYPE" />
+        <Label text={t('rooms.new.typeLabel')} />
         <View style={styles.chips}>
-          <Choice label="Voice + chat" on={voice} onPress={() => setVoice(true)} />
-          <Choice label="Chat only" on={!voice} onPress={() => setVoice(false)} />
+          <Choice label={t('rooms.new.voiceChat')} on={voice} onPress={() => setVoice(true)} />
+          <Choice label={t('rooms.new.chatOnly')} on={!voice} onPress={() => setVoice(false)} />
         </View>
-        <Label text="WHO CAN JOIN" />
+        <Label text={t('rooms.new.whoLabel')} />
         <View style={styles.chips}>
           {WHO.map(([k, label]) => (
-            <Choice key={k} label={label} on={policy === k} onPress={() => { setPolicy(k); if (k === 'EVERYONE') setAuto(false); }} />
+            <Choice key={k} label={t(label)} on={policy === k} onPress={() => { setPolicy(k); if (k === 'EVERYONE') setAuto(false); }} />
           ))}
         </View>
-        <Line left="Max people" right={String(SEATS)} />
-        {voice ? <Line left="People who can talk" right={`up to ${SEATS}`} /> : null}
+        <Line left={t('rooms.new.maxPeople')} right={String(SEATS)} />
+        {voice ? <Line left={t('rooms.new.canTalk')} right={t('rooms.new.upTo', { max: SEATS })} /> : null}
         {voice ? (
           <View style={[styles.line, { borderBottomColor: colors.glassBorder, alignItems: 'center' }]}>
-            <Text style={{ color: openToAll ? colors.textMuted : colors.text, fontSize: 14 }}>Let people in without asking</Text>
-            <Switch accessibilityLabel="Let people in without asking" value={auto && !openToAll} disabled={openToAll} onValueChange={setAuto} trackColor={{ true: colors.onlineDot }} />
+            <Text style={{ color: openToAll ? colors.textMuted : colors.text, fontSize: 14 }}>{t('rooms.autoAccept')}</Text>
+            <Switch accessibilityLabel={t('rooms.autoAccept')} value={auto && !openToAll} disabled={openToAll} onValueChange={setAuto} trackColor={{ true: colors.onlineDot }} />
           </View>
         ) : null}
-        <Line left="Waiting list" right={String(WATCHERS)} />
-        <Text testID="party-limit" style={{ color: colors.textMuted, fontSize: 12, marginTop: 10 }}>A party lasts up to 1 hour</Text>
+        <Line left={t('rooms.new.waitingList')} right={String(WATCHERS)} />
+        <Text testID="party-limit" style={{ color: colors.textMuted, fontSize: 12, marginTop: 10 }}>{t('rooms.new.limit')}</Text>
         {voice ? (
           <View testID="network-note" style={[styles.note, { backgroundColor: colors.fill }]}>
             <Icon name="lock-closed-outline" size={14} color={colors.textMuted} />
             <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17, flex: 1 }}>
               {openToAll
-                ? 'Anyone can ask to join. You accept each person, and only people you accept hear you and see your network address.'
-                : 'Voice parties show your network address to the others in the party.'}
+                ? t('rooms.new.openNote')
+                : t('rooms.new.voiceNote')}
             </Text>
           </View>
         ) : null}
@@ -144,13 +146,13 @@ export function NewRoomScreen({ api, onCancel, onCreated }: { api: ApiClient; on
       </ScrollView>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Start party"
+        accessibilityLabel={t('rooms.new.start')}
         accessibilityState={{ disabled: !ready }}
         disabled={!ready}
         onPress={start}
         style={[styles.cta, { backgroundColor: colors.accent, margin: spacing.lg, marginBottom: spacing.xl + 8, opacity: ready ? 1 : 0.4 }]}
       >
-        <Text style={{ color: colors.onAccent, fontWeight: '700' }}>Start party</Text>
+        <Text style={{ color: colors.onAccent, fontWeight: '700' }}>{t('rooms.new.start')}</Text>
       </Pressable>
     </View>
   );
