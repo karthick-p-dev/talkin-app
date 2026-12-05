@@ -3,6 +3,8 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiClient } from '../../api/client';
 import { getRoom, listRooms, nameOfFace, initialsOfFace, RoomItem, SEATS, tryJoin } from '../../api/rooms';
 import { useTheme } from '../../theme';
+import { getMe, MyProfile } from '../me/meApi';
+import { TranslatableText } from '../chat/translate/TranslatableText';
 import { Avatar, Icon } from '../../ui';
 import { joinKind, joinLabel, langLabel, policyText } from './roomText';
 
@@ -21,7 +23,12 @@ export function RoomsList({ api, reloadKey = 0, onNewRoom, onPreview, onOpenRoom
   const [hasMore, setHasMore] = useState(false);
   const [failed, setFailed] = useState(false);
   const [notes, setNotes] = useState<Record<number, string>>({});
+  const [me, setMe] = useState<MyProfile | null>(null);
   const loadingMore = useRef(false);
+
+  useEffect(() => {
+    getMe(api).then(setMe, () => {});
+  }, [api]);
 
   const reload = useCallback(() => {
     setFailed(false);
@@ -86,7 +93,7 @@ export function RoomsList({ api, reloadKey = 0, onNewRoom, onPreview, onOpenRoom
         initialNumToRender={20}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
-        renderItem={({ item }) => <RoomCard room={item} note={notes[item.id]} onPress={() => openCard(item)} onJoin={() => join(item)} />}
+        renderItem={({ item }) => <RoomCard api={api} me={me} room={item} note={notes[item.id]} onPress={() => openCard(item)} onJoin={() => join(item)} />}
       />
       <Pressable
         accessibilityRole="button"
@@ -101,13 +108,13 @@ export function RoomsList({ api, reloadKey = 0, onNewRoom, onPreview, onOpenRoom
   );
 }
 
-function RoomCard({ room, note, onPress, onJoin }: { room: RoomItem; note?: string; onPress: () => void; onJoin: () => void }) {
+function RoomCard({ api, me, room, note, onPress, onJoin }: { api: ApiClient; me: MyProfile | null; room: RoomItem; note?: string; onPress: () => void; onJoin: () => void }) {
   const { colors } = useTheme();
   const kind = joinKind(room);
   return (
     <View testID="room-card" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Open party ${room.topic}`} onPress={onPress}>
-        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 15 }}>{room.topic}</Text>
+        <TranslatableText api={api} text={room.topic} kind="topic" small mine={me?.id === room.host.userId} myLang={me?.translateTo || me?.nativeLang} style={{ color: colors.text, fontWeight: '700', fontSize: 15 }} />
         <View style={styles.meta}>
           <View style={[styles.live, { backgroundColor: colors.danger }]}>
             <View style={styles.liveDot} />

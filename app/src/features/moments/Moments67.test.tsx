@@ -126,6 +126,16 @@ test('my own comment shows Delete but not Report or Block', async () => {
   expect(screen.queryByLabelText(/^Block /)).toBeNull();
 });
 
+test('a translate icon sits next to other people\'s comments, tap translates, and my own comment has none', async () => {
+  await open([mk(10)], [cm(1, alex, 'Hola'), cm(2, kenji, 'Mine', { mine: true, canDelete: true })]);
+  await screen.findByText('Mine');
+  expect(screen.getAllByLabelText('Translate comment')).toHaveLength(1);
+  await fireEvent.press(screen.getByLabelText('Translate comment'));
+  expect(await screen.findByText('Translated!')).toBeTruthy();
+  expect(screen.getByText('Hola')).toBeTruthy();
+  expect(screen.getByText('Translated by AI')).toBeTruthy();
+});
+
 test('translate in the menu shows the translation', async () => {
   await open([mk(10)], [cm(1, alex, 'Hola')]);
   await fireEvent(await screen.findByLabelText('Comment by Alex Carter'), 'longPress');

@@ -70,6 +70,18 @@ test('time ago is short', () => {
   expect(timeAgo('2026-01-01T10:00:00Z', now)).toBe('2 h');
 });
 
+test('my own moment has no translate icon, and the chip opens the language page', async () => {
+  await openMoments([mk(10), mk(11, { mine: true, text: 'My words' })]);
+  await screen.findByText('My words');
+  expect(screen.getAllByLabelText('Translate moment')).toHaveLength(1);
+  await fireEvent.press(screen.getByLabelText('Translate moment'));
+  await screen.findByText('Hello');
+  await fireEvent.press(screen.getByLabelText('Change language'));
+  expect(await screen.findByTestId('translate-language-page')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Back'));
+  expect(screen.queryByTestId('translate-language-page')).toBeNull();
+});
+
 test('feed shows the card, three segments, translate and optimistic like', async () => {
   const { calls } = await openMoments();
   expect(await screen.findByText('Hola 10')).toBeTruthy();
@@ -78,7 +90,7 @@ test('feed shows the card, three segments, translate and optimistic like', async
   expect(screen.getByText('My languages')).toBeTruthy();
   expect(screen.getByText('Spain · now')).toBeTruthy();
   expect(screen.getByTestId('gender-age-badge')).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText('Translate'));
+  await fireEvent.press(screen.getByLabelText('Translate moment'));
   expect(await screen.findByText('Hello')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Like'));
   expect(screen.getByTestId('like-count')).toHaveTextContent('1');
