@@ -8,7 +8,7 @@ import { useTheme } from '../../theme';
 import { Button, Group, Icon, TextField } from '../../ui';
 import { ProfileSheets, SheetFrame, SheetState } from '../people/ProfileSheets';
 import { ReviewsSection } from '../people/ReviewsSection';
-import { AboutTranslate } from '../people/AboutTranslate';
+import { TranslatableText } from '../chat/translate/TranslatableText';
 import { ProfileBody } from '../people/ProfileBody';
 import { ProfileMoments } from '../people/ProfileMoments';
 import { ProfileTab, ProfileTabs } from '../people/ProfileTabs';
@@ -182,7 +182,7 @@ export function OtherProfileScreen({ api, userId, onBack, onOpenChat, onOpenProf
             }
             onFollowing={() => setSheet({ kind: 'list', tab: 'Following' })}
             onFollowers={() => setSheet({ kind: 'list', tab: 'Followers' })}
-            aboutFooter={p.intro ? <AboutTranslate api={api} text={p.intro} /> : null}
+            aboutText={(t, style) => <TranslatableText api={api} text={t} kind="About" theirLang={p.nativeLang} style={style} />}
           />
         ) : (
           <View style={[styles.hero, { backgroundColor: scheme === 'dark' ? '#2C2C2E' : '#E8E8ED' }]}>

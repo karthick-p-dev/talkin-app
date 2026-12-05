@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextStyle, View } from 'react-native';
 import { useTheme } from '../../theme';
 import { Avatar, Chip, GenderAgeBadge, Icon } from '../../ui';
 import { flagLabel } from '../../ui/Flag';
@@ -34,7 +34,8 @@ interface Props {
   onFollowers: () => void;
   onLikes?: () => void;
   onVisitors?: () => void;
-  aboutFooter?: ReactNode;
+  /** Draws the About text; lets a screen add a translate icon. */
+  aboutText?: (text: string, style: TextStyle) => ReactNode;
   emptyAbout?: string;
   /** Green dot on the avatar while the person is online. */
   online?: boolean;
@@ -42,7 +43,7 @@ interface Props {
 
 const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
 
-export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes, onVisitors, aboutFooter, emptyAbout, online }: Props) {
+export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes, onVisitors, aboutText, emptyAbout, online }: Props) {
   const { colors, spacing, scheme } = useTheme();
   const name = p.displayName || p.username;
   const place = flagLabel(p.country);
@@ -100,8 +101,11 @@ export function ProfileBody({ p, left, right, onFollowing, onFollowers, onLikes,
         {p.intro || emptyAbout ? (
           <View testID="about-card" style={[styles.card, { backgroundColor: colors.fill }]}>
             <Text style={{ color: colors.text, fontWeight: '700' }}>About</Text>
-            <Text style={{ color: p.intro ? colors.text : colors.textMuted, fontSize: 14, lineHeight: 20 }}>{p.intro || emptyAbout}</Text>
-            {aboutFooter}
+            {p.intro && aboutText ? (
+              aboutText(p.intro, { color: colors.text, fontSize: 14, lineHeight: 20 })
+            ) : (
+              <Text style={{ color: p.intro ? colors.text : colors.textMuted, fontSize: 14, lineHeight: 20 }}>{p.intro || emptyAbout}</Text>
+            )}
           </View>
         ) : null}
 

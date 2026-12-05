@@ -4,9 +4,9 @@ import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, 
 import { ApiClient } from '../../api/client';
 import { addComment, COMMENT_MAX, deleteComment, likeComment, listComments, Moment, MomentComment, reportComment } from '../../api/moments';
 import { blockUser } from '../../api/people';
-import { translateText } from '../../api/translate';
 import { useTheme } from '../../theme';
 import { Avatar, Icon } from '../../ui';
+import { TranslatableText } from '../chat/translate/TranslatableText';
 import { flagOf } from '../profile/flag';
 import { MomentCard } from './MomentCard';
 import { BlockSheet, CommentMenu, ConfirmDelete, ReportSheet } from './Sheets';
@@ -37,7 +37,7 @@ export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOp
   const [reply, setReply] = useState<MomentComment | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [tr, setTr] = useState<Record<number, string>>({});
+  const [openTr, setOpenTr] = useState<Record<number, number>>({});
   const [sending, setSending] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const id = moment.id;
@@ -131,19 +131,9 @@ export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOp
       say('Could not block. Try again.');
     }
   }
-  async function translate(c: MomentComment) {
+  function translate(c: MomentComment) {
     setSheet(null);
-    if (tr[c.id] != null) {
-      setTr(({ [c.id]: _gone, ...rest }) => rest);
-      return;
-    }
-    if (!myLang) return say('Could not translate.');
-    try {
-      const r = await translateText(api, c.text, myLang);
-      setTr((cur) => ({ ...cur, [c.id]: r.translated }));
-    } catch {
-      say('Could not translate.');
-    }
+    setOpenTr((cur) => ({ ...cur, [c.id]: (cur[c.id] ?? 0) + 1 }));
   }
 
   const header = (
@@ -195,7 +185,7 @@ export function MomentScreen({ api, moment, myLang, onBack, onMenu, onLike, onOp
             <View style={[styles.bub, { backgroundColor: colors.fill }]}>
               <Text style={{ color: colors.text, fontWeight: '700', fontSize: 13 }}>{nameOf(c)}</Text>
               {c.replyTo ? <Text style={{ color: colors.textMuted, fontSize: 11 }}>{`Replying to ${c.replyTo.authorName}`}</Text> : null}
-              <Text style={{ color: colors.text, fontSize: 14, lineHeight: 19 }}>{tr[c.id] ?? c.text}</Text>
+              <TranslatableText api={api} text={c.text} kind="comment" mine={c.mine} myLang={myLang} openSignal={openTr[c.id] ?? 0} style={{ color: colors.text, fontSize: 14, lineHeight: 19 }} />
               <View style={styles.meta}>
                 <Text style={{ color: colors.textMuted, fontSize: 11 }}>{timeAgo(c.createdAt)}</Text>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Reply to ${nameOf(c)}`} onPress={() => setReply(c)}>
