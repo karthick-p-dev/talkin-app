@@ -5,13 +5,22 @@ import en from './locales/en.json';
 import es from './locales/es.json';
 import hi from './locales/hi.json';
 import ta from './locales/ta.json';
+import fr from './locales/fr.json';
+import de from './locales/de.json';
+import it from './locales/it.json';
+import pt from './locales/pt.json';
+import nl from './locales/nl.json';
+import sv from './locales/sv.json';
+import pl from './locales/pl.json';
+import tr from './locales/tr.json';
+import id from './locales/id.json';
 import { PSEUDO, APP_LANGUAGES } from './languages';
 import { pseudoTree } from './pseudo';
 
 export { PSEUDO, APP_LANGUAGES };
 
 // Languages that have a locale file. Add a code here when its file lands in ./locales.
-const FILES: Record<string, object> = { en, es, hi, ta };
+const FILES: Record<string, object> = { en, es, hi, ta, fr, de, it, pt, nl, sv, pl, tr, id };
 export const availableLanguages = () => Object.keys(FILES);
 export const isAvailable = (code?: string | null): code is string => !!code && code in FILES;
 
