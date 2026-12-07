@@ -8,7 +8,7 @@ afterEach(() => setAppLanguage('en'));
 
 test('language comes from profile, then phone, then device, else English', () => {
   expect(resolveLanguage({ profile: 'en', saved: 'fr', device: 'de' })).toBe('en');
-  expect(resolveLanguage({ profile: 'fr', saved: 'en', device: 'de' })).toBe('en'); // fr has no file yet
+  expect(resolveLanguage({ profile: 'ja', saved: 'en', device: 'ru' })).toBe('en'); // ja has no file yet
   expect(resolveLanguage({ profile: null, saved: 'en', device: 'de' })).toBe('en');
   expect(resolveLanguage({ saved: null, device: 'en' })).toBe('en');
   expect(resolveLanguage({})).toBe('en');
